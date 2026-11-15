@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quick Todo</string>
+    <string name="new_task_hint">Add a task</string>
+    <string name="add_task">Add task</string>
+    <string name="delete_task">Delete task</string>
+    <string name="empty_state">Nothing to do yet. Add your first task above.</string>
+</resources>
