@@ -1,7 +1,13 @@
 package com.netwatch.monitor
 
 import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +73,10 @@ data class TrackerState(
     val companies: List<CompanyStat> = emptyList(),
 )
 
+data class RouteItem(val id: String, val flag: String, val label: String, val tag: String)
+
+data class IpInfo(val ip: String, val city: String, val country: String, val org: String)
+
 data class AppDetail(
     val uid: Int,
     val label: String,
@@ -113,6 +123,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _allowedRules: MutableStateFlow<Set<String>>
     val allowedRules: StateFlow<Set<String>>
 
+    val tunnelStatus: StateFlow<String> = VpnState.tunnelStatus
+    val routeName: StateFlow<String?> = VpnState.routeName
+
+    private val _routes = MutableStateFlow<List<RouteItem>>(emptyList())
+    val routes = _routes.asStateFlow()
+
+    private val _selectedRoute = MutableStateFlow<String?>(null)
+    val selectedRoute = _selectedRoute.asStateFlow()
+
+    private val _ip = MutableStateFlow<IpInfo?>(null)
+    val ip = _ip.asStateFlow()
+
+    private val _ipChecking = MutableStateFlow(false)
+    val ipChecking = _ipChecking.asStateFlow()
+
     private val _trackers = MutableStateFlow(TrackerState())
     val trackers = _trackers.asStateFlow()
 
@@ -136,6 +161,77 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         blockedRules = _blockedRules.asStateFlow()
         _allowedRules = MutableStateFlow(VpnState.allowedDomains)
         allowedRules = _allowedRules.asStateFlow()
+        loadRoutes()
+    }
+
+    private fun loadRoutes() {
+        val ctx = getApplication<Application>()
+        _routes.value = Routes.list(ctx).map { RouteItem(it.id, it.flag, it.label, it.serverTag) }
+        _selectedRoute.value = Routes.selectedId(ctx)
+    }
+
+    /** Picks a location (null = direct). Restarts the VPN if it is running. */
+    fun selectRoute(id: String?) {
+        val ctx = getApplication<Application>()
+        Routes.select(ctx, id)
+        _selectedRoute.value = id
+        _ip.value = null
+        if (VpnState.running.value) {
+            ctx.startService(Intent(ctx, MonitorVpnService::class.java).setAction(MonitorVpnService.ACTION_RESTART))
+        }
+    }
+
+    /** Imports a WireGuard file. Returns a message for the user. */
+    suspend fun importRoute(uri: Uri): String = withContext(Dispatchers.IO) {
+        val ctx = getApplication<Application>()
+        try {
+            var name = "Location"
+            ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst() && !c.isNull(0)) name = c.getString(0)
+            }
+            val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: return@withContext "Couldn't open that file"
+            if (bytes.size > 64 * 1024) return@withContext "That file is too big to be a WireGuard config"
+            val cfg = Routes.import(ctx, String(bytes, Charsets.UTF_8), name)
+            withContext(Dispatchers.Main) { loadRoutes() }
+            "Added ${cfg.flag} ${cfg.label} (${cfg.serverTag})"
+        } catch (e: IllegalArgumentException) {
+            e.message ?: "Not a valid WireGuard file"
+        } catch (e: Exception) {
+            "Couldn't import: ${e.message}"
+        }
+    }
+
+    fun deleteRoute(id: String) {
+        val ctx = getApplication<Application>()
+        val wasSelected = Routes.selectedId(ctx) == id
+        Routes.delete(ctx, id)
+        loadRoutes()
+        if (wasSelected) selectRoute(null)
+    }
+
+    /** Looks up the public IP the internet sees right now. */
+    suspend fun checkIp() {
+        if (_ipChecking.value) return
+        _ipChecking.value = true
+        try {
+            _ip.value = withContext(Dispatchers.IO) {
+                try {
+                    val c = URL("https://ipinfo.io/json").openConnection() as HttpURLConnection
+                    c.connectTimeout = 8000
+                    c.readTimeout = 8000
+                    c.setRequestProperty("Accept", "application/json")
+                    val txt = c.inputStream.bufferedReader().use { it.readText() }
+                    c.disconnect()
+                    val j = JSONObject(txt)
+                    IpInfo(j.optString("ip"), j.optString("city"), j.optString("country"), j.optString("org"))
+                } catch (e: Exception) {
+                    null
+                }
+            }
+        } finally {
+            _ipChecking.value = false
+        }
     }
 
     /** Sets your own rule for [domain]: block it, always allow it, or (null) remove the rule. */

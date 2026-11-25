@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,6 +61,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -85,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -433,6 +436,90 @@ fun shareFile(ctx: Context, f: File) {
     ctx.startActivity(Intent.createChooser(send, "Export NetWatch data"))
 }
 
+// ---------- Location (Nord / WireGuard) ----------
+
+@Composable
+fun LocationCard(vm: MainViewModel, running: Boolean) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val routes by vm.routes.collectAsStateWithLifecycle()
+    val selected by vm.selectedRoute.collectAsStateWithLifecycle()
+    val status by vm.tunnelStatus.collectAsStateWithLifecycle()
+    val ip by vm.ip.collectAsStateWithLifecycle()
+    val checking by vm.ipChecking.collectAsStateWithLifecycle()
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val msg = vm.importRoute(uri)
+                Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    LaunchedEffect(running, status, selected) {
+        if (status.startsWith("Connecting")) return@LaunchedEffect
+        delay(1200)
+        vm.checkIp()
+    }
+    val sel = routes.firstOrNull { it.id == selected }
+    val labelCounts = routes.groupingBy { it.label }.eachCount()
+    fun chipText(r: RouteItem): String =
+        if ((labelCounts[r.label] ?: 0) > 1) "${r.flag} ${r.label} · ${r.tag}" else "${r.flag} ${r.label}"
+
+    SectionCard("Location", "Send your traffic through a Nord server while NetWatch keeps watching") {
+        val connected = status.startsWith("Connected")
+        val statusLine = when {
+            sel == null && running -> "🏠 Direct: your normal connection"
+            sel == null -> "🏠 Direct"
+            !running -> "${sel.flag} ${sel.label} selected. Press Start to connect"
+            status.isNotEmpty() -> "${sel.flag} $status"
+            else -> "${sel.flag} ${sel.label}"
+        }
+        Text(
+            statusLine,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = when {
+                sel != null && running && connected -> Teal
+                sel != null && running -> Amber
+                else -> MaterialTheme.colorScheme.onSurface
+            },
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val info = ip
+            Text(
+                if (info != null && info.ip.isNotEmpty()) {
+                    "Your IP: ${info.ip}\n${Routes.flag(info.country.lowercase(Locale.US))} " +
+                        listOf(info.city, info.country).filter { it.isNotEmpty() }.joinToString(", ") +
+                        if (info.org.isNotEmpty()) " · ${info.org}" else ""
+                } else if (checking) "Checking your IP…" else "Your IP: not checked yet",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = { scope.launch { vm.checkIp() } }, enabled = !checking) { Text("Check IP") }
+        }
+        Spacer(Modifier.height(8.dp))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                FilterChip(selected = selected == null, onClick = { vm.selectRoute(null) }, label = { Text("🏠 Direct") })
+            }
+            items(routes, key = { it.id }) { r ->
+                FilterChip(selected = selected == r.id, onClick = { vm.selectRoute(r.id) }, label = { Text(chipText(r)) })
+            }
+        }
+        if (routes.isEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                "Add the WireGuard files you downloaded from Nord Account: US, India, UK, Taiwan, or anywhere else.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(onClick = { importer.launch(arrayOf("*/*")) }) { Text("Add location file") }
+    }
+}
+
 // ---------- Dashboard ----------
 
 @Composable
@@ -458,6 +545,7 @@ fun DashboardScreen(
     ) {
         item { ScreenHeader("NetWatch", "What your apps are talking to") }
         item { StatusCard(running, blocking, onToggle) }
+        item { LocationCard(vm, running) }
         item { RangeChips(range, vm::setRange) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -851,6 +939,7 @@ fun SettingsScreen(modifier: Modifier, vm: MainViewModel, onOpenUsageSettings: (
     var confirmClear by remember { mutableStateOf(false) }
     val blockedRules by vm.blockedRules.collectAsStateWithLifecycle()
     val allowedRules by vm.allowedRules.collectAsStateWithLifecycle()
+    val routes by vm.routes.collectAsStateWithLifecycle()
     var exporting by remember { mutableStateOf(false) }
     var pendingFile by remember { mutableStateOf<File?>(null) }
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(XLSX_MIME)) { uri ->
@@ -930,6 +1019,18 @@ fun SettingsScreen(modifier: Modifier, vm: MainViewModel, onOpenUsageSettings: (
             }
         }
         item {
+            SectionCard("Locations", "WireGuard files from Nord Account. Your keys stay on this phone.") {
+                if (routes.isEmpty()) EmptyNote("No locations yet. Add them from the Location card on Home.")
+                routes.forEach { r ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${r.flag} ${r.label}", modifier = Modifier.weight(1f))
+                        Text(r.tag, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = { vm.deleteRoute(r.id) }) { Text("Remove") }
+                    }
+                }
+            }
+        }
+        item {
             SectionCard("Keep NetWatch always on") {
                 Text(
                     "In Android's VPN settings, tap the gear next to NetWatch and switch on \"Always-on VPN\". " +
@@ -975,7 +1076,8 @@ fun SettingsScreen(modifier: Modifier, vm: MainViewModel, onOpenUsageSettings: (
                 Text("• NetWatch runs a local VPN on your phone. Nothing leaves the device and there is no server.", style = st, color = c)
                 Text("• It sees every server name an app looks up, which app asked, and blocks known tracker names.", style = st, color = c)
                 Text("• Most traffic is encrypted (HTTPS), so it shows who an app talks to and how much, not the contents.", style = st, color = c)
-                Text("• Android allows only one VPN at a time, so starting NetWatch disconnects any other VPN app.", style = st, color = c)
+                Text("• Android allows only one VPN at a time. To change your location while monitoring, add Nord WireGuard files under Location instead of running the Nord app.", style = st, color = c)
+                Text("• With a location on, all IPv4 traffic is encrypted to that server. IPv6 is blocked so nothing leaks around it.", style = st, color = c)
                 Text("• For full visibility set Settings > Network > Private DNS to Off or Automatic, and turn off \"Secure DNS\" in Chrome.", style = st, color = c)
             }
         }

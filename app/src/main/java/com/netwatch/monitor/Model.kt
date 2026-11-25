@@ -73,6 +73,12 @@ enum class Rule { ALLOW, BLOCK }
 object VpnState {
     val running = MutableStateFlow(false)
 
+    /** Location connection status text ("" when running direct). */
+    val tunnelStatus = MutableStateFlow("")
+
+    /** Flag + name of the location in use, or null for direct. */
+    val routeName = MutableStateFlow<String?>(null)
+
     @Volatile
     var blockTrackers = true
 
