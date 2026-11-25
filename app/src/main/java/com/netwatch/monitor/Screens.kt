@@ -1,6 +1,15 @@
 package com.netwatch.monitor
 
+import android.content.Context
 import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.core.content.FileProvider
+import java.io.File
 import android.provider.Settings
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -298,6 +307,132 @@ fun StatusCard(running: Boolean, blocking: Boolean, onToggle: () -> Unit) {
     }
 }
 
+// ---------- Server details & rules ----------
+
+const val XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+data class DomainInfo(
+    val domain: String,
+    val appLabel: String? = null,
+    val pkg: String? = null,
+    val ts: Long = 0,
+    val qtype: Int? = null,
+    val answers: String = "",
+)
+
+/** The "site" an address belongs to, e.g. graph.facebook.com -> facebook.com. */
+fun parentDomain(domain: String): String? {
+    val parts = domain.split('.')
+    if (parts.size < 3) return null
+    val second = parts[parts.size - 2]
+    val take = if (parts.last().length == 2 && second.length <= 3 && parts.size >= 4) 3 else 2
+    if (parts.size <= take) return null
+    return parts.takeLast(take).joinToString(".")
+}
+
+@Composable
+fun InfoLine(label: String, value: String) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+fun DomainDialog(vm: MainViewModel, info: DomainInfo, onDismiss: () -> Unit) {
+    val blockedRules by vm.blockedRules.collectAsStateWithLifecycle()
+    val allowedRules by vm.allowedRules.collectAsStateWithLifecycle()
+    val d = info.domain
+    val exact = when {
+        d in allowedRules -> Rule.ALLOW
+        d in blockedRules -> Rule.BLOCK
+        else -> null
+    }
+    val effective = VpnState.ruleFor(d)
+    val verdict = Trackers.classify(d)
+    val firstParty = verdict != null && Trackers.isFirstParty(info.pkg, verdict.company)
+    val parent = parentDomain(d)
+    val viaParent = if (exact == null && effective != null) " (from a rule for a parent address)" else ""
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Server details") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SelectionContainer {
+                    Text(d, fontFamily = FontFamily.Monospace, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+                if (info.appLabel != null) {
+                    InfoLine("App", info.appLabel + (info.pkg?.let { "\n$it" } ?: ""))
+                }
+                if (info.ts > 0) {
+                    InfoLine("Seen", SimpleDateFormat("d MMM, HH:mm:ss", Locale.getDefault()).format(Date(info.ts)))
+                }
+                info.qtype?.let { InfoLine("Lookup type", Packets.typeName(it)) }
+                InfoLine(
+                    "What it is",
+                    when {
+                        verdict == null -> "Not on the tracker list"
+                        firstParty -> "${verdict.company}: this app's own company, so it isn't counted as a tracker here"
+                        !verdict.autoBlock -> "Looks like analytics collection (a guess from its name). Only blocked if you block it."
+                        else -> "Tracker: ${verdict.company}"
+                    },
+                )
+                if (info.answers.isNotEmpty()) InfoLine("IP addresses", info.answers.replace(", ", "\n"))
+                InfoLine(
+                    "Your rule",
+                    when (effective) {
+                        Rule.BLOCK -> "Blocked$viaParent"
+                        Rule.ALLOW -> "Always allowed$viaParent"
+                        null -> "None (default behaviour)"
+                    },
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                if (exact != Rule.BLOCK) {
+                    Button(
+                        onClick = { vm.setRule(d, Rule.BLOCK) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Coral, contentColor = Color.White),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Block this address") }
+                }
+                if (parent != null && parent !in blockedRules) {
+                    OutlinedButton(onClick = { vm.setRule(parent, Rule.BLOCK) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Block all of $parent", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (exact != Rule.ALLOW) {
+                    OutlinedButton(onClick = { vm.setRule(d, Rule.ALLOW) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Always allow")
+                    }
+                }
+                if (exact != null) {
+                    TextButton(onClick = { vm.setRule(d, null) }, modifier = Modifier.fillMaxWidth()) { Text("Remove my rule") }
+                }
+                Text(
+                    "Rules apply to every app and take effect on the next lookup. Apps can remember an address " +
+                        "for a few minutes, so reopen the app to see the change straight away.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
+}
+
+fun shareFile(ctx: Context, f: File) {
+    val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+    val send = Intent(Intent.ACTION_SEND)
+        .setType(XLSX_MIME)
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .putExtra(Intent.EXTRA_SUBJECT, f.name)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    ctx.startActivity(Intent.createChooser(send, "Export NetWatch data"))
+}
+
 // ---------- Dashboard ----------
 
 @Composable
@@ -313,6 +448,8 @@ fun DashboardScreen(
     val range by vm.range.collectAsStateWithLifecycle()
     val blocking by vm.block.collectAsStateWithLifecycle()
     val trackers by vm.trackers.collectAsStateWithLifecycle()
+    var dialog by remember { mutableStateOf<DomainInfo?>(null) }
+    dialog?.let { info -> DomainDialog(vm, info) { dialog = null } }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -401,7 +538,12 @@ fun DashboardScreen(
             SectionCard("Most contacted servers") {
                 if (dash.topDomains.isEmpty()) EmptyNote("No lookups recorded yet.")
                 dash.topDomains.forEach { d ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clickable { dialog = DomainInfo(d.domain, ts = d.lastTs, answers = d.answers) }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
                             d.domain,
                             fontFamily = FontFamily.Monospace,
@@ -611,13 +753,15 @@ fun AppsScreen(modifier: Modifier, vm: MainViewModel, onOpenApp: (Int) -> Unit, 
 fun LiveScreen(modifier: Modifier, vm: MainViewModel, running: Boolean, onToggle: () -> Unit) {
     val live by vm.live.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
+    var dialog by remember { mutableStateOf<DomainInfo?>(null) }
+    dialog?.let { info -> DomainDialog(vm, info) { dialog = null } }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { ScreenHeader("Live", "Every connection, as it happens") }
+        item { ScreenHeader("Live", "Every connection, as it happens. Tap one for details") }
         if (!running) {
             item {
                 SectionCard {
@@ -642,7 +786,11 @@ fun LiveScreen(modifier: Modifier, vm: MainViewModel, running: Boolean, onToggle
             val meta = vm.resolver.meta(l.uid)
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainer).padding(10.dp),
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clickable {
+                        dialog = DomainInfo(l.domain, meta.label, meta.pkg ?: l.pkg, l.ts, l.qtype, l.answers)
+                    }
+                    .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppIcon(meta.pkg ?: l.pkg, meta.label, vm.resolver, 32.dp)
@@ -701,6 +849,45 @@ fun SettingsScreen(modifier: Modifier, vm: MainViewModel, onOpenUsageSettings: (
     val dash by vm.dash.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var confirmClear by remember { mutableStateOf(false) }
+    val blockedRules by vm.blockedRules.collectAsStateWithLifecycle()
+    val allowedRules by vm.allowedRules.collectAsStateWithLifecycle()
+    var exporting by remember { mutableStateOf(false) }
+    var pendingFile by remember { mutableStateOf<File?>(null) }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(XLSX_MIME)) { uri ->
+        val f = pendingFile
+        if (uri != null && f != null) {
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    try {
+                        ctx.contentResolver.openOutputStream(uri)?.use { out -> f.inputStream().use { it.copyTo(out) } }
+                        true
+                    } catch (e: Exception) {
+                        false
+                    }
+                }
+                Toast.makeText(ctx, if (ok) "Saved ${f.name}" else "Couldn't save the file", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    fun runExport(save: Boolean) {
+        if (exporting) return
+        exporting = true
+        scope.launch {
+            try {
+                val f = vm.exportExcel()
+                if (save) {
+                    pendingFile = f
+                    saveLauncher.launch(f.name)
+                } else {
+                    shareFile(ctx, f)
+                }
+            } catch (e: Exception) {
+                Toast.makeText(ctx, "Export failed: ${e.message}", Toast.LENGTH_LONG).show()
+            } finally {
+                exporting = false
+            }
+        }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -721,6 +908,25 @@ fun SettingsScreen(modifier: Modifier, vm: MainViewModel, onOpenUsageSettings: (
                     }
                     Switch(checked = blocking, onCheckedChange = { vm.setBlock(it) })
                 }
+            }
+        }
+        item {
+            SectionCard("Export to Excel", "Last 7 days: connections, apps, data used, tracker companies, servers and your rules") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(onClick = { runExport(save = false) }, enabled = !exporting) {
+                        Text(if (exporting) "Preparing…" else "Share")
+                    }
+                    OutlinedButton(onClick = { runExport(save = true) }, enabled = !exporting) { Text("Save to phone") }
+                }
+            }
+        }
+        item {
+            SectionCard("Your rules", "Addresses you blocked or always allow, in every app") {
+                if (blockedRules.isEmpty() && allowedRules.isEmpty()) {
+                    EmptyNote("No rules yet. Tap any connection in Live to block or allow it.")
+                }
+                blockedRules.sorted().forEach { dom -> RuleRow(dom, "BLOCKED", Coral) { vm.setRule(dom, null) } }
+                allowedRules.sorted().forEach { dom -> RuleRow(dom, "ALLOWED", Teal) { vm.setRule(dom, null) } }
             }
         }
         item {
@@ -791,6 +997,23 @@ fun SettingsScreen(modifier: Modifier, vm: MainViewModel, onOpenUsageSettings: (
     }
 }
 
+@Composable
+fun RuleRow(domain: String, tag: String, color: Color, onRemove: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Pill(tag, color)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            domain,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onRemove) { Text("Remove") }
+    }
+}
+
 // ---------- App detail ----------
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -801,6 +1024,8 @@ fun AppDetailScreen(vm: MainViewModel, onBack: () -> Unit) {
     val dash by vm.dash.collectAsStateWithLifecycle()
     val unprotected by vm.unprotected.collectAsStateWithLifecycle()
     val d = detail
+    var dialog by remember { mutableStateOf<DomainInfo?>(null) }
+    dialog?.let { info -> DomainDialog(vm, info) { dialog = null } }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -881,7 +1106,9 @@ fun AppDetailScreen(vm: MainViewModel, onBack: () -> Unit) {
                     if (trackerDomains.isEmpty()) EmptyNote("No known trackers seen. Nice.")
                     trackerDomains.forEachIndexed { i, s ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        DomainRow(s, Trackers.ownerOf(s.domain))
+                        DomainRow(s, Trackers.labelOf(s.domain)) {
+                            dialog = DomainInfo(s.domain, d.label, d.pkg, s.lastTs, null, s.answers)
+                        }
                     }
                 }
             }
@@ -890,7 +1117,9 @@ fun AppDetailScreen(vm: MainViewModel, onBack: () -> Unit) {
                     if (otherDomains.isEmpty()) EmptyNote("No other servers in this period.")
                     otherDomains.forEachIndexed { i, s ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        DomainRow(s, null)
+                        DomainRow(s, null) {
+                            dialog = DomainInfo(s.domain, d.label, d.pkg, s.lastTs, null, s.answers)
+                        }
                     }
                 }
             }
@@ -907,8 +1136,8 @@ fun UsageCell(label: String, bytes: Long, color: Color, modifier: Modifier = Mod
 }
 
 @Composable
-fun DomainRow(s: DomainStat, company: String?) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+fun DomainRow(s: DomainStat, company: String?, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 s.domain,

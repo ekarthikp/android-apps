@@ -170,17 +170,28 @@ object Packets {
     }
 }
 
+/** Why a domain was flagged. [autoBlock] is false for heuristic guesses (flag only). */
+class Verdict(val company: String, val autoBlock: Boolean)
+
 object Trackers {
-    /** Known tracking / advertising domains mapped to the company behind them. */
+    const val LIKELY = "Likely analytics"
+
+    /** Known tracking / advertising / telemetry domains mapped to the company behind them. */
     private val owners: Map<String, String> = buildMap {
         fun add(company: String, vararg ds: String) = ds.forEach { put(it, company) }
         add(
             "Google", "doubleclick.net", "googlesyndication.com", "google-analytics.com",
             "googleadservices.com", "googletagmanager.com", "googletagservices.com", "app-measurement.com",
-            "admob.com", "adservice.google.com", "crashlytics.com", "firebase-settings.crashlytics.com",
+            "app-analytics-services.com", "admob.com", "adservice.google.com", "crashlytics.com",
+            "firebase-settings.crashlytics.com", "firebaselogging.googleapis.com",
             "firebaselogging-pa.googleapis.com", "pagead2.googlesyndication.com",
+            "firebase-measurement.googleapis.com",
         )
-        add("Meta (Facebook)", "connect.facebook.net", "an.facebook.com", "pixel.facebook.com", "graph.instagram.com")
+        add(
+            "Meta (Facebook)", "connect.facebook.net", "an.facebook.com", "pixel.facebook.com",
+            "graph.facebook.com", "graph.instagram.com",
+        )
+        add("Microsoft", "clarity.ms", "events.data.microsoft.com", "vortex.data.microsoft.com", "appcenter.ms", "browser.events.data.msn.com")
         add("AppsFlyer", "appsflyer.com", "appsflyersdk.com")
         add("Adjust", "adjust.com", "adjust.io", "adjust.net.in")
         add("Branch", "branch.io")
@@ -191,21 +202,29 @@ object Trackers {
         add("Segment", "segment.io")
         add("Braze", "braze.com", "appboy.com")
         add("OneSignal", "onesignal.com")
+        add("Datadog", "datadoghq.com", "datadoghq.eu", "browser-intake-datadoghq.com")
+        add("Sentry", "sentry.io")
+        add("Sift (fraud detection)", "siftscience.com", "sift.com")
         add("Yahoo / Flurry", "flurry.com", "analytics.yahoo.com")
         add("Bugsnag", "bugsnag.com")
         add("New Relic", "newrelic.com", "nr-data.net")
         add("Hotjar", "hotjar.com")
-        add("Microsoft", "clarity.ms")
+        add("LinkedIn", "ads.linkedin.com", "px.ads.linkedin.com")
+        add("Snap", "tr.snapchat.com")
+        add("X (Twitter)", "analytics.twitter.com", "ads-twitter.com")
         add("Yandex", "mc.yandex.ru", "appmetrica.yandex.net", "adfox.yandex.ru")
         add("TikTok / ByteDance", "analytics.tiktok.com", "ads.tiktok.com", "pangle.io", "pangolin-sdk-toutiao.com")
         add("Comscore", "scorecardresearch.com", "comscore.com")
         add("Chartbeat", "chartbeat.com")
         add("Quantcast", "quantserve.com")
         add("Adobe", "demdex.net", "omtrdc.net", "2o7.net")
-        add("Unity Ads", "unityads.unity3d.com")
+        add("Unity", "unityads.unity3d.com", "cdp.cloud.unity3d.com", "perf-events.cloud.unity3d.com")
         add("AppLovin", "applovin.com", "applvn.com")
         add("ironSource", "ironsrc.com", "supersonicads.com")
-        add("Vungle / Liftoff", "vungle.com")
+        add("Vungle / Liftoff", "vungle.com", "liftoff.io")
+        add("Moloco", "moloco.com", "adsmoloco.com")
+        add("Digital Turbine", "digitalturbine.com")
+        add("BidMachine", "bidmachine.io")
         add("Chartboost", "chartboost.com")
         add("InMobi", "inmobi.com")
         add("MoPub", "mopub.com")
@@ -228,7 +247,24 @@ object Trackers {
         add("Smaato", "smaato.net")
     }
 
-    /** Returns the tracker company for [domain], or null when it is not a known tracker. */
+    /** First labels that usually mean analytics collection. Flagged, never auto-blocked. */
+    private val likelyLabels = setOf(
+        "collect", "collector", "telemetry", "analytics", "metrics", "stats", "tracking", "track",
+        "beacon", "pixel", "log", "logs", "logging", "events", "event", "insight", "insights",
+    )
+
+    /** App package prefixes for each company, so a company's own app isn't flagged for its own servers. */
+    private val firstParty: Map<String, List<String>> = mapOf(
+        "Google" to listOf("com.google.", "com.android.vending", "com.android.chrome"),
+        "Meta (Facebook)" to listOf("com.facebook.", "com.instagram.", "com.whatsapp"),
+        "Microsoft" to listOf("com.microsoft.", "com.skype."),
+        "X (Twitter)" to listOf("com.twitter."),
+        "Snap" to listOf("com.snapchat."),
+        "LinkedIn" to listOf("com.linkedin."),
+        "TikTok / ByteDance" to listOf("com.zhiliaoapp.", "com.ss.android."),
+        "Yandex" to listOf("ru.yandex.", "com.yandex."),
+    )
+
     fun ownerOf(domain: String): String? {
         var d = domain
         while (true) {
@@ -239,7 +275,23 @@ object Trackers {
         }
     }
 
-    fun isTracker(domain: String): Boolean = ownerOf(domain) != null
+    fun classify(domain: String): Verdict? {
+        ownerOf(domain)?.let { return Verdict(it, true) }
+        val first = domain.substringBefore('.')
+        val parts = domain.count { it == '.' }
+        if (parts >= 2 && first in likelyLabels) return Verdict(LIKELY, false)
+        return null
+    }
+
+    fun isFirstParty(pkg: String?, company: String): Boolean {
+        if (pkg == null) return false
+        return firstParty[company]?.any { pkg.startsWith(it) } == true
+    }
+
+    /** Company label for display (also covers heuristic hits). */
+    fun labelOf(domain: String): String? = classify(domain)?.company
+
+    fun isTracker(domain: String): Boolean = classify(domain) != null
 
     val companyCount: Int get() = owners.values.toSet().size
 }

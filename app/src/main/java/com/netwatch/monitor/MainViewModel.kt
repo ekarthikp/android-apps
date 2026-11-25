@@ -1,6 +1,7 @@
 package com.netwatch.monitor
 
 import android.app.Application
+import java.io.File
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,6 +107,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _unprotected: MutableStateFlow<Set<String>>
     val unprotected: StateFlow<Set<String>>
 
+    private val _blockedRules: MutableStateFlow<Set<String>>
+    val blockedRules: StateFlow<Set<String>>
+
+    private val _allowedRules: MutableStateFlow<Set<String>>
+    val allowedRules: StateFlow<Set<String>>
+
     private val _trackers = MutableStateFlow(TrackerState())
     val trackers = _trackers.asStateFlow()
 
@@ -125,6 +132,127 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         block = _block.asStateFlow()
         _unprotected = MutableStateFlow(VpnState.unprotected)
         unprotected = _unprotected.asStateFlow()
+        _blockedRules = MutableStateFlow(VpnState.blockedDomains)
+        blockedRules = _blockedRules.asStateFlow()
+        _allowedRules = MutableStateFlow(VpnState.allowedDomains)
+        allowedRules = _allowedRules.asStateFlow()
+    }
+
+    /** Sets your own rule for [domain]: block it, always allow it, or (null) remove the rule. */
+    fun setRule(domain: String, rule: Rule?) {
+        var b = _blockedRules.value - domain
+        var a = _allowedRules.value - domain
+        when (rule) {
+            Rule.BLOCK -> b = b + domain
+            Rule.ALLOW -> a = a + domain
+            null -> {}
+        }
+        _blockedRules.value = b
+        _allowedRules.value = a
+        VpnState.blockedDomains = b
+        VpnState.allowedDomains = a
+        prefs.edit()
+            .putStringSet("rule_block", HashSet(b))
+            .putStringSet("rule_allow", HashSet(a))
+            .apply()
+    }
+
+    /** Builds an Excel workbook of the last 7 days and returns the file (in the app's cache). */
+    suspend fun exportExcel(): File = withContext(Dispatchers.IO) {
+        val ctx = getApplication<Application>()
+        val since = startOf(Range.WEEK)
+        val now = System.currentTimeMillis()
+        val timeFmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+        fun mb(b: Long): Double = Math.round(b / 1048576.0 * 100.0) / 100.0
+
+        val rows = db.exportRows(since, 50_000)
+        val connections = ArrayList<List<Any?>>(rows.size + 1)
+        connections.add(listOf("Time", "App", "Package", "Server", "Type", "Tracker company", "Tracker", "Blocked", "IP addresses"))
+        rows.forEach { l ->
+            val m = resolver.meta(l.uid)
+            connections.add(
+                listOf(
+                    timeFmt.format(Date(l.ts)), m.label, l.pkg ?: m.pkg ?: "", l.domain, Packets.typeName(l.qtype),
+                    if (l.tracker) (Trackers.labelOf(l.domain) ?: "Blocked by you") else "",
+                    if (l.tracker) "Yes" else "No", if (l.blocked) "Yes" else "No", l.answers,
+                )
+            )
+        }
+
+        val usage = DataUsage.query(ctx, since, now + 60_000)
+        val perApp = db.perApp(since).associateBy { it.uid }
+        val pairs = db.trackerPairs(since)
+        val pairsByUid = pairs.groupBy { it.uid }
+        val uids = HashSet<Int>(perApp.keys)
+        usage.values.filter { it.total > 0 }.forEach { uids.add(it.uid) }
+        val appRows = uids.map { uid ->
+            val m = resolver.meta(uid)
+            val ls = perApp[uid]
+            val u = usage[uid]
+            val tp = pairsByUid[uid].orEmpty()
+            listOf<Any?>(
+                m.label, m.pkg ?: ls?.pkg ?: "", ls?.count ?: 0, ls?.domains ?: 0,
+                tp.sumOf { it.count }, tp.sumOf { it.blocked },
+                mb(u?.tx ?: 0), mb(u?.rx ?: 0),
+                mb(u?.wifiTx ?: 0), mb(u?.wifiRx ?: 0), mb(u?.mobileTx ?: 0), mb(u?.mobileRx ?: 0),
+                tp.mapNotNull { Trackers.labelOf(it.domain) }.distinct().joinToString(", "),
+            )
+        }.sortedByDescending { (it[6] as Double) + (it[7] as Double) }
+        val apps = ArrayList<List<Any?>>()
+        apps.add(
+            listOf(
+                "App", "Package", "Lookups", "Servers", "Tracker attempts", "Blocked",
+                "Sent (MB)", "Received (MB)", "Wi-Fi sent (MB)", "Wi-Fi received (MB)",
+                "Mobile sent (MB)", "Mobile received (MB)", "Tracker companies",
+            )
+        )
+        apps.addAll(appRows)
+
+        val companies = ArrayList<List<Any?>>()
+        companies.add(listOf("Company", "Attempts", "Blocked", "Apps", "Apps using it", "Servers"))
+        pairs.groupBy { Trackers.labelOf(it.domain) ?: "Blocked by you" }
+            .map { (company, list) ->
+                listOf<Any?>(
+                    company, list.sumOf { it.count }, list.sumOf { it.blocked }, list.map { it.uid }.toSet().size,
+                    list.map { resolver.meta(it.uid).label }.distinct().joinToString(", "),
+                    list.map { it.domain }.distinct().joinToString(", "),
+                )
+            }
+            .sortedByDescending { it[1] as Int }
+            .forEach { companies.add(it) }
+
+        val servers = ArrayList<List<Any?>>()
+        servers.add(listOf("Server", "Lookups", "Tracker company", "Blocked", "Last seen", "IP addresses"))
+        db.topDomains(since, 5000).forEach { d ->
+            servers.add(
+                listOf(
+                    d.domain, d.count, if (d.tracker) (Trackers.labelOf(d.domain) ?: "Blocked by you") else "",
+                    d.blocked, timeFmt.format(Date(d.lastTs)), d.answers,
+                )
+            )
+        }
+
+        val rules = ArrayList<List<Any?>>()
+        rules.add(listOf("Rule", "Address"))
+        _blockedRules.value.sorted().forEach { rules.add(listOf("Block", it)) }
+        _allowedRules.value.sorted().forEach { rules.add(listOf("Always allow", it)) }
+        _unprotected.value.sorted().forEach { rules.add(listOf("Protection off for app", it)) }
+
+        val dir = File(ctx.cacheDir, "exports").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val stamp = SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(Date())
+        val file = File(dir, "NetWatch_$stamp.xlsx")
+        Xlsx.write(
+            file,
+            listOf(
+                XSheet("Connections", listOf(20.0, 22.0, 30.0, 40.0, 8.0, 22.0, 9.0, 9.0, 40.0), connections),
+                XSheet("Apps", listOf(24.0, 32.0, 10.0, 10.0, 16.0, 10.0, 11.0, 14.0, 14.0, 18.0, 16.0, 19.0, 40.0), apps),
+                XSheet("Tracker companies", listOf(24.0, 10.0, 10.0, 8.0, 40.0, 50.0), companies),
+                XSheet("Servers", listOf(40.0, 10.0, 22.0, 10.0, 20.0, 40.0), servers),
+                XSheet("My rules", listOf(24.0, 40.0), rules),
+            ),
+        )
+        file
     }
 
     fun setProtected(pkg: String, protect: Boolean) {
@@ -254,12 +382,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     pkg = meta.pkg ?: list.firstNotNullOfOrNull { it.pkg },
                     attempts = list.sumOf { it.count },
                     blocked = list.sumOf { it.blocked },
-                    companies = list.mapNotNull { Trackers.ownerOf(it.domain) }
+                    companies = list.map { Trackers.labelOf(it.domain) ?: "Blocked by you" }
                         .groupingBy { it }.eachCount().entries
                         .sortedByDescending { it.value }.map { it.key },
                 )
             }.sortedByDescending { it.attempts }
-            val companies = pairs.groupBy { Trackers.ownerOf(it.domain) ?: "Other" }.map { (company, list) ->
+            val companies = pairs.groupBy { Trackers.labelOf(it.domain) ?: "Blocked by you" }.map { (company, list) ->
                 CompanyStat(
                     company = company,
                     attempts = list.sumOf { it.count },

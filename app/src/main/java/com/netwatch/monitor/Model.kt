@@ -67,6 +67,8 @@ data class Totals(
     val apps: Int = 0,
 )
 
+enum class Rule { ALLOW, BLOCK }
+
 /** Shared state between the VPN service and the UI (same process). */
 object VpnState {
     val running = MutableStateFlow(false)
@@ -78,12 +80,36 @@ object VpnState {
     @Volatile
     var unprotected: Set<String> = emptySet()
 
+    /** Your own rules: addresses you blocked or always allow (a rule also covers sub-addresses). */
+    @Volatile
+    var blockedDomains: Set<String> = emptySet()
+
+    @Volatile
+    var allowedDomains: Set<String> = emptySet()
+
     fun shouldBlock(pkg: String?): Boolean = blockTrackers && (pkg == null || pkg !in unprotected)
+
+    /** The most specific rule matching [domain], if any. */
+    fun ruleFor(domain: String): Rule? {
+        val allowed = allowedDomains
+        val blocked = blockedDomains
+        if (allowed.isEmpty() && blocked.isEmpty()) return null
+        var d = domain
+        while (true) {
+            if (d in allowed) return Rule.ALLOW
+            if (d in blocked) return Rule.BLOCK
+            val dot = d.indexOf('.')
+            if (dot < 0 || dot == d.length - 1) return null
+            d = d.substring(dot + 1)
+        }
+    }
 
     fun load(ctx: Context) {
         val p = prefs(ctx)
         blockTrackers = p.getBoolean("block", true)
         unprotected = p.getStringSet("unprotected", emptySet())?.toSet() ?: emptySet()
+        blockedDomains = p.getStringSet("rule_block", emptySet())?.toSet() ?: emptySet()
+        allowedDomains = p.getStringSet("rule_allow", emptySet())?.toSet() ?: emptySet()
     }
 
     private val _events = MutableSharedFlow<Lookup>(
@@ -150,6 +176,33 @@ class LookupDb private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "netwat
                 )
             }
         }
+        return out
+    }
+
+    /** Oldest-first rows for export. */
+    fun exportRows(since: Long, limit: Int): List<Lookup> {
+        val out = ArrayList<Lookup>()
+        readableDatabase.rawQuery(
+            "SELECT ts, uid, pkg, domain, qtype, answers, tracker, blocked FROM lookups " +
+                "WHERE ts >= ? ORDER BY id DESC LIMIT ?",
+            arrayOf(since.toString(), limit.toString()),
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(
+                    Lookup(
+                        ts = c.getLong(0),
+                        uid = c.getInt(1),
+                        pkg = if (c.isNull(2)) null else c.getString(2),
+                        domain = c.getString(3),
+                        qtype = c.getInt(4),
+                        answers = if (c.isNull(5)) "" else c.getString(5),
+                        tracker = c.getInt(6) != 0,
+                        blocked = c.getInt(7) != 0,
+                    )
+                )
+            }
+        }
+        out.reverse()
         return out
     }
 

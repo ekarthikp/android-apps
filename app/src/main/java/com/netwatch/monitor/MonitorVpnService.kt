@@ -151,11 +151,18 @@ class MonitorVpnService : VpnService() {
 
     private fun handleQuery(pkt: Packets.UdpPacket, out: FileOutputStream) {
         val q = Packets.parseQuestion(pkt.payload)
-        val tracker = q != null && Trackers.isTracker(q.name)
         // Find the owning app before answering: the app's socket may close right after.
         val uid = ownerUid(pkt)
         val pkg = resolver.meta(uid).pkg
-        val block = tracker && VpnState.shouldBlock(pkg)
+        val verdict = q?.let { Trackers.classify(it.name) }
+        val firstParty = verdict != null && Trackers.isFirstParty(pkg, verdict.company)
+        val rule = q?.let { VpnState.ruleFor(it.name) }
+        val tracker = (verdict != null && !firstParty) || rule == Rule.BLOCK
+        val block = when (rule) {
+            Rule.ALLOW -> false
+            Rule.BLOCK -> true
+            null -> verdict != null && !firstParty && verdict.autoBlock && VpnState.shouldBlock(pkg)
+        }
         val response: ByteArray? = if (block && q != null) {
             Packets.blockedResponse(pkt.payload, q)
         } else {
