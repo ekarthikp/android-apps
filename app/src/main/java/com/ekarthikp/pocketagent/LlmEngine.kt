@@ -7,6 +7,8 @@ import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.ExperimentalApi
+import com.google.ai.edge.litertlm.ExperimentalFlags
 import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.SamplerConfig
@@ -81,19 +83,70 @@ class LlmEngine {
         throw lastError ?: IllegalStateException("The model could not be loaded")
     }
 
-    /** Starts a fresh conversation, optionally seeded with earlier turns. */
-    fun newConversation(systemPrompt: String, history: List<Message>, tools: List<ToolProvider>) {
+    /** Whether the current conversation was made with strict tool-call checking. */
+    private var constrained = false
+
+    /**
+     * Starts a fresh conversation, optionally seeded with earlier turns. With [strictToolCalls]
+     * the engine only lets the model write tool calls that match the tool descriptions.
+     */
+    @OptIn(ExperimentalApi::class)
+    fun newConversation(
+        systemPrompt: String,
+        history: List<Message>,
+        tools: List<ToolProvider>,
+        strictToolCalls: Boolean,
+    ) {
         val current = engine ?: throw IllegalStateException("No model is loaded")
         closeConversation()
-        conversation = current.createConversation(
-            ConversationConfig(
-                systemInstruction = Contents.of(systemPrompt),
-                initialMessages = history,
-                tools = tools,
-                samplerConfig = SamplerConfig(topK = 40, topP = 0.95, temperature = 0.6),
-                automaticToolCalling = false,
-            )
+        val config = ConversationConfig(
+            systemInstruction = Contents.of(systemPrompt),
+            initialMessages = history,
+            tools = tools,
+            samplerConfig = SamplerConfig(topK = 20, topP = 0.9, temperature = 0.3),
+            automaticToolCalling = false,
         )
+        if (strictToolCalls) {
+            try {
+                ExperimentalFlags.enableConversationConstrainedDecoding = true
+                conversation = current.createConversation(config)
+                constrained = true
+                return
+            } catch (_: Throwable) {
+                // Fall through and make a normal conversation.
+            } finally {
+                ExperimentalFlags.enableConversationConstrainedDecoding = false
+            }
+        }
+        conversation = current.createConversation(config)
+        constrained = false
+    }
+
+    /** Marks the start of a reply, so a crash during the first strict reply can be noticed. */
+    fun beforeSend(context: android.content.Context) {
+        if (constrained && Prefs.constrainedState(context) == Prefs.CONSTRAINED_UNTESTED) {
+            Prefs.setConstrainedState(context, Prefs.CONSTRAINED_TRYING)
+        }
+    }
+
+    fun afterSend(context: android.content.Context) {
+        if (constrained && Prefs.constrainedState(context) == Prefs.CONSTRAINED_TRYING) {
+            Prefs.setConstrainedState(context, Prefs.CONSTRAINED_WORKS)
+        }
+    }
+
+    /** The user stopped the reply, which says nothing about whether strict checking works. */
+    fun sendCancelled(context: android.content.Context) {
+        if (constrained && Prefs.constrainedState(context) == Prefs.CONSTRAINED_TRYING) {
+            Prefs.setConstrainedState(context, Prefs.CONSTRAINED_UNTESTED)
+        }
+    }
+
+    /** A reply failed for a reason other than a badly written tool call. */
+    fun sendFailed(context: android.content.Context) {
+        if (constrained && Prefs.constrainedState(context) == Prefs.CONSTRAINED_TRYING) {
+            Prefs.setConstrainedState(context, Prefs.CONSTRAINED_OFF)
+        }
     }
 
     /**

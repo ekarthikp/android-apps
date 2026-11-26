@@ -55,6 +55,19 @@ object Prefs {
         sp(context).edit().putBoolean(KEY_LOADING, value).commit()
     }
 
+    // Strict tool-call checking (constrained decoding) is an experimental engine feature, so it
+    // is tried once and switched off for good if the first reply with it fails.
+    const val CONSTRAINED_UNTESTED = 0
+    const val CONSTRAINED_TRYING = 1
+    const val CONSTRAINED_WORKS = 2
+    const val CONSTRAINED_OFF = 3
+
+    fun constrainedState(context: Context): Int = sp(context).getInt("constrained_state", CONSTRAINED_UNTESTED)
+
+    fun setConstrainedState(context: Context, value: Int) {
+        sp(context).edit().putInt("constrained_state", value).commit()
+    }
+
     fun downloadId(context: Context, fileName: String): Long =
         sp(context).getLong("download_$fileName", -1L)
 

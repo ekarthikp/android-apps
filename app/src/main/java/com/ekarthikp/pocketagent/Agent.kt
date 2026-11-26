@@ -3,6 +3,7 @@ package com.ekarthikp.pocketagent
 import android.content.Context
 import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.ToolCall
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +79,10 @@ object Agent {
                 } else {
                     addInfo("Loading the model closed the app last time. If it keeps happening, try the smaller model in Settings.")
                 }
+            }
+            if (Prefs.constrainedState(app) == Prefs.CONSTRAINED_TRYING) {
+                // The app died during the first reply with strict tool-call checking on.
+                Prefs.setConstrainedState(app, Prefs.CONSTRAINED_OFF)
             }
             ModelStore.refresh(app)
             refreshStatus()
@@ -254,7 +259,7 @@ object Agent {
         val control = ControlService.isOn
         val prompt = systemPrompt(control)
         val history = historyMessages(prior)
-        llm.newConversation(prompt, history, Tools.providers(control))
+        llm.newConversation(prompt, history, Tools.providers(control), Prefs.constrainedState(app) != Prefs.CONSTRAINED_OFF)
         conversationStale = false
         conversationHasControl = control
         val toolChars = Tools.specs.filter { control || !it.needsControl }.sumOf { it.toJson().length }
@@ -338,35 +343,61 @@ object Agent {
         approxChars += task.length
         var steps = 0
         var limitReached = false
-        var recovered = false
+        var failures = 0
         val stepLog = ArrayList<String>()
         var latestResult = ""
 
         while (true) {
             val replyId = nextId()
             add(ChatItem(replyId, Roles.ASSISTANT, ""))
-            val result: TurnResult = try {
-                llm.send(outgoing) { partial -> change(replyId) { it.copy(text = partial) } }
+
+            var reply = ""
+            var calls: List<ToolCall> = emptyList()
+            // True when the model's own record of this turn is unusable and must be rebuilt.
+            var rebuild = false
+
+            llm.beforeSend(app)
+            try {
+                val result = llm.send(outgoing) { partial -> change(replyId) { it.copy(text = partial) } }
+                llm.afterSend(app)
+                reply = result.text.trim()
+                calls = result.toolCalls
             } catch (e: CancellationException) {
+                llm.sendCancelled(app)
                 dropIfEmpty(replyId)
                 throw e
             } catch (e: Throwable) {
-                remove(replyId)
-                if (recovered) throw e
-                // Most often the working memory overflowed. Start fresh with a summary and retry once.
-                recovered = true
-                startConversation(prior)
-                val prompt = continuePrompt(task, stepLog, latestResult)
-                approxChars += prompt.length
-                outgoing = Message.user(prompt)
-                continue
+                failures++
+                if (failures > 3) {
+                    remove(replyId)
+                    throw e
+                }
+                val message = e.message ?: ""
+                val malformed = message.contains("tool call", ignoreCase = true)
+                if (!malformed) llm.sendFailed(app)
+                // The model sometimes writes a tool call the engine cannot read (wrong argument
+                // name, stray characters). Read it ourselves if we can; otherwise ask again.
+                calls = if (malformed) Tools.salvageCalls(message) else emptyList()
+                rebuild = true
+                // Keep whatever the model said before the broken call.
+                reply = _items.value.firstOrNull { it.id == replyId }?.text?.trim() ?: ""
+                if (calls.isEmpty()) {
+                    remove(replyId)
+                    startConversation(prior)
+                    var prompt = continuePrompt(task, stepLog, latestResult)
+                    if (malformed) {
+                        prompt += "\nYour last tool call could not be read. Call the tool again and use exactly the argument names from its description."
+                    }
+                    approxChars += prompt.length
+                    outgoing = Message.user(prompt)
+                    continue
+                }
             }
 
-            val reply = result.text.trim()
-            approxChars += reply.length + 40L * result.toolCalls.size
+            approxChars += reply.length + 40L * calls.size
             if (reply.isEmpty()) remove(replyId) else change(replyId) { it.copy(text = reply) }
 
-            if (result.toolCalls.isEmpty()) {
+            if (calls.isEmpty()) {
                 if (reply.isEmpty()) addInfo("The model gave no answer. Try saying it another way.")
                 break
             }
@@ -378,12 +409,13 @@ object Agent {
 
             val responses = ArrayList<Content>()
             val latest = StringBuilder()
-            for (call in result.toolCalls) {
+            for (call in calls) {
                 steps++
-                val label = Tools.describeCall(call.name, call.arguments)
+                val args = Tools.normalizeArgs(call.name, call.arguments)
+                val label = Tools.describeCall(call.name, args)
                 val stepId = nextId()
                 add(ChatItem(stepId, Roles.TOOL, label, "Running..."))
-                val output = Tools.execute(app, call.name, call.arguments)
+                val output = Tools.execute(app, call.name, args)
                 change(stepId) { it.copy(detail = output) }
                 stepLog.add(label + " -> " + output.take(140).replace('\n', ' '))
                 latest.append(output).append('\n')
@@ -398,8 +430,8 @@ object Agent {
             latestResult = latest.toString().trim()
             save()
 
-            if (memoryNearlyFull()) {
-                // Compact: new conversation that carries only a summary of the work so far.
+            if (rebuild || memoryNearlyFull()) {
+                // New conversation that carries only a summary of the work so far.
                 startConversation(prior)
                 var prompt = continuePrompt(task, stepLog, latestResult)
                 if (limitReached) prompt += "\nThe step limit is reached: do not call tools, just summarize."

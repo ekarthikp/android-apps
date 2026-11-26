@@ -11,6 +11,7 @@ import android.os.StatFs
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import com.google.ai.edge.litertlm.OpenApiTool
+import com.google.ai.edge.litertlm.ToolCall
 import com.google.ai.edge.litertlm.ToolProvider
 import com.google.ai.edge.litertlm.tool
 import kotlinx.coroutines.Dispatchers
@@ -104,9 +105,8 @@ object Tools {
         ToolSpec("tap", "Tap something on screen. Returns the new screen.", listOf(
             Param("target", "string", "The number of the element from read_screen, or its visible text"),
         ), needsControl = true),
-        ToolSpec("type_text", "Type text into a text field on screen. Returns the new screen.", listOf(
+        ToolSpec("type_text", "Type text into the text field on screen (the focused one, or the first one). Tap a field first to choose it. Returns the new screen.", listOf(
             Param("text", "string", "The text to type"),
-            Param("target", "string", "Number or label of the text field. Leave empty to use the focused field.", required = false),
         ), needsControl = true),
         ToolSpec("scroll", "Scroll the screen to see more. Returns the new screen.", listOf(
             Param("direction", "string", "down or up"),
@@ -126,6 +126,104 @@ object Tools {
                 override fun execute(paramsJsonString: String): String = "\"\""
             })
         }
+
+    private const val QUOTE = "<|\"|>"
+
+    /**
+     * Reads tool calls out of an engine error. When the model writes a call the engine cannot
+     * parse (for example with a made-up argument name), the error text still contains the raw
+     * call, like <|tool_call>call:type_text{text:<|"|>hello<|"|>}<tool_call|>.
+     */
+    fun salvageCalls(error: String): List<ToolCall> {
+        val found = ArrayList<ToolCall>()
+        val pattern = Regex(
+            "<\\|tool_call>\\s*call:([A-Za-z_][A-Za-z0-9_]*)\\s*\\{(.*?)\\}\\s*<tool_call\\|>",
+            RegexOption.DOT_MATCHES_ALL,
+        )
+        for (match in pattern.findAll(error)) {
+            val name = match.groupValues[1]
+            if (specs.none { it.name == name }) continue
+            found.add(ToolCall(name, parseLooseArgs(match.groupValues[2])))
+            if (found.size >= 3) break
+        }
+        return found
+    }
+
+    private fun parseLooseArgs(body: String): Map<String, Any?> {
+        val map = LinkedHashMap<String, Any?>()
+        val n = body.length
+        var i = 0
+        var positional = 0
+        while (i < n) {
+            while (i < n && (body[i].isWhitespace() || body[i] == ',')) i++
+            if (i >= n) break
+            var key: String
+            if (body.startsWith(QUOTE, i)) {
+                // A value with no name in front of it.
+                key = "_arg" + positional++
+            } else {
+                val colon = body.indexOf(':', i)
+                if (colon < 0) break
+                key = body.substring(i, colon).trim().trim('"', '\'')
+                if (key.isEmpty()) key = "_arg" + positional++
+                i = colon + 1
+                while (i < n && body[i].isWhitespace()) i++
+            }
+            if (body.startsWith(QUOTE, i)) {
+                val from = i + QUOTE.length
+                val end = body.indexOf(QUOTE, from)
+                if (end < 0) {
+                    map[key] = body.substring(from)
+                    i = n
+                } else {
+                    map[key] = body.substring(from, end)
+                    i = end + QUOTE.length
+                }
+            } else {
+                var end = body.indexOf(',', i)
+                if (end < 0) end = n
+                val raw = body.substring(i, end).trim()
+                i = end
+                map[key] = when {
+                    raw == "true" -> true
+                    raw == "false" -> false
+                    raw == "null" -> null
+                    raw.toDoubleOrNull() != null -> raw.toDouble()
+                    else -> raw.trim('"', '\'')
+                }
+            }
+        }
+        return map
+    }
+
+    /**
+     * Fits the arguments the model sent to the names the tool really has. A value sent under an
+     * unknown name goes to the first parameter of the right type that is still empty.
+     */
+    fun normalizeArgs(name: String, args: Map<String, Any?>): Map<String, Any?> {
+        val spec = specs.firstOrNull { it.name == name } ?: return args
+        val known = spec.params.map { it.name }
+        if (args.keys.all { it in known }) return args
+        val result = LinkedHashMap<String, Any?>()
+        val strays = ArrayList<Any?>()
+        for ((key, value) in args) {
+            if (key in known) result[key] = value else strays.add(value)
+        }
+        for (value in strays) {
+            val free = spec.params.filter { it.name !in result }
+            val pick = free.firstOrNull { it.required && fits(it, value) }
+                ?: free.firstOrNull { fits(it, value) }
+                ?: continue
+            result[pick.name] = value
+        }
+        return result
+    }
+
+    private fun fits(param: Param, value: Any?): Boolean = when (param.type) {
+        "integer", "number" -> value is Number || (value is String && value.trim().toDoubleOrNull() != null)
+        "boolean" -> value is Boolean || (value is String && value.trim().lowercase() in setOf("true", "false", "on", "off", "yes", "no"))
+        else -> value is String
+    }
 
     /** Short one-line form of a call for the chat, like write_file(path=app.js). */
     fun describeCall(name: String, args: Map<String, Any?>): String {
