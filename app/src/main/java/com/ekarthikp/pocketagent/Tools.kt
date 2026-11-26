@@ -101,7 +101,12 @@ object Tools {
         ToolSpec("fetch_url", "Download a web page and return its text. Needs an internet connection.", listOf(
             Param("url", "string", "Full web address starting with https://"),
         )),
-        ToolSpec("read_screen", "Read the app that is on screen now. Returns a numbered list of buttons, fields and text.", emptyList(), needsControl = true),
+        ToolSpec("send_message", "Send a chat message to a person in a messaging app such as WhatsApp. Does the whole job by itself: opens the app, finds the person, types the message, presses Send and checks it. Always use this to message someone.", listOf(
+            Param("app", "string", "The messaging app, for example WhatsApp"),
+            Param("contact", "string", "The person's name as it appears in the app"),
+            Param("message", "string", "The exact text to send"),
+        ), needsControl = true),
+        ToolSpec("read_screen", "Read the app that is on screen now. Returns a numbered list of what can be tapped or typed in, then the plain text.", emptyList(), needsControl = true),
         ToolSpec("tap", "Tap something on screen. Returns the new screen.", listOf(
             Param("target", "string", "The number of the element from read_screen, or its visible text"),
         ), needsControl = true),
@@ -224,6 +229,20 @@ object Tools {
         return result
     }
 
+    /** A message for the model when a call leaves out something the tool needs, else null. */
+    private fun missingArgs(name: String, args: Map<String, Any?>): String? {
+        val spec = specs.firstOrNull { it.name == name }
+            ?: return "There is no tool called $name. The tools are: " + specs.joinToString(", ") { it.name } + "."
+        val missing = spec.params.filter { p ->
+            p.required && (args[p.name] == null ||
+                (p.type == "string" && p.name != "content" && args[p.name].toString().isBlank()))
+        }
+        if (missing.isEmpty()) return null
+        val all = spec.params.joinToString(", ") { it.name + (if (it.required) "" else " (optional)") }
+        return "The call to $name is missing: " + missing.joinToString(", ") { it.name } +
+            ". Its arguments are: $all. Call it again with exactly these argument names."
+    }
+
     private fun fits(param: Param, value: Any?): Boolean = when (param.type) {
         "integer", "number" -> value is Number || (value is String && value.trim().toDoubleOrNull() != null)
         "boolean" -> value is Boolean || (value is String && value.trim().lowercase() in setOf("true", "false", "on", "off", "yes", "no"))
@@ -279,6 +298,7 @@ object Tools {
     /** Runs one tool call and returns a plain-text result for the model. Never throws. */
     suspend fun execute(context: Context, name: String, args: Map<String, Any?>): String {
         val app = context.applicationContext
+        missingArgs(name, args)?.let { return it }
         return try {
             when (name) {
                 "list_files" -> listFiles(app, args.str("path"))
@@ -297,6 +317,13 @@ object Tools {
                 "open_app" -> openApp(app, args.str("name"))
                 "open_url" -> openUrl(app, args.str("url"))
                 "fetch_url" -> fetchUrl(args.str("url"))
+                "send_message" -> Macros.sendMessage(
+                    ownPackage = app.packageName,
+                    app = args.str("app"),
+                    contact = args.str("contact"),
+                    message = args.rawStr("message").trim(),
+                    openApp = { appName -> openApp(app, appName) },
+                )
                 "read_screen", "tap", "type_text", "scroll", "press_key" -> control(name, args)
                 else -> "There is no tool called $name."
             }
@@ -571,9 +598,7 @@ object Tools {
         var hint = ""
         if (name == "type_text" && action.startsWith("Typed")) {
             // Small models often tap the wrong number next, so point at the send button.
-            val send = withContext(Dispatchers.Main) {
-                service.indexOfLabel(listOf("send", "send message", "send sms", "send mms"))
-            }
+            val send = withContext(Dispatchers.Main) { service.sendButtonIndex() }
             if (send >= 0) hint = "\nThe text is typed but NOT sent yet. To send it, call tap with target $send (the Send button)."
         }
         return if (action.isEmpty()) clip(screen) else clip(action + hint + "\nScreen now:\n" + screen)

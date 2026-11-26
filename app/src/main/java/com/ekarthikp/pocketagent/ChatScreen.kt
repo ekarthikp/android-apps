@@ -64,6 +64,7 @@ private val suggestions = listOf(
     "Write a JavaScript function that checks if a word is a palindrome, test it, and save it as palindrome.js",
     "Make a small tip calculator web page and save it as tip.html",
     "Set an alarm for 7:00 tomorrow called Gym",
+    "Message Sam on WhatsApp saying I will be 10 minutes late",
     "Open YouTube and search for lo-fi music",
 )
 

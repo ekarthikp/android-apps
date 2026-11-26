@@ -274,7 +274,7 @@ fun SettingsScreen() {
             Text(
                 "Code: writes files into its workspace (see the Files tab), runs JavaScript and shell scripts, and previews web pages. Python cannot run on the phone.\n\n" +
                     "Phone: alarms, timers, calendar events, flashlight, opening apps and web pages, reading a web page.\n\n" +
-                    "Other apps: with app control on, it can open an app and tap, type and scroll in it.\n\n" +
+                    "Other apps: with app control on, it can send a message for you (WhatsApp and similar apps) and open an app and tap, type and scroll in it.\n\n" +
                     "Limits: it is a small on-device model, far less capable than cloud assistants. It works best on short, clear tasks, and stops after 16 steps per request.",
                 style = MaterialTheme.typography.bodyMedium,
             )

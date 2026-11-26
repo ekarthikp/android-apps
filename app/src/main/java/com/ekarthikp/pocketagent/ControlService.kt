@@ -8,6 +8,71 @@ import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
+/** Something on screen that can be tapped or typed into. */
+class ScreenElement(
+    val node: AccessibilityNodeInfo,
+    val labels: List<String>,
+    val kind: String,
+    val viewId: String,
+    val editable: Boolean,
+    val password: Boolean,
+    private val focused: Boolean,
+    private val checkState: String,
+) {
+    val isImage: Boolean get() = kind == "Image"
+
+    /** One line for the model, like: Button "Send"  or  TextField "Message" (type here). */
+    fun line(): String {
+        val sb = StringBuilder(kind)
+        if (labels.isNotEmpty()) {
+            val shown = labels.joinToString(" | ") { if (it.length > 50) it.substring(0, 50) + "..." else it }
+            sb.append(" \"").append(shown.replace('\n', ' ')).append('"')
+        } else if (viewId.isNotEmpty() && !password) {
+            sb.append(" id=").append(viewId)
+        } else if (!password) {
+            sb.append(" (no label)")
+        }
+        if (editable && !password) sb.append(if (focused) " (type here, focused)" else " (type here)")
+        if (checkState.isNotEmpty()) sb.append(" (").append(checkState).append(')')
+        return sb.toString()
+    }
+}
+
+/** What was on screen at one moment: the tappable elements, numbered, and the plain text. */
+class ScreenSnapshot(
+    val packageName: String,
+    val elements: List<ScreenElement>,
+    val texts: List<String>,
+    private val truncated: Boolean,
+) {
+    fun render(): String {
+        val sb = StringBuilder()
+        sb.append("App on screen: ").append(packageName.ifEmpty { "unknown" }).append('\n')
+        if (elements.isEmpty()) {
+            sb.append("Nothing here can be tapped.\n")
+        } else {
+            sb.append("You can tap or type in these (use the number):\n")
+            for ((i, e) in elements.withIndex()) {
+                sb.append('[').append(i).append("] ").append(e.line()).append('\n')
+            }
+            if (truncated) sb.append("(more below, scroll down to see it)\n")
+        }
+        if (texts.isNotEmpty()) {
+            sb.append("Plain text on screen (cannot be tapped):\n")
+            for (t in texts) {
+                sb.append("- ").append(if (t.length > 80) t.substring(0, 80) + "..." else t).append('\n')
+            }
+        }
+        return sb.toString().trim()
+    }
+
+    /** A short list of what can be tapped, for error messages. */
+    fun choices(): String {
+        if (elements.isEmpty()) return "nothing on this screen"
+        return elements.withIndex().take(14).joinToString("; ") { (i, e) -> "[$i] ${e.line()}" }
+    }
+}
+
 /**
  * Lets the assistant see and operate other apps. Android only starts this after the user turns
  * it on in Settings > Accessibility. It does nothing by itself; it only acts when the assistant
@@ -15,9 +80,11 @@ import android.view.accessibility.AccessibilityNodeInfo
  */
 class ControlService : AccessibilityService() {
 
-    private class Element(val node: AccessibilityNodeInfo, val label: String, val line: String)
+    private class Draft(val node: AccessibilityNodeInfo) {
+        val labels = ArrayList<String>()
+    }
 
-    private var lastElements: List<Element> = emptyList()
+    private var last: ScreenSnapshot? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -49,59 +116,87 @@ class ControlService : AccessibilityService() {
         ""
     }
 
-    /** A numbered list of what is on screen, short enough for a small model to read. */
-    fun readScreen(): String {
+    /** Reads the screen. Returns null when Android will not let it be read right now. */
+    fun snapshot(): ScreenSnapshot? {
         val root = try {
             rootInActiveWindow
         } catch (_: Exception) {
             null
-        } ?: return "The screen cannot be read right now."
-        val elements = ArrayList<Element>()
-        walk(root, null, elements, 0)
-        lastElements = elements
-        val sb = StringBuilder()
-        sb.append("App on screen: ").append(root.packageName ?: "unknown").append('\n')
-        if (elements.isEmpty()) {
-            sb.append("(no readable elements)")
-        } else {
-            for ((i, e) in elements.withIndex()) {
-                sb.append('[').append(i).append("] ").append(e.line).append('\n')
+        } ?: return null
+        val drafts = ArrayList<Draft>()
+        val texts = ArrayList<String>()
+        walk(root, null, drafts, texts, 0)
+        val elements = drafts.map { d ->
+            val n = d.node
+            val cls = n.className?.toString()?.substringAfterLast('.') ?: "View"
+            val kind = when {
+                n.isPassword -> "PasswordField"
+                n.isEditable -> "TextField"
+                n.isCheckable -> if (cls.contains("Switch")) "Switch" else if (cls.contains("Radio")) "RadioButton" else "CheckBox"
+                cls.endsWith("Button") -> "Button"
+                cls.contains("Image") -> "Image"
+                cls.contains("Tab") -> "Tab"
+                else -> "Item"
             }
-            if (elements.size >= MAX_ELEMENTS) sb.append("(more below, scroll down to see it)")
+            val state = if (n.isCheckable) (if (n.isChecked) "on" else "off") else if (n.isSelected) "selected" else ""
+            ScreenElement(
+                node = n,
+                labels = d.labels,
+                kind = kind,
+                viewId = n.viewIdResourceName?.substringAfterLast('/') ?: "",
+                editable = n.isEditable,
+                password = n.isPassword,
+                focused = n.isFocused,
+                checkState = state,
+            )
         }
-        return sb.toString().trim()
+        val snap = ScreenSnapshot(
+            packageName = root.packageName?.toString() ?: "",
+            elements = elements,
+            texts = texts,
+            truncated = drafts.size >= MAX_ELEMENTS,
+        )
+        last = snap
+        return snap
     }
 
+    /** A numbered list of what is on screen, short enough for a small model to read. */
+    fun readScreen(): String = snapshot()?.render() ?: "The screen cannot be read right now."
+
+    /**
+     * Walks the screen tree. Every tappable or typable node becomes one numbered element that
+     * carries the text inside it; text that sits in nothing tappable is kept as plain text.
+     */
     private fun walk(
         node: AccessibilityNodeInfo?,
-        clickableAncestor: AccessibilityNodeInfo?,
-        out: MutableList<Element>,
+        owner: Draft?,
+        drafts: MutableList<Draft>,
+        texts: MutableList<String>,
         depth: Int,
-    ): Boolean {
-        if (node == null || depth > 45 || out.size >= MAX_ELEMENTS) return false
-        if (!node.isVisibleToUser) return false
-        val clickable = if (node.isClickable) node else clickableAncestor
-        val ownLabel = labelOf(node)
-        var labelled = false
-        if (ownLabel != null || node.isEditable) {
-            val target = if (node.isEditable) node else (clickable ?: node)
-            out.add(Element(target, ownLabel ?: "", describe(node, ownLabel, clickable != null)))
-            labelled = true
+    ) {
+        if (node == null || depth > 45) return
+        if (!node.isVisibleToUser) return
+        var current = owner
+        if ((node.isClickable || node.isEditable) && drafts.size < MAX_ELEMENTS) {
+            current = Draft(node)
+            drafts.add(current)
         }
-        var childLabelled = false
+        val label = labelOf(node)
+        if (label != null) {
+            if (current != null && current.labels.size < 4) {
+                if (label !in current.labels) current.labels.add(label)
+            } else if (texts.size < MAX_TEXTS && label !in texts) {
+                texts.add(label)
+            }
+        }
         for (i in 0 until node.childCount) {
             val child = try {
                 node.getChild(i)
             } catch (_: Exception) {
                 null
             }
-            if (walk(child, clickable, out, depth + 1)) childLabelled = true
+            walk(child, current, drafts, texts, depth + 1)
         }
-        if (!labelled && !childLabelled && node.isClickable && out.size < MAX_ELEMENTS) {
-            out.add(Element(node, "", describe(node, null, true)))
-            labelled = true
-        }
-        return labelled || childLabelled
     }
 
     private fun labelOf(node: AccessibilityNodeInfo): String? {
@@ -115,42 +210,23 @@ class ControlService : AccessibilityService() {
         return null
     }
 
-    private fun describe(node: AccessibilityNodeInfo, label: String?, clickable: Boolean): String {
-        val type = node.className?.toString()?.substringAfterLast('.') ?: "View"
-        val sb = StringBuilder()
-        sb.append(
-            when {
-                node.isPassword -> "PasswordField"
-                node.isEditable -> "TextField"
-                else -> type
-            }
-        )
-        if (label != null) {
-            val short = if (label.length > 60) label.substring(0, 60) + "..." else label
-            sb.append(" \"").append(short.replace('\n', ' ')).append('"')
-        } else if (!node.isPassword) {
-            val id = node.viewIdResourceName?.substringAfterLast('/')
-            if (!id.isNullOrEmpty()) sb.append(" id=").append(id)
-        }
-        if (node.isEditable && !node.isPassword) sb.append(" (can type)")
-        else if (clickable) sb.append(" (can tap)")
-        if (node.isCheckable) sb.append(if (node.isChecked) " (on)" else " (off)")
-        if (node.isSelected) sb.append(" (selected)")
-        return sb.toString()
+    /** The text currently inside a text field. */
+    fun textOf(element: ScreenElement): String = try {
+        element.node.refresh()
+        element.node.text?.toString() ?: ""
+    } catch (_: Exception) {
+        ""
     }
 
-    /** Number of the first element on the last-read screen with one of these labels, or -1. */
-    fun indexOfLabel(labels: List<String>): Int {
-        for ((i, e) in lastElements.withIndex()) {
-            val label = e.label.trim().lowercase()
-            if (labels.any { label == it }) return i
-        }
-        return -1
+    /** Number of the Send button on the last-read screen, or -1. */
+    fun sendButtonIndex(): Int {
+        val snap = last ?: return -1
+        return snap.elements.indexOfFirst { isSendButton(it) }
     }
 
     // ---- Acting on the screen ----
 
-    private fun blockedReason(): String? {
+    fun blockedReason(): String? {
         val pkg = currentPackage()
         if (pkg == packageName) return "Pocket Agent is on screen. Open the other app first with open_app."
         if (BLOCKED_PACKAGES.any { pkg == it }) {
@@ -159,51 +235,53 @@ class ControlService : AccessibilityService() {
         return null
     }
 
-    private fun find(target: String): Element? {
-        val t = target.trim().trim('[', ']', '"', '\'')
-        if (t.isEmpty()) return null
-        val index = t.toIntOrNull()
-        if (index != null) return lastElements.getOrNull(index)
-        // By visible text: refresh first so the match is against what is on screen now.
-        readScreen()
-        val lower = t.lowercase()
-        return lastElements.firstOrNull { it.label.lowercase() == lower }
-            ?: lastElements.firstOrNull { it.label.lowercase().contains(lower) }
+    private fun matchByText(snap: ScreenSnapshot?, wanted: String): ScreenElement? {
+        if (snap == null) return null
+        val lower = wanted.lowercase()
+        return snap.elements.firstOrNull { e -> e.labels.any { it.lowercase() == lower } }
+            ?: snap.elements.firstOrNull { e -> e.labels.any { it.lowercase().contains(lower) } }
+            ?: snap.elements.firstOrNull { e -> e.viewId.isNotEmpty() && e.viewId.lowercase() == lower }
     }
 
     fun tap(target: String): String {
         blockedReason()?.let { return it }
-        val element = find(target)
-            ?: return "Nothing on screen matches \"$target\". Call read_screen and use a number from the list."
-        var node: AccessibilityNodeInfo? = element.node
+        val t = target.trim().trim('[', ']', '"', '\'')
+        if (t.isEmpty()) return "Say what to tap: a number from the screen list, or the visible text."
+        val index = t.toIntOrNull()
+        // A number refers to the list the model last saw; text is matched against the screen now.
+        val snap = if (index != null) (last ?: snapshot()) else snapshot()
+        val element = if (index != null) snap?.elements?.getOrNull(index) else matchByText(snap, t)
+        if (element == null) {
+            val choices = snap?.choices() ?: "nothing, the screen cannot be read"
+            val why = when {
+                index != null -> "There is no element number $index on this screen."
+                snap != null && snap.texts.any { it.lowercase().contains(t.lowercase()) } ->
+                    "\"$t\" is plain text on this screen and cannot be tapped."
+                else -> "Nothing on this screen is called \"$t\"."
+            }
+            return "$why Nothing was tapped. You can tap: $choices"
+        }
+        return if (click(element)) "Tapped ${element.line()}." else "Could not tap ${element.line()}."
+    }
+
+    /** Clicks an element, with a touch at its position as the fallback. */
+    fun click(element: ScreenElement): Boolean {
+        val node = element.node
         try {
-            node?.refresh()
+            node.refresh()
         } catch (_: Exception) {
         }
-        // Try a real click on the element or the nearest clickable parent.
-        var hops = 0
-        while (node != null && hops < 6) {
-            if (node.isClickable) {
-                val ok = try {
-                    node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                } catch (_: Exception) {
-                    false
-                }
-                if (ok) return "Tapped ${element.line}."
-                break
-            }
-            node = try {
-                node.parent
-            } catch (_: Exception) {
-                null
-            }
-            hops++
+        val clicked = try {
+            if (node.isEditable) node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        } catch (_: Exception) {
+            false
         }
-        // Fall back to a touch at the element's position.
+        if (clicked) return true
         val rect = Rect()
-        element.node.getBoundsInScreen(rect)
-        if (rect.isEmpty) return "Could not tap ${element.line}."
-        return if (gestureTap(rect.exactCenterX(), rect.exactCenterY())) "Tapped ${element.line}." else "Could not tap ${element.line}."
+        node.getBoundsInScreen(rect)
+        if (rect.isEmpty) return false
+        return gestureTap(rect.exactCenterX(), rect.exactCenterY())
     }
 
     private fun gestureTap(x: Float, y: Float): Boolean {
@@ -219,36 +297,44 @@ class ControlService : AccessibilityService() {
         }
     }
 
+    /** Replaces the content of a text field. Never touches password fields. */
+    fun setText(element: ScreenElement, text: String): Boolean {
+        if (!element.editable || element.password) return false
+        val args = Bundle()
+        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        return try {
+            element.node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            element.node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun typeText(text: String, target: String?): String {
         blockedReason()?.let { return it }
-        var node: AccessibilityNodeInfo? = null
+        val snap = snapshot() ?: return "The screen cannot be read right now."
+        var field: ScreenElement? = null
         if (!target.isNullOrBlank()) {
-            node = find(target)?.node
-            if (node != null && !node.isEditable) node = null
+            val t = target.trim().trim('[', ']', '"', '\'')
+            val index = t.toIntOrNull()
+            field = if (index != null) snap.elements.getOrNull(index) else matchByText(snap, t)
+            if (field != null && !field.editable) field = null
         }
-        if (node == null) {
-            node = try {
+        if (field == null) {
+            val focused = try {
                 findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
             } catch (_: Exception) {
                 null
             }
-            if (node != null && !node.isEditable) node = null
+            if (focused != null) field = snap.elements.firstOrNull { it.editable && it.node == focused }
         }
-        if (node == null) {
-            readScreen()
-            node = lastElements.firstOrNull { it.node.isEditable }?.node
+        if (field == null) {
+            field = snap.elements.firstOrNull { it.editable && !it.password }
+                ?: snap.elements.firstOrNull { it.editable }
         }
-        if (node == null) return "There is no text field on screen. Tap the field or the search icon first."
-        if (node.isPassword) return "That is a password field. The assistant never types passwords; the user must do it."
-        val args = Bundle()
-        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
-        val ok = try {
-            node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-            node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-        } catch (_: Exception) {
-            false
-        }
-        return if (ok) "Typed the text." else "Could not type into that field."
+        if (field == null) return "There is no text field on this screen. Tap the field or the search icon first."
+        if (field.password) return "That is a password field. The assistant never types passwords; the user must do it."
+        return if (setText(field, text)) "Typed the text." else "Could not type into that field."
     }
 
     fun scroll(direction: String): String {
@@ -303,9 +389,15 @@ class ControlService : AccessibilityService() {
         return null
     }
 
+    fun pressBack(): Boolean = try {
+        performGlobalAction(GLOBAL_ACTION_BACK)
+    } catch (_: Exception) {
+        false
+    }
+
     fun pressKey(key: String): String {
         when (key.trim().lowercase()) {
-            "back" -> return if (performGlobalAction(GLOBAL_ACTION_BACK)) "Pressed back." else "Could not press back."
+            "back" -> return if (pressBack()) "Pressed back." else "Could not press back."
             "home" -> return if (performGlobalAction(GLOBAL_ACTION_HOME)) "Went to the home screen." else "Could not go home."
             "recents" -> return if (performGlobalAction(GLOBAL_ACTION_RECENTS)) "Opened recent apps." else "Could not open recent apps."
             "enter", "search", "go", "done" -> {
@@ -327,7 +419,10 @@ class ControlService : AccessibilityService() {
     }
 
     companion object {
-        private const val MAX_ELEMENTS = 45
+        private const val MAX_ELEMENTS = 40
+        private const val MAX_TEXTS = 25
+
+        private val SEND_LABELS = setOf("send", "send message", "send sms", "send mms")
 
         private val BLOCKED_PACKAGES = setOf(
             "com.google.android.permissioncontroller",
@@ -337,6 +432,14 @@ class ControlService : AccessibilityService() {
             "com.android.packageinstaller",
             "com.samsung.android.packageinstaller",
         )
+
+        /** True for the button that sends a typed message. */
+        fun isSendButton(e: ScreenElement): Boolean {
+            if (e.editable) return false
+            if (e.labels.any { it.trim().lowercase() in SEND_LABELS }) return true
+            val id = e.viewId.lowercase()
+            return e.labels.isEmpty() && (id == "send" || id.startsWith("send_") || id.endsWith("_send"))
+        }
 
         @Volatile
         var instance: ControlService? = null
