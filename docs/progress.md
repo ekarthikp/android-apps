@@ -23,3 +23,4 @@
 ## Log
 
 - 2026-11-26 - Set up the project structure, worker agents and helper scripts.
+- 2026-11-26 - v1.0 built on CI (commit d2e8512b38f15cfad9f43c9644c7da9a863459e0): 12 briefs accepted, 10 reviewed, contract audit clean. Open: device testing; v2 = network features, background music service, RAR5.
