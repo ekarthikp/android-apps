@@ -75,6 +75,17 @@ internal sealed class BrowserDialog {
 internal fun browserTakenNames(pane: Pane): Set<String> =
     pane.listing?.items?.mapTo(HashSet()) { it.name } ?: emptySet()
 
+/**
+ * Names known to be used next to `item` (same parent folder). Search results and library views hold
+ * items from many folders, so the whole listing would block names that are free where the item lives.
+ * Fs.rename still refuses a real clash.
+ */
+internal fun browserSiblingNames(pane: Pane, item: FileItem): Set<String> {
+    val out = HashSet<String>()
+    pane.listing?.items?.forEach { if (it.parent == item.parent) out.add(it.name) }
+    return out
+}
+
 /** Error message for a new file or folder name, or null when it is fine. Blank returns null (the dialog disables OK). */
 internal fun validateFileName(name: String, taken: Set<String>): String? {
     val n = name.trim()
@@ -270,14 +281,16 @@ private fun BrowserDeleteDialog(vm: ExplorerViewModel, items: List<FileItem>, on
         }
         t == n -> {
             title = "Delete $what?"
-            body = "Moves $what$inside to the recycle bin. You can restore from there for ${Trash.KEEP_DAYS} days."
+            body = if (permanent) "Deletes $what$inside permanently. This can't be undone."
+            else "Moves $what$inside to the recycle bin. You can restore from there for ${Trash.KEEP_DAYS} days."
             boxLabel = "Delete permanently"
             confirmLabel = if (permanent) "Delete permanently" else "Delete"
             destructive = permanent
         }
         t > 0 -> {
             title = "Delete $n items?"
-            body = "$t go to the recycle bin for ${Trash.KEEP_DAYS} days. ${n - t} can't go there and will be deleted permanently."
+            body = if (permanent) "Deletes all $n items$inside permanently. This can't be undone."
+            else "$t go to the recycle bin for ${Trash.KEEP_DAYS} days. ${n - t} can't go there and will be deleted permanently."
             boxLabel = "Delete all permanently"
             confirmLabel = if (permanent) "Delete permanently" else "Delete"
             destructive = permanent

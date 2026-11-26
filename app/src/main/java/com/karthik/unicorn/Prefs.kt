@@ -22,6 +22,8 @@ data class AppSettings(
     val thumbs: Boolean = true,
     val swipeActions: Boolean = true,
     val dualPane: Boolean = true,
+    /** false (default): plain grey icons with one accent. true: a colour per file type. */
+    val colorful: Boolean = false,
     val access: AccessMode = AccessMode.NONE,
     val aiModelPath: String = "",
     val aiUseGpu: Boolean = false,
@@ -72,6 +74,7 @@ object Store {
             thumbs = sp.getBoolean("thumbs", true),
             swipeActions = sp.getBoolean("swipeActions", true),
             dualPane = sp.getBoolean("dualPane", true),
+            colorful = sp.getBoolean("colorful", false),
             access = enumOr(sp.getString("access", null), AccessMode.NONE),
             aiModelPath = sp.getString("aiModelPath", "") ?: "",
             aiUseGpu = sp.getBoolean("aiUseGpu", false),
@@ -102,7 +105,7 @@ object Store {
             .putBoolean("foldersFirst", s.foldersFirst).putString("theme", s.theme.name)
             .putInt("accent", s.accent).putBoolean("useTrash", s.useTrash)
             .putBoolean("thumbs", s.thumbs).putBoolean("swipeActions", s.swipeActions)
-            .putBoolean("dualPane", s.dualPane).putString("access", s.access.name)
+            .putBoolean("dualPane", s.dualPane).putBoolean("colorful", s.colorful).putString("access", s.access.name)
             .putString("aiModelPath", s.aiModelPath).putBoolean("aiUseGpu", s.aiUseGpu)
             .apply()
     }

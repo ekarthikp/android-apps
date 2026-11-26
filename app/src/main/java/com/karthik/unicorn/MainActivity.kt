@@ -129,7 +129,10 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         // Leaving the app locks the vault.
-        if (!isChangingConfigurations) try { Vault.lock() } catch (t: Throwable) { }
+        // (Skipped once when a vault file was just handed to another app, or that app could not read it.)
+        if (!isChangingConfigurations && !vm.consumeVaultHold()) {
+            Thread { try { Vault.lock() } catch (t: Throwable) { } }.start()
+        }
     }
 
     override fun onDestroy() {
@@ -264,7 +267,7 @@ private fun PermissionScreen(vm: ExplorerViewModel) {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.onResume() }
     val accent = LocalExtra.current.accent
     Box(
-        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B1533), Color(0xFF0D1016)))),
+        Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF161B24), Color(0xFF0D1016)))),
     ) {
         Column(
             Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(28.dp),

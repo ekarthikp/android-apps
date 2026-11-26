@@ -3,13 +3,13 @@
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
     <!-- folder back -->
-    <path android:fillColor="#7C5CFF"
+    <path android:fillColor="#5C6B80"
         android:pathData="M30,36h17l6,6h25a4,4 0,0 1,4 4v28a4,4 0,0 1,-4 4H30a4,4 0,0 1,-4 -4V40a4,4 0,0 1,4 -4z" />
     <!-- folder front -->
-    <path android:fillColor="#B79CFF"
+    <path android:fillColor="#8A99AF"
         android:pathData="M26,50h56v24a4,4 0,0 1,-4 4H30a4,4 0,0 1,-4 -4z" />
     <!-- unicorn horn -->
-    <path android:fillColor="#FFD166"
+    <path android:fillColor="#E6E9F0"
         android:pathData="M54,24l7,22h-14z" />
     <!-- sparkle -->
     <path android:fillColor="#FFFFFF"

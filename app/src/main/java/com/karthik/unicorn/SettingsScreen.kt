@@ -172,6 +172,10 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAi: () -> Unit) {
                 }
             }
 
+            SettingsCard {
+                SwitchRow("Colourful icons", "A different colour for each file type. Off keeps the app plain grey with one accent.", s.colorful) { v -> Store.update { it.copy(colorful = v) } }
+            }
+
             // ---------------- Browsing
             SectionTitle("Browsing")
             SettingsCard {

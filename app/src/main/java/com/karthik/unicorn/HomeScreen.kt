@@ -167,7 +167,7 @@ fun HomeScreen(vm: ExplorerViewModel, openDrawer: () -> Unit) {
                             Modifier.fillMaxWidth().clickable { vm.browsePath(b) }.padding(horizontal = 18.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFC107))
+                            Icon(Icons.Default.Star, contentDescription = null, tint = LocalExtra.current.accent)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(nameOf(b), maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
@@ -188,7 +188,7 @@ fun HomeScreen(vm: ExplorerViewModel, openDrawer: () -> Unit) {
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp),
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Ic.Android, contentDescription = null, tint = if (access.ready) Color(0xFF7CB342) else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Ic.Android, contentDescription = null, tint = if (access.ready) LocalExtra.current.accent else MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             if (access.ready) {
@@ -273,8 +273,11 @@ private fun TileGrid(tiles: List<HomeTile>) {
                         Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClick = t.onClick).padding(vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Box(Modifier.size(54.dp).clip(CircleShape).background(t.color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-                            Icon(t.icon, contentDescription = null, tint = t.color, modifier = Modifier.size(26.dp))
+                        val vivid = Store.settings.colorful
+                        val bg = if (vivid) t.color.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceContainerHigh
+                        val tint = if (vivid) t.color else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f)
+                        Box(Modifier.size(54.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+                            Icon(t.icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
                         }
                         Spacer(Modifier.height(7.dp))
                         Text(t.label, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onBackground)

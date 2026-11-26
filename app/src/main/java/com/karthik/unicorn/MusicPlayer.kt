@@ -15,6 +15,7 @@ import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -308,6 +309,8 @@ object MusicPlayer {
         player = mp
         prepared = false
         try {
+            // Keeps playback going when the screen turns off (needs WAKE_LOCK; harmless if refused).
+            try { if (ctx != null) mp.setWakeMode(ctx, PowerManager.PARTIAL_WAKE_LOCK) } catch (t: Throwable) { }
             mp.setAudioAttributes(attrs)
             mp.setOnPreparedListener { p ->
                 if (gen != generation) return@setOnPreparedListener

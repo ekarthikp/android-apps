@@ -57,6 +57,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.flow.Flow
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -176,10 +178,7 @@ internal fun browserLongPress(vm: ExplorerViewModel, pane: Pane, item: FileItem,
     } else {
         val lo = minOf(from, to)
         val hi = maxOf(from, to)
-        for (i in lo..hi) {
-            val p = items[i].path
-            if (p !in pane.selection) vm.toggleSelect(pane, p)
-        }
+        vm.addToSelection(pane, items.subList(lo, hi + 1).map { it.path })
     }
     anchor?.value = item.path
 }
@@ -239,11 +238,21 @@ internal fun BrowserPaneContent(vm: ExplorerViewModel, pane: Pane, onDialog: (Br
                         if (saving) DisposableEffect(Unit) {
                             onDispose { vm.saveScroll(pane, locKey, st.firstVisibleItemIndex, st.firstVisibleItemScrollOffset) }
                         }
+                        // Keep the saved spot current: a list/grid switch reads it while composing the new
+                        // state, before the old one's onDispose has run.
+                        if (saving) LaunchedEffect(st) {
+                            val positions: Flow<Pair<Int, Int>> = snapshotFlow { st.firstVisibleItemIndex to st.firstVisibleItemScrollOffset }
+                            positions.collect { pos: Pair<Int, Int> -> vm.saveScroll(pane, locKey, pos.first, pos.second) }
+                        }
                         BrowserGridView(vm, pane, items, groups, st, bottom, footer, anchor)
                     } else {
                         val st = rememberLazyListState(saved?.first ?: 0, saved?.second ?: 0)
                         if (saving) DisposableEffect(Unit) {
                             onDispose { vm.saveScroll(pane, locKey, st.firstVisibleItemIndex, st.firstVisibleItemScrollOffset) }
+                        }
+                        if (saving) LaunchedEffect(st) {
+                            val positions: Flow<Pair<Int, Int>> = snapshotFlow { st.firstVisibleItemIndex to st.firstVisibleItemScrollOffset }
+                            positions.collect { pos: Pair<Int, Int> -> vm.saveScroll(pane, locKey, pos.first, pos.second) }
                         }
                         BrowserListView(vm, pane, items, groups, st, bottom, footer, anchor, onDialog)
                     }

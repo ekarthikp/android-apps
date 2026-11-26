@@ -156,6 +156,19 @@ fun BrowserScreen(vm: ExplorerViewModel, openDrawer: () -> Unit) {
     val clip = vm.clipboard
     val fabVisible = browserFabVisible(vm, pane)
 
+    // Search results are not refreshed by the VM's reloadAll after an operation, so deleted or renamed
+    // files would stay listed and act on paths that no longer exist. Re-run open searches when an op ends.
+    LaunchedEffect(vm) {
+        var busy = false
+        vm.op.collect { s ->
+            if (s != null) busy = true
+            else if (busy) {
+                busy = false
+                for (p in vm.panes.toList()) if (p.filtering) vm.setQuery(p, p.searchQuery ?: "")
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             Column {
@@ -326,7 +339,8 @@ private fun SearchTopBar(vm: ExplorerViewModel, pane: Pane) {
         pane.loc is Loc.Dir -> "Search in " + browserLocTitle(vm, pane.loc)
         else -> "Filter " + browserLocTitle(vm, pane.loc)
     }
-    LaunchedEffect(pane.id) { try { fr.requestFocus() } catch (t: Throwable) { } }
+    // Only pop the keyboard for a fresh search: coming back from a viewer to existing results must not cover them.
+    LaunchedEffect(pane.id) { if (pane.searchQuery.isNullOrEmpty()) try { fr.requestFocus() } catch (t: Throwable) { } }
     TopAppBar(
         title = {
             BasicTextField(
@@ -611,7 +625,7 @@ private fun SelectActionsBar(vm: ExplorerViewModel, pane: Pane, onDialog: (Brows
             }
             BrowserBarAction(Modifier.weight(1f), "Rename", Icons.Default.Edit, count == 1) {
                 val item = pane.selectedItems.singleOrNull()
-                if (item != null) onDialog(BrowserDialog.Rename(item, browserTakenNames(pane)))
+                if (item != null) onDialog(BrowserDialog.Rename(item, browserSiblingNames(pane, item)))
             }
             BrowserBarAction(Modifier.weight(1f), "More", Icons.Default.MoreVert, true) {
                 val items = pane.selectedItems

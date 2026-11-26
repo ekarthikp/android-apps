@@ -392,6 +392,8 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         }
         leftTab = leftTab.coerceIn(0, panes.lastIndex)
         rightTab = rightTab.coerceIn(0, panes.lastIndex)
+        // Keep the tab the user is on: it takes the left side if it is on neither.
+        if (activePane in panes.indices && activePane != leftTab && activePane != rightTab) leftTab = activePane
         if (leftTab == rightTab) rightTab = if (leftTab == 0) 1 else 0
         if (activePane != leftTab && activePane != rightTab) activePane = leftTab
     }
@@ -421,6 +423,9 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     fun invertSelection(p: Pane) { p.selection = p.visible.map { it.path }.filterTo(HashSet()) { it !in p.selection } }
 
     fun clearSelection(p: Pane) { p.selection = emptySet() }
+
+    /** Adds many items to the selection in one step (range select). */
+    fun addToSelection(p: Pane, paths: Collection<String>) { p.selection = p.selection + paths }
 
     // ---------------------------------------------------------------- search
 
@@ -800,7 +805,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val path = withContext(Dispatchers.IO) { try { Fs.localCopyForViewing(ctx, item) } catch (t: Throwable) { null } }
             if (path == null) { say("Can't read this file"); return@launch }
-            val ro = item.viaShell
+            val ro = item.viaShell || isScratch(path)
             when (item.kind) {
                 FileKind.IMAGE -> if (item.ext == "svg") go(Dest.Web(path)) else {
                     val imgs = siblings.filter { it.kind == FileKind.IMAGE && it.ext != "svg" && !it.viaShell }.map { it.path }
@@ -836,8 +841,22 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** True for our own scratch copies (decrypted vault files, extracted archive entries, shell copies): edits to them would be lost. */
+    private fun isScratch(path: String): Boolean {
+        val a = try { ctx.cacheDir.absolutePath } catch (t: Throwable) { null }
+        val b = try { ctx.externalCacheDir?.absolutePath } catch (t: Throwable) { null }
+        return (a != null && path.startsWith(a)) || (b != null && path.startsWith(b))
+    }
+
+    @Volatile private var vaultHold = false
+
+    /** Called from Activity.onStop: true once after a vault file was handed to another app, so it is not wiped mid-read. */
+    fun consumeVaultHold(): Boolean { val h = vaultHold; vaultHold = false; return h }
+
     private fun external(path: String, mime: String? = null) {
+        if (path.contains("/vault_tmp/")) vaultHold = true
         if (!Opener.openExternal(ctx, path, mime)) {
+            vaultHold = false
             messages.tryEmit(UiMessage("No app can open this file", "Open as text") { go(Dest.Text(path, true)) })
         }
     }
@@ -856,11 +875,14 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
             val path = withContext(Dispatchers.IO) { try { Fs.localCopyForViewing(ctx, item) } catch (t: Throwable) { null } }
             if (path == null) { say("Can't read this file"); return@launch }
             when (mode) {
-                "text" -> go(Dest.Text(path, item.viaShell))
+                "text" -> go(Dest.Text(path, item.viaShell || isScratch(path)))
                 "hex" -> go(Dest.Hex(path))
                 "web" -> go(Dest.Web(path))
                 "ai" -> go(Dest.Ai(path))
-                else -> if (!Opener.openWith(ctx, path)) say("No app can open this file")
+                else -> {
+                    if (path.contains("/vault_tmp/")) vaultHold = true
+                    if (!Opener.openWith(ctx, path)) { vaultHold = false; say("No app can open this file") }
+                }
             }
         }
     }

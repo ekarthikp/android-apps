@@ -13,6 +13,8 @@
 - 2026-11-26 - Brief 007: Image viewer, text editor, hex editor, office viewer and FileText implement contract section F and the parser test passes
 - 2026-11-26 - Brief 009: Properties, batch rename, tags, quick look, terminal, recycle bin screen, settings and the quick settings tile implement contract section J…
 - 2026-11-26 - Brief 010: BrowserScreen.kt, BrowserList.kt and BrowserDialogs.kt implement the browser designed in docs/browser-design.md against ExplorerViewModel
+- 2026-11-26 - Brief 011: The cleaner can no longer delete every copy of a duplicate group by default, pre-selects only true junk, and never deletes a non-empty fold…
+- 2026-11-26 - Brief 012: SaveTo.kt contains SaveToActivity: a share-sheet target that saves files shared from other apps into a folder the user picks
 
 ## Next
 

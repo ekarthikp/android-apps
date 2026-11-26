@@ -194,6 +194,36 @@ fun isJunkName(name: String): Boolean {
     return low in JUNK_NAMES || extOf(low) in JUNK_EXT
 }
 
+/** Extensions of pure temp/cache files: safe to pre-select. (.bak, .old and .log can be the user's own files.) */
+private val CACHE_JUNK_EXT = setOf("tmp", "temp", "crdownload")
+
+/** True for temp/cache junk that can be pre-selected: *.tmp, *.temp, *.crdownload, thumbs.db, .DS_Store. */
+fun isCacheJunkName(name: String): Boolean {
+    val low = name.lowercase()
+    return low in JUNK_NAMES || extOf(low) in CACHE_JUNK_EXT
+}
+
+/**
+ * True when a junk item may be selected by default: temp/cache files and .thumbnails cache folders.
+ * Empty folders (`emptyDirs`), *.bak, *.old and *.log files are never pre-selected.
+ */
+fun isPreselectedJunk(item: FileItem, emptyDirs: Set<String>): Boolean =
+    if (item.isDir) item.path !in emptyDirs && item.name == ".thumbnails"
+    else isCacheJunkName(item.name)
+
+/** Standard top-level folders of shared storage; never offered as empty-folder junk. */
+private val CLEANER_STANDARD_DIRS = setOf(
+    "music", "movies", "pictures", "documents", "download", "dcim", "alarms", "notifications",
+    "podcasts", "ringtones", "audiobooks", "recordings", "android",
+)
+
+/** True when `path` is a standard folder (Music, DCIM, Download, ...) directly inside `root`. */
+fun isStandardTopDir(root: String, path: String): Boolean {
+    val r = root.trimEnd('/').ifEmpty { "/" }
+    val p = path.trimEnd('/')
+    return parentOf(p) == r && nameOf(p).lowercase() in CLEANER_STANDARD_DIRS
+}
+
 /** 64-bit difference hash from 72 grey values (9 wide, 8 tall, row by row). */
 fun dHash(grey: IntArray): Long {
     require(grey.size >= 72) { "need 72 grey values" }
@@ -302,6 +332,38 @@ fun reclaimable(groups: List<List<FileItem>>, grouped: Boolean): Long =
     if (grouped) groups.sumOf { g -> g.sortedBy { it.modified }.drop(1).sumOf { it.size } }
     else groups.sumOf { g -> g.sumOf { it.size } }
 
+/** Paths of every copy except the kept one (the oldest) in each group. */
+fun allButKeptCopy(groups: List<List<FileItem>>): Set<String> =
+    groups.flatMap { g -> g.sortedBy { it.modified }.drop(1).map { it.path } }.toSet()
+
+/** Number of groups (of two or more files) in which every copy is selected. */
+fun groupsLosingEveryCopy(groups: List<List<FileItem>>, selected: Set<String>): Int =
+    groups.count { g -> g.size > 1 && g.all { it.path in selected } }
+
+/** What happened to one item the cleaner was asked to delete. */
+enum class CleanOutcome { TRASHED, DELETED, SKIPPED, FAILED }
+
+/**
+ * Deletes an "empty folder" only if it is still an empty folder right now. Never recursive:
+ * `File.delete()` refuses a folder that gained content after the check. SKIPPED when it is no
+ * longer an empty folder (or is gone), DELETED when removed, FAILED otherwise.
+ */
+fun removeIfStillEmptyDir(path: String): CleanOutcome = try {
+    val f = File(path)
+    if (isLink(f) || !f.isDirectory) CleanOutcome.SKIPPED
+    else {
+        val names = f.list()
+        when {
+            names == null -> CleanOutcome.FAILED
+            names.isNotEmpty() -> CleanOutcome.SKIPPED
+            f.delete() -> CleanOutcome.DELETED
+            !f.exists() -> CleanOutcome.SKIPPED
+            (f.list()?.isNotEmpty() ?: false) -> CleanOutcome.SKIPPED
+            else -> CleanOutcome.FAILED
+        }
+    }
+} catch (t: Throwable) { CleanOutcome.FAILED }
+
 /** Removes deleted paths (and anything inside deleted folders); grouped results drop groups left with one file. */
 fun pruneGroups(groups: List<List<FileItem>>, gone: Set<String>, grouped: Boolean): List<List<FileItem>> {
     if (gone.isEmpty()) return groups
@@ -322,6 +384,8 @@ class CleanerWalk(
     /** Every file inside <root>/Download. */
     val downloads: List<FileItem>,
     val complete: Boolean,
+    /** Paths in `junk` that are empty folders (re-check before deleting, never delete recursively). */
+    val emptyDirs: Set<String> = emptySet(),
 )
 
 private fun isLink(f: File): Boolean = try { Files.isSymbolicLink(f.toPath()) } catch (t: Throwable) { false }
@@ -335,6 +399,7 @@ fun cleanerWalk(root: String, trashDir: String, largeBytes: Long, isActive: () -
     val junk = ArrayList<FileItem>()
     val large = ArrayList<FileItem>()
     val downloads = ArrayList<FileItem>()
+    val emptyDirs = HashSet<String>()
     val rootClean = root.trimEnd('/').ifEmpty { "/" }
     val androidDir = joinPath(rootClean, "Android")
     val downloadPrefix = joinPath(rootClean, "Download") + "/"
@@ -345,7 +410,10 @@ fun cleanerWalk(root: String, trashDir: String, largeBytes: Long, isActive: () -
         p.current = path
         val list = try { dir.listFiles() } catch (t: Throwable) { null } ?: return 0L
         if (list.isEmpty() && path != rootClean) {
-            junk.add(FileItem(path, nameOf(path), true, 0L, dir.lastModified()))
+            if (!isStandardTopDir(rootClean, path)) {
+                junk.add(FileItem(path, nameOf(path), true, 0L, dir.lastModified()))
+                emptyDirs.add(path)
+            }
             return 0L
         }
         var bytes = 0L
@@ -379,7 +447,7 @@ fun cleanerWalk(root: String, trashDir: String, largeBytes: Long, isActive: () -
     // A .thumbnails folder that is also empty must not be listed twice; a file inside a listed folder is fine.
     val junkUnique = junk.distinctBy { it.path }.sortedByDescending { it.size }
     return CleanerWalk(rootClean, dup, junkUnique, large.sortedByDescending { it.size },
-        downloads, complete = !stopped)
+        downloads, complete = !stopped, emptyDirs = emptyDirs)
 }
 
 /**
@@ -622,4 +690,18 @@ object Cleaner {
         if (willTrash(ctx, item.path)) Trash.moveToTrash(ctx, item.path) != null
         else Fs.delete(item, OpCallbacks(isActive = isActive))
     } catch (t: Throwable) { false }
+
+    /**
+     * Deletes one cleaner item and says how. Paths in `emptyDirs` are deleted only if they are still
+     * empty folders right now, and never recursively (SKIPPED when something was added since the scan).
+     */
+    fun removeItem(ctx: Context, item: FileItem, emptyDirs: Set<String>, isActive: () -> Boolean = { true }): CleanOutcome = try {
+        if (item.isDir && item.path in emptyDirs) {
+            removeIfStillEmptyDir(item.path)
+        } else if (willTrash(ctx, item.path)) {
+            if (Trash.moveToTrash(ctx, item.path) != null) CleanOutcome.TRASHED else CleanOutcome.FAILED
+        } else {
+            if (Fs.delete(item, OpCallbacks(isActive = isActive))) CleanOutcome.DELETED else CleanOutcome.FAILED
+        }
+    } catch (t: Throwable) { CleanOutcome.FAILED }
 }

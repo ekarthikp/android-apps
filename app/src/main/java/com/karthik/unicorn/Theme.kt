@@ -9,12 +9,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 
+/** Index 0 (Slate) is the quiet default; the rest are there for people who want colour. */
 val Accents: List<Color> = listOf(
-    Color(0xFF8B5CF6), Color(0xFF2D8CFF), Color(0xFF00BFA5), Color(0xFFFF7A1A),
-    Color(0xFF22C55E), Color(0xFFEC4899), Color(0xFFEF4444),
+    Color(0xFF7C8CA3), Color(0xFF3B82F6), Color(0xFF8B5CF6), Color(0xFF0FA48F),
+    Color(0xFFF97316), Color(0xFF22C55E), Color(0xFFEC4899), Color(0xFFEF4444),
 )
-val AccentNames: List<String> = listOf("Unicorn", "Blue", "Teal", "Orange", "Green", "Pink", "Red")
+val AccentNames: List<String> = listOf("Slate", "Blue", "Violet", "Teal", "Orange", "Green", "Pink", "Red")
 
 /** Colours for file tags; index is what Store.tags stores. */
 val TagColors: List<Color> = listOf(
@@ -26,9 +28,9 @@ val TagNames: List<String> = listOf("Red", "Orange", "Yellow", "Green", "Blue", 
 /** Extra theme values. bar/onBar are the top app bar colours (status bar icons are always light). */
 data class Extra(val dark: Boolean, val bar: Color, val onBar: Color, val accent: Color)
 
-val LocalExtra = staticCompositionLocalOf { Extra(true, Color(0xFF151A21), Color.White, Accents[0]) }
+val LocalExtra = staticCompositionLocalOf { Extra(true, Color(0xFF141922), Color.White, Accents[0]) }
 
-fun kindColor(kind: FileKind): Color = when (kind) {
+private fun vividKindColor(kind: FileKind): Color = when (kind) {
     FileKind.FOLDER -> Color(0xFFFFB300)
     FileKind.IMAGE -> Color(0xFF26A69A)
     FileKind.VIDEO -> Color(0xFFEF5350)
@@ -46,6 +48,23 @@ fun kindColor(kind: FileKind): Color = when (kind) {
     FileKind.OTHER -> Color(0xFF90A4AE)
 }
 
+private val QuietGrey = Color(0xFF8793A6)
+
+/**
+ * Colour for a file kind. By default the app is deliberately plain: folders take the accent and every
+ * other kind is grey with only a hint of its hue (enough to tell areas apart in the storage map).
+ * With Store.settings.colorful each kind gets its own strong colour.
+ */
+fun kindColor(kind: FileKind): Color {
+    val s = Store.settings
+    if (s.colorful) return vividKindColor(kind)
+    if (kind == FileKind.FOLDER) return Accents[s.accent.coerceIn(0, Accents.lastIndex)]
+    return lerp(vividKindColor(kind), QuietGrey, 0.74f)
+}
+
+/** A tile or badge colour: the given colour in colourful mode, a neutral grey otherwise. */
+fun quiet(color: Color): Color = if (Store.settings.colorful) color else QuietGrey
+
 @Composable
 fun UnicornTheme(mode: ThemeMode, accentIndex: Int, content: @Composable () -> Unit) {
     val dark = when (mode) {
@@ -53,7 +72,9 @@ fun UnicornTheme(mode: ThemeMode, accentIndex: Int, content: @Composable () -> U
         ThemeMode.LIGHT -> false
         ThemeMode.DARK, ThemeMode.AMOLED -> true
     }
-    val a = Accents[accentIndex.coerceIn(0, Accents.lastIndex)]
+    val idx = accentIndex.coerceIn(0, Accents.lastIndex)
+    // Slate is darker on light backgrounds so text in the accent stays readable.
+    val a = if (idx == 0 && !dark) Color(0xFF56657A) else Accents[idx]
     val black = mode == ThemeMode.AMOLED
     val scheme = if (dark) {
         val bg = if (black) Color(0xFF000000) else Color(0xFF0D1016)
@@ -62,11 +83,11 @@ fun UnicornTheme(mode: ThemeMode, accentIndex: Int, content: @Composable () -> U
         val highest = if (black) Color(0xFF1C1C22) else Color(0xFF26303F)
         darkColorScheme(
             primary = a, onPrimary = Color.White,
-            primaryContainer = a.copy(alpha = 0.22f).compositeOver(surface), onPrimaryContainer = Color(0xFFEDE9FE),
+            primaryContainer = a.copy(alpha = 0.22f).compositeOver(surface), onPrimaryContainer = Color(0xFFE6E9F0),
             secondary = a, onSecondary = Color.White,
             secondaryContainer = a.copy(alpha = 0.18f).compositeOver(surface), onSecondaryContainer = Color(0xFFE6E9F0),
-            tertiary = Color(0xFFFFD166), onTertiary = Color(0xFF241A00),
-            tertiaryContainer = Color(0xFF3A2F0B), onTertiaryContainer = Color(0xFFFFE9A8),
+            tertiary = Color(0xFFB8C2D1), onTertiary = Color(0xFF141922),
+            tertiaryContainer = Color(0xFF26303F), onTertiaryContainer = Color(0xFFE6E9F0),
             background = bg, onBackground = Color(0xFFE6E9F0),
             surface = surface, onSurface = Color(0xFFE6E9F0),
             surfaceVariant = high, onSurfaceVariant = Color(0xFF9AA4B5),
@@ -84,8 +105,8 @@ fun UnicornTheme(mode: ThemeMode, accentIndex: Int, content: @Composable () -> U
             primaryContainer = a.copy(alpha = 0.14f).compositeOver(Color.White), onPrimaryContainer = Color(0xFF14102B),
             secondary = a, onSecondary = Color.White,
             secondaryContainer = a.copy(alpha = 0.12f).compositeOver(Color.White), onSecondaryContainer = Color(0xFF14102B),
-            tertiary = Color(0xFFB7791F), onTertiary = Color.White,
-            tertiaryContainer = Color(0xFFFFF1CC), onTertiaryContainer = Color(0xFF3A2A00),
+            tertiary = Color(0xFF56657A), onTertiary = Color.White,
+            tertiaryContainer = Color(0xFFE6E9F0), onTertiaryContainer = Color(0xFF12151C),
             background = Color(0xFFF3F4F8), onBackground = Color(0xFF12151C),
             surface = Color.White, onSurface = Color(0xFF12151C),
             surfaceVariant = Color(0xFFE7EAF1), onSurfaceVariant = Color(0xFF5A6474),

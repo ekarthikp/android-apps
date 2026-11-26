@@ -76,12 +76,19 @@ private fun finderIcon(f: CleanFinder): ImageVector = when (f) {
     CleanFinder.APKS -> Ic.Android
 }
 
-/** Items picked by default: all but the oldest of each group for grouped finders, all junk, nothing else. */
-private fun defaultSelection(f: CleanFinder, groups: List<List<FileItem>>): Set<String> = when {
-    f.grouped -> groups.flatMap { g -> g.sortedBy { it.modified }.drop(1).map { it.path } }.toSet()
-    f == CleanFinder.JUNK -> groups.flatten().map { it.path }.toSet()
+/**
+ * Items picked by default: all but the oldest of each group for grouped finders, only temp/cache
+ * junk (never .bak/.old/.log files or empty folders), nothing else.
+ */
+private fun defaultSelection(f: CleanFinder, groups: List<List<FileItem>>, emptyDirs: Set<String>): Set<String> = when {
+    f.grouped -> allButKeptCopy(groups)
+    f == CleanFinder.JUNK -> groups.flatten().filter { isPreselectedJunk(it, emptyDirs) }.map { it.path }.toSet()
     else -> emptySet()
 }
+
+/** "Select all": for grouped finders every copy except the kept (oldest) one in each group. */
+private fun selectAllFor(f: CleanFinder, groups: List<List<FileItem>>): Set<String> =
+    if (f.grouped) allButKeptCopy(groups) else groups.flatten().map { it.path }.toSet()
 
 /** Finds junk, duplicates, similar photos, large files, old downloads and installed APKs, and deletes what the user picks. */
 @Composable
@@ -90,6 +97,7 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
     val scope = rememberCoroutineScope()
     var runId: Int by remember { mutableStateOf(0) }
     var root: String by remember { mutableStateOf("") }
+    var emptyDirs: Set<String> by remember { mutableStateOf<Set<String>>(emptySet()) }
     var results: Map<CleanFinder, List<List<FileItem>>> by remember { mutableStateOf<Map<CleanFinder, List<List<FileItem>>>>(emptyMap()) }
     var failed: Set<CleanFinder> by remember { mutableStateOf<Set<CleanFinder>>(emptySet()) }
     var freedTotal: Long by remember { mutableStateOf(0L) }
@@ -129,6 +137,7 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
         }
         root = base.first
         val w = base.second
+        emptyDirs = w.emptyDirs
         results = results + mapOf(
             CleanFinder.JUNK to listOf(w.junk),
             CleanFinder.LARGE to listOf(w.large),
@@ -175,21 +184,26 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
         val total = items.sumOf { it.size }
         val stopFlag = AtomicBoolean(false)
         stopDelete = stopFlag
+        val dirs = emptyDirs
         scope.launch {
             val gone = HashSet<String>()
             var freed = 0L
+            var trashedBytes = 0L
+            var trashedCount = 0
+            var deletedCount = 0
+            var skipped = 0
             var done = 0L
             var failures = 0
             op = OpState("Deleting", "", 0, total)
             for (item in items) {
                 if (stopFlag.get()) break
                 op = OpState("Deleting", item.name, done, total)
-                val ok = withContext(Dispatchers.IO) { Cleaner.remove(ctx, item) { !stopFlag.get() } }
-                if (ok) {
-                    gone.add(item.path)
-                    freed += item.size
-                } else {
-                    failures++
+                val r = withContext(Dispatchers.IO) { Cleaner.removeItem(ctx, item, dirs) { !stopFlag.get() } }
+                when (r) {
+                    CleanOutcome.TRASHED -> { gone.add(item.path); trashedBytes += item.size; trashedCount++ }
+                    CleanOutcome.DELETED -> { gone.add(item.path); freed += item.size; deletedCount++ }
+                    CleanOutcome.SKIPPED -> skipped++
+                    CleanOutcome.FAILED -> failures++
                 }
                 done += item.size
             }
@@ -197,11 +211,15 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
             results = results.mapValues { (k, v) -> pruneGroups(v, gone, k.grouped) }
             selected = selected - gone
             freedTotal += freed
-            val msg = buildString {
-                append("Freed ").append(formatSize(freed))
-                if (failures > 0) append(". $failures could not be deleted")
+            val parts = ArrayList<String>()
+            if (trashedCount > 0) {
+                parts.add("$trashedCount items (${formatSize(trashedBytes)}) moved to the recycle bin (space is freed when it empties, in up to ${Trash.KEEP_DAYS} days)")
             }
-            toast(ctx, msg)
+            if (deletedCount > 0) parts.add("Deleted $deletedCount items permanently, freed ${formatSize(freed)}")
+            if (skipped > 0) parts.add("$skipped folders skipped because they are no longer empty")
+            if (failures > 0) parts.add("$failures could not be deleted")
+            if (parts.isEmpty()) parts.add("Nothing was deleted")
+            toast(ctx, parts.joinToString(". ") { it.replaceFirstChar { c -> c.uppercaseChar() } })
         }
     }
 
@@ -231,7 +249,7 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
                         progress = if (groups == null && f !in failed) progressLine(f) else "",
                         onClick = {
                             if (groups != null && groups.any { it.isNotEmpty() }) {
-                                selected = defaultSelection(f, groups)
+                                selected = defaultSelection(f, groups, emptyDirs)
                                 open = f
                             }
                         },
@@ -247,7 +265,7 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
         Scaffold(
             topBar = {
                 UnicornTopBar(current.title, { open = null }, subtitle = "${selItems.size} of ${all.size} selected", actions = {
-                    IconButton(onClick = { selected = all.map { it.path }.toSet() }) {
+                    IconButton(onClick = { selected = selectAllFor(current, groups) }) {
                         Icon(Ic.SelectAll, contentDescription = "Select all")
                     }
                     IconButton(onClick = { selected = emptySet() }) {
@@ -307,13 +325,18 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
         }
         if (confirm) {
             val where = if (Store.settings.useTrash) {
-                "They go to the Recycle bin and are kept there for ${Trash.KEEP_DAYS} days. Anything that cannot go to the Recycle bin is deleted permanently."
+                "${formatSize(selBytes)} go to the recycle bin and are kept there for ${Trash.KEEP_DAYS} days; the space is freed when it empties. Anything that cannot go to the recycle bin is deleted permanently."
             } else {
-                "They are deleted permanently. This cannot be undone."
+                "${formatSize(selBytes)} will be freed. They are deleted permanently. This cannot be undone."
             }
+            val losing = if (current.grouped) groupsLosingEveryCopy(groups, selected) else 0
+            val warn = if (losing > 0) "\n\n$losing groups will lose every copy." else ""
+            val emptyNote = if (selItems.any { it.isDir && it.path in emptyDirs }) {
+                " Empty folders are removed only if they are still empty."
+            } else ""
             ConfirmDialog(
                 title = "Delete ${selItems.size} items?",
-                text = "${formatSize(selBytes)} will be freed. $where",
+                text = where + emptyNote + warn,
                 confirmLabel = "Delete",
                 destructive = true,
                 onConfirm = { confirm = false; deleteSelected(current) },
@@ -349,7 +372,7 @@ private fun SummaryCard(running: Boolean, upTo: Long, freed: Long) {
                 )
                 if (freed > 0) {
                     Spacer(Modifier.height(4.dp))
-                    Text("Freed ${formatSize(freed)} so far", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LocalExtra.current.accent)
+                    Text("Freed ${formatSize(freed)} so far (deleted permanently)", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LocalExtra.current.accent)
                 }
             }
             if (running) CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.5.dp)
