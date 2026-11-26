@@ -8,3 +8,4 @@ What is settled, with the date and why. Added with `log.py decision`.
 | 2026-11-26 | Every brief ends with a runnable "Done when:" check, rerun by the orchestrator | A worker's report is a claim; the check is the proof |
 | 2026-11-26 | v1 ships with no INTERNET permission; cloud, LAN and casting are deferred | user asked for no tracking; the manifest removes the permission so it is provable |
 | 2026-11-26 | Gemma runs through LiteRT-LM 0.18.0 from a user-supplied .litertlm file | keeps the app offline; a 2.6 GB model cannot ship in the APK |
+| 2026-11-26 | Kotlin and the Compose compiler plugin are 2.4.0, not the skill baseline 2.2.21 | litertlm-android 0.18.0 is compiled with Kotlin 2.4 and drags in stdlib 2.4.0, which a 2.2 compiler cannot read (CI build 1) |

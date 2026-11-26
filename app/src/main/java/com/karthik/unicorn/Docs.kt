@@ -34,7 +34,7 @@ object FileText {
         val text: String? = try {
             when {
                 ext in PLAIN -> Fs.readText(path, bytesFor(maxChars))
-                ext in HTML -> Fs.readText(path, bytesFor(maxChars) * 3)?.let { DocParsers.htmlToText(it) }
+                ext in HTML -> Fs.readText(path, (bytesFor(maxChars) * 3L).coerceAtMost(32L * 1024 * 1024).toInt())?.let { DocParsers.htmlToText(it) }
                 ext in OFFICE -> office(path, ext)
                 ext == "pdf" -> pdf(path, maxChars)
                 else -> null

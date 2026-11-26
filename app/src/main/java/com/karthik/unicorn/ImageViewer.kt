@@ -110,9 +110,9 @@ fun ImageViewerScreen(paths: List<String>, startIndex: Int, onBack: () -> Unit) 
     val path = paths[index.coerceIn(0, paths.lastIndex)]
     var barsVisible by remember { mutableStateOf(true) }
     var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
+    var offset: Offset by remember { mutableStateOf(Offset.Zero) }
     var rotation by remember { mutableIntStateOf(0) }
-    var box by remember { mutableStateOf(IntSize.Zero) }
+    var box: IntSize by remember { mutableStateOf(IntSize.Zero) }
     var showInfo by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     val cache = remember { mutableStateMapOf<String, ImageBitmap>() }
@@ -371,7 +371,7 @@ private fun readImageInfo(path: String): ImageInfo {
 
 @Composable
 private fun ImageInfoSheet(path: String, onDismiss: () -> Unit) {
-    val info by produceState<ImageInfo?>(initialValue = null, path) {
+    val info: ImageInfo? by produceState<ImageInfo?>(initialValue = null, path) {
         value = withContext(Dispatchers.IO) { readImageInfo(path) }
     }
     ModalBottomSheet(onDismissRequest = onDismiss) {

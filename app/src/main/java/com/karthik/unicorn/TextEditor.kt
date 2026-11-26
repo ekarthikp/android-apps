@@ -12,11 +12,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -194,24 +194,24 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
     val previewable = ext in setOf("md", "markdown", "html", "htm")
 
     var loading by remember { mutableStateOf(true) }
-    var loadError by remember { mutableStateOf<String?>(null) }
-    var text by remember { mutableStateOf("") }          // content as last loaded / saved
-    var fileSize by remember { mutableStateOf(0L) }
+    var loadError: String? by remember { mutableStateOf<String?>(null) }
+    var text: String by remember { mutableStateOf("") }          // content as last loaded / saved
+    var fileSize: Long by remember { mutableStateOf(0L) }
     var binary by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
-    var field by remember { mutableStateOf(TextFieldValue("")) }
+    var field: TextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
     var saving by remember { mutableStateOf(false) }
 
     var wrap by remember { mutableStateOf(true) }
     var fontSize by remember { mutableFloatStateOf(13f) }
     var menu by remember { mutableStateOf(false) }
     var findOpen by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
-    var matches by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var current by remember { mutableIntStateOf(0) }
+    var query: String by remember { mutableStateOf("") }
+    var matches: List<Int> by remember { mutableStateOf<List<Int>>(emptyList()) }
+    var current: Int by remember { mutableIntStateOf(0) }
     var gotoOpen by remember { mutableStateOf(false) }
     var historyOpen by remember { mutableStateOf(false) }
-    var pendingLeave by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var pendingLeave: (() -> Unit)? by remember { mutableStateOf<(() -> Unit)?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
 
     val listState = rememberLazyListState()
@@ -221,7 +221,7 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
         loading = true
         val r = withContext(Dispatchers.IO) {
             val size = try { File(path).length() } catch (t: Throwable) { 0L }
-            Triple(Fs.readText(path, MAX_LOAD), size, 0)
+            Pair(Fs.readText(path, MAX_LOAD), size)
         }
         val t = r.first
         if (t == null) {
@@ -241,10 +241,10 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
     val dirty = editing && field.text != text
     val shown = if (editing) field.text else text
 
-    val lines by produceState(initialValue = LineModel(emptyList(), IntArray(0), IntArray(0)), text) {
+    val lines: LineModel by produceState(initialValue = LineModel(emptyList(), IntArray(0), IntArray(0)), text) {
         value = withContext(Dispatchers.Default) { buildLines(text) }
     }
-    val spans by produceState(initialValue = emptyList<HlSpan>(), text, ext) {
+    val spans: List<HlSpan> by produceState(initialValue = emptyList<HlSpan>(), text, ext) {
         val lang = Syntax.langOf(ext)
         value = if (lang == null || text.length > Syntax.MAX_CHARS) emptyList()
         else withContext(Dispatchers.Default) { Syntax.spans(text, lang) }

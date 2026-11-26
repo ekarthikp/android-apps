@@ -1,5 +1,5 @@
 # Brief 008: viewers-media
-Status: open
+Status: accepted
 Created: 2026-11-26
 
 ## Goal

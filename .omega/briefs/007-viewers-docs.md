@@ -1,5 +1,5 @@
 # Brief 007: viewers-docs
-Status: open
+Status: worker-passed
 Created: 2026-11-26
 
 ## Goal

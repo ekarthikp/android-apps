@@ -9,6 +9,7 @@
 - 2026-11-26 - Brief 002: Archives.kt and ArchiveScreen.kt exist and implement contract section B exactly
 - 2026-11-26 - Brief 005: Cleaner.kt, AnalyzerScreen.kt and CleanerScreen.kt exist and implement contract section E (storage map and cleanup)
 - 2026-11-26 - Brief 006: Gemma.kt and AiScreen.kt exist and implement contract section H (on-device Gemma through LiteRT-LM)
+- 2026-11-26 - Brief 008: PDF viewer, web/markdown viewer, video player with subtitles and music player implement contract section G and the markdown/subtitle test p…
 
 ## Next
 

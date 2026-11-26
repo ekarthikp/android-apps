@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -212,21 +213,21 @@ fun HexEditorScreen(path: String, onBack: () -> Unit) {
     val bpr = if (conf.screenWidthDp >= 600) 16 else 8
     val source = remember(path) { HexSource(path) }
 
-    var size by remember { mutableStateOf(-1L) }
+    var size: Long by remember { mutableStateOf(-1L) }
     var readable by remember { mutableStateOf(true) }
     var writable by remember { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     var gotoOpen by remember { mutableStateOf(false) }
     var findOpen by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    var query: String by remember { mutableStateOf("") }
     var hexMode by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
-    var matchAt by remember { mutableStateOf(-1L) }
+    var matchAt: Long by remember { mutableStateOf(-1L) }
     var matchLen by remember { mutableIntStateOf(0) }
     var searchJob by remember { mutableStateOf<Job?>(null) }
-    var editRow by remember { mutableStateOf(-1L) }
-    var pendingWrite by remember { mutableStateOf<Pair<Long, ByteArray>?>(null) }
+    var editRow: Long by remember { mutableStateOf(-1L) }
+    var pendingWrite: Pair<Long, ByteArray>? by remember { mutableStateOf<Pair<Long, ByteArray>?>(null) }
     var backedUp by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
@@ -319,7 +320,7 @@ fun HexEditorScreen(path: String, onBack: () -> Unit) {
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Go to offset") }, onClick = { menu = false; gotoOpen = true })
                     DropdownMenuItem(text = { Text("Go to start") }, onClick = { menu = false; scrollToOffset(0) })
-                    DropdownMenuItem(text = { Text("Go to end") }, onClick = { menu = false; scrollToOffset((size - 1).coerceAtLeast(0)) })
+                    DropdownMenuItem(text = { Text("Go to end") }, onClick = { menu = false; scrollToOffset((size - 1).coerceAtLeast(0L)) })
                 }
             }
         }

@@ -1,7 +1,7 @@
 package com.karthik.unicorn
 
 import com.github.junrar.Archive
-import com.github.junrar.exception.CrcErrorException
+import com.github.junrar.exception.InitDeciphererFailedException
 import com.github.junrar.exception.RarException
 import com.github.junrar.exception.UnsupportedRarV5Exception
 import com.github.junrar.rarfile.FileHeader as RarHeader
@@ -118,8 +118,10 @@ object Archives {
             Fmt.ZIP -> ZipFile(f).use { it.isEncrypted }
             Fmt.SEVEN_Z -> sevenNeedsPassword(f)
             Fmt.RAR -> {
-                val a = Archive(f)
-                try { a.isPasswordProtected } finally { try { a.close() } catch (t: Throwable) { } }
+                if (rarHeadersEncrypted(f)) true else {
+                    val a = Archive(f)
+                    try { a.isPasswordProtected } finally { try { a.close() } catch (t: Throwable) { } }
+                }
             }
             else -> false
         }
@@ -524,8 +526,30 @@ object Archives {
         } catch (e: UnsupportedRarV5Exception) {
             throw IOException("RAR5 archives are not supported yet. Extract this one with another app.")
         } catch (e: RarException) {
+            // Encrypted headers: no password -> junrar fails to build the decipherer; wrong one -> garbage headers.
+            if (rarHeadersEncrypted(f)) throw ArchivePasswordException(password != null)
             throw IOException("Could not read this RAR file" + (e.message?.let { ": $it" } ?: ""), e)
+        } catch (e: RuntimeException) {
+            throw IOException("Could not read this RAR file", e)
         }
+    }
+
+    /** True when the RAR has encrypted headers (opening it without a password cannot build the decipherer). */
+    private fun rarHeadersEncrypted(f: File): Boolean = try {
+        val noPw: String? = null
+        Archive(f, noPw).close()
+        false
+    } catch (e: InitDeciphererFailedException) {
+        true
+    } catch (t: Throwable) {
+        false
+    }
+
+    /** Feeds zero-length writes to os so a skipped solid entry still honours cancel, but writes nothing. */
+    private class DrainOut(private val os: OutputStream) : OutputStream() {
+        private val none = ByteArray(0)
+        override fun write(b: Int) { os.write(none, 0, 0) }
+        override fun write(b: ByteArray, off: Int, len: Int) { os.write(b, off, 0) }
     }
 
     private fun mapRar(e: Throwable, password: CharArray?, encrypted: Boolean): Throwable {
@@ -537,7 +561,8 @@ object Archives {
             c = c.cause
             depth++
         }
-        if (encrypted && (e is CrcErrorException || password == null)) return ArchivePasswordException(password != null)
+        // RAR 4 only verifies the password through the CRC at the end; a wrong key can also make the decoder fail earlier.
+        if (encrypted) return ArchivePasswordException(password != null)
         return IOException("Could not read this RAR file" + (e.message?.let { ": $it" } ?: ""), e)
     }
 
@@ -547,12 +572,19 @@ object Archives {
             val headers: List<RarHeader> = a.fileHeaders
             val headersEncrypted = try { a.isEncrypted } catch (t: Throwable) { false }
             if (headersEncrypted && headers.isEmpty()) throw ArchivePasswordException(password != null)
+            // Solid archives: an entry can only be decoded after the solid entries before it were decoded.
+            val skipped = ArrayList<RarHeader>()
             for (h in headers) {
+                if (!h.isDirectory && !h.isSolid) skipped.clear()
                 val mod = try { h.getMTime()?.time ?: 0L } catch (t: Throwable) { 0L }
                 val r = raw(h.fileName, h.isDirectory, h.fullUnpackSize, mod, false, h.isEncrypted)
+                var used = false
                 val go = onEntry(r) { os ->
+                    used = true
                     if (h.isEncrypted && password == null) throw ArchivePasswordException(false)
                     try {
+                        if (h.isSolid) for (p in skipped) a.extractFile(p, DrainOut(os))
+                        skipped.clear()
                         a.extractFile(h, os)
                     } catch (e: RarException) {
                         throw mapRar(e, password, h.isEncrypted)
@@ -560,6 +592,7 @@ object Archives {
                         throw mapRar(e, password, h.isEncrypted)
                     }
                 }
+                if (!used && !h.isDirectory) skipped.add(h)
                 if (!go) break
             }
         } finally {
@@ -608,7 +641,13 @@ object Archives {
             val dec = try { decompressor(BufferedInputStream(fis, BUF), compression) } catch (e: IOException) {
                 throw IOException("The file is damaged or not a " + compression.name.lowercase(Locale.ROOT) + " file", e)
             }
-            val b = BufferedInputStream(dec, BUF)
+            // Closing b closes the decompressor too (GzipCompressorInputStream ends its native Inflater).
+            BufferedInputStream(dec, BUF).use { b -> walkDecoded(f, b, compression, forceTar, onEntry) }
+        }
+    }
+
+    private fun walkDecoded(f: File, b: BufferedInputStream, compression: Fmt, forceTar: Boolean, onEntry: (Raw, (OutputStream) -> Unit) -> Boolean) {
+        run {
             if (forceTar || looksLikeTar(b)) {
                 val tin = TarArchiveInputStream(b)
                 while (true) {
