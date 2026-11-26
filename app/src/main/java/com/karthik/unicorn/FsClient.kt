@@ -188,11 +188,12 @@ object FsClient {
 
     /** Main thread (Shizuku posts it there). Never calls the helper here: a short thread does the handshake. */
     private fun onConnected(b: IBinder?) {
-        val alive = try { b != null && b.pingBinder() } catch (t: Throwable) { false }
-        if (b == null || !alive) { fail("The helper did not answer"); return }
+        // pingBinder is a binder transaction: do it on the handshake thread, not on main
+        if (b == null) { fail("The helper did not answer"); return }
         try {
             val t = Thread {
                 try {
+                    if (!b.pingBinder()) throw RemoteException("helper does not answer")
                     val s = IUnicornFs.Stub.asInterface(b)
                     val p = s.protocol()
                     val u = s.uid()
@@ -308,8 +309,10 @@ object FsClient {
         val s = get(waitMs()) ?: return null
         return try {
             val h: Int = s.listOpen(path)
-            if (h <= 0) {
+            if (h <= 0 && (h == -FsWire.E_NOENT || h == -FsWire.E_NOTDIR)) {
                 Listing(path, emptyList(), listMessage(-h), viaShell = true)
+            } else if (h <= 0) {
+                null   // EACCES, EINVAL, ...: reading is harmless to repeat, so let the old shell listing try
             } else {
                 val items = ArrayList<FileItem>()
                 try {
@@ -334,7 +337,11 @@ object FsClient {
         return try {
             val (recs, _) = FsWire.read(s.stat(path))
             val r = recs.firstOrNull()
-            Lookup(if (r == null) null else FsWire.toItem(r, null))
+            when {
+                r != null -> Lookup(FsWire.toItem(r, null))
+                s.exists(path) == 0 -> Lookup(null)   // really absent
+                else -> null                          // EACCES or similar: let the shell stat try
+            }
         } catch (e: RemoteException) {
             onRemote(); null
         } catch (t: Throwable) { null }
@@ -432,7 +439,8 @@ object FsClient {
         } catch (e: RemoteException) {
             onRemote(); return null
         } catch (t: Throwable) { return null }
-        if (h <= 0) return if (h == -FsWire.E_INVAL) null else true
+        // nothing there: done; any other refusal (EACCES, EINVAL): let find try (read-only)
+        if (h <= 0) return if (h == -FsWire.E_NOENT || h == -FsWire.E_NOTDIR) true else null
         try {
             while (isActive()) {
                 val (recs, end) = FsWire.read(s.next(h, PAGE))

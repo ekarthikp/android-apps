@@ -90,7 +90,8 @@ object Archives {
             low.endsWith(".gz") -> Fmt.GZ
             low.endsWith(".bz2") -> Fmt.BZ2
             low.endsWith(".xz") -> Fmt.XZ
-            low.endsWith(".zip") || low.endsWith(".jar") -> Fmt.ZIP
+            low.endsWith(".zip") || low.endsWith(".jar") || low.endsWith(".apk") ||
+                low.endsWith(".apks") || low.endsWith(".xapk") || low.endsWith(".apkm") -> Fmt.ZIP
             low.endsWith(".7z") -> Fmt.SEVEN_Z
             low.endsWith(".rar") -> Fmt.RAR
             else -> Fmt.NONE

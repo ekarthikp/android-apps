@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
     private val shizukuBinder = Shizuku.OnBinderReceivedListener { vm.accessChanged() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        try { CrashLog.install(applicationContext) } catch (t: Throwable) { }
+        try { CrashLog.install(this) } catch (t: Throwable) { }
         super.onCreate(savedInstanceState)
         applyBars(true)
         try {
@@ -376,6 +376,7 @@ private fun DrawerContent(vm: ExplorerViewModel, close: () -> Unit) {
             DrawerItem(Ic.Music, "Music") { vm.browse(Loc.Cat(Category.AUDIO)); close() }
             DrawerItem(Ic.Doc, "Documents") { vm.browse(Loc.Cat(Category.DOCS)); close() }
             DrawerItem(Ic.History, "Timeline") { vm.browse(Loc.Cat(Category.RECENT)); close() }
+            DrawerItem(Ic.Storage, "Large files") { vm.browse(Loc.Cat(Category.LARGE)); close() }
 
             DrawerHeader("Tools")
             DrawerItem(Ic.Apps, "Apps and their data") { vm.go(Dest.Apps); close() }

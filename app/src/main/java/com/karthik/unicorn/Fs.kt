@@ -130,6 +130,14 @@ object Fs {
 
     private fun privStats(path: String, isActive: () -> Boolean): DirStats? = FsClient.sizeOf(path, isActive) ?: shellStats(path)
 
+    /** Bytes only: the helper, else the single `du -s -k` that 1.0 ran (not the three-command shellStats). */
+    private fun privBytes(path: String, isActive: () -> Boolean): Long? {
+        FsClient.sizeOf(path, isActive)?.let { return it.bytes }
+        val r = PrivShell.run("du -s -k -- ${shq(path)} 2>/dev/null")
+        val k = r.out.trim().split(Regex("\\s+")).firstOrNull()?.toLongOrNull()
+        return if (k != null) k * 1024L else null
+    }
+
     private fun shellList(path: String): Listing {
         val r = PrivShell.run("cd ${shq(path)} || exit 3; stat -L -c '%F|%s|%Y|%n' -- * .[!.]* ..?* 2>/dev/null; exit 0")
         if (r.code == 3) return Listing(path, emptyList(), "This folder could not be opened.", viaShell = true)
@@ -199,11 +207,11 @@ object Fs {
                 if (!item.isDir) { sum += item.size; continue }
                 val f = File(item.path)
                 if ((avail && elevated(item.path, item.viaShell)) || item.viaShell || f.listFiles() == null) {
-                    if (avail) privStats(item.path, isActive)?.let { sum += it.bytes }
+                    if (avail) privBytes(item.path, isActive)?.let { sum += it }
                     continue
                 }
                 walk(f, isActive, { c -> if (!c.isDirectory) sum += c.length() }) { d ->
-                    privStats(d, isActive)?.let { sum += it.bytes }
+                    privBytes(d, isActive)?.let { sum += it }
                 }
             } catch (t: Throwable) { }
         }
@@ -617,6 +625,13 @@ object Fs {
         return ok
     }
 
+    /** True when `b` exists and is a different file from `a` (not just the same file under another spelling). */
+    private fun isOtherFile(a: String, b: String): Boolean = try {
+        val fb = File(b)
+        if (!fb.exists()) false
+        else !java.nio.file.Files.isSameFile(File(a).toPath(), fb.toPath())
+    } catch (t: Throwable) { false }
+
     fun rename(item: FileItem, newName: String): String? = try {
         if (!validName(newName)) null
         else if (newName == item.name) item.path
@@ -624,6 +639,9 @@ object Fs {
             val target = joinPath(item.parent, newName)
             val caseOnly = newName.equals(item.name, ignoreCase = true)
             if (!caseOnly && exists(target)) null
+            // A change of letter case only: fine on Android's shared storage (the name already "exists" because it
+            // is this file), but on a case-sensitive card a different file may hold that name and must not be replaced.
+            else if (caseOnly && isOtherFile(item.path, target)) null
             else {
                 val useShell = item.viaShell || isRestricted(item.path)
                 var ok = false
@@ -900,8 +918,8 @@ object Fs {
             }
         } else if (PrivShell.available()) {
             val input = FsClient.openRead(path)
-            if (input != null) {
-                input.use { s ->
+            val viaHelper: String? = if (input == null) null else {
+                val bytes = input.use { s ->
                     val out = java.io.ByteArrayOutputStream()
                     val buf = ByteArray(64 * 1024)
                     while (out.size() < cap) {
@@ -909,9 +927,14 @@ object Fs {
                         if (n < 0) break
                         out.write(buf, 0, n)
                     }
-                    String(out.toByteArray(), Charsets.UTF_8)
+                    out.toByteArray()
                 }
-            } else {
+                // A pipe that stopped early (helper died, read error) looks like a short file; saving that text
+                // in the editor would cut the file. Accept only when the length matches what stat says.
+                val expected = FsClient.stat(path)?.item?.size
+                if (expected != null && bytes.size.toLong() == minOf(expected, cap.toLong())) String(bytes, Charsets.UTF_8) else null
+            }
+            viaHelper ?: run {
                 val r = PrivShell.run("head -c $cap -- ${shq(path)}")
                 if (r.ok) r.out else null
             }

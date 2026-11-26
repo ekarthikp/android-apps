@@ -95,6 +95,7 @@ class SaveToActivity : ComponentActivity() {
     private var storageOk by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        try { CrashLog.install(this) } catch (t: Throwable) { }
         super.onCreate(savedInstanceState)
         Store.init(this)
         Fs.ownPackage = this.packageName

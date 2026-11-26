@@ -377,8 +377,8 @@ object ClaudePlan {
         null -> ""
         is String -> v
         is Long -> v.toString()
-        is Double -> if (v == Math.floor(v)) v.toLong().toString() else v.toString()
-        else -> v.toString()
+        is Double -> if (v == Math.floor(v) && Math.abs(v) < 1e15) v.toLong().toString() else v.toString()
+        else -> "" // objects, lists and true/false are never a path, a name or an op
     }
 
     private fun fromJson(v: Any?, json: String): ClaudePlanParse {
@@ -504,6 +504,7 @@ object ClaudePlan {
         val segs = r.trimEnd('/').split('/').drop(1)
         return when {
             r.isEmpty() -> "The plan does not say which folder it is for."
+            r != root -> "The plan's folder is not valid."
             !r.startsWith("/") -> "The plan's folder is not a full path."
             r.toByteArray(Charsets.UTF_8).size > MAX_PATH_BYTES -> "The plan's folder is not valid."
             segs.any { it.isEmpty() || it == "." || it == ".." || onlyDots(it) } -> "The plan's folder is not valid."

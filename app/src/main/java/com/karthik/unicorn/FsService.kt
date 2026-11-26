@@ -435,7 +435,7 @@ class UnicornFsService() : IUnicornFs.Stub() {
                     }
                 }
             } else {
-                try { Os.rmdir(d) } catch (e: ErrnoException) {
+                try { Os.remove(d) } catch (e: ErrnoException) {
                     if (e.errno != OsConstants.ENOENT && first == FsWire.OK) first = e.errno
                 }
             }
@@ -617,15 +617,16 @@ class UnicornFsService() : IUnicornFs.Stub() {
             }
             val p = pb.start()
             children.add(p)
+            val onAppDeath = IBinder.DeathRecipient { try { p.destroyForcibly() } catch (t: Throwable) { } }
+            val linked = try { token?.linkToDeath(onAppDeath, 0); token != null } catch (t: Throwable) { false }
             val reaper = Thread {
                 try { p.waitFor() } catch (t: Throwable) { }
                 children.remove(p)
+                // drop the link so the app's token, the proxy and this Process are not kept for the app's lifetime
+                if (linked) try { token?.unlinkToDeath(onAppDeath, 0) } catch (t: Throwable) { }
             }
             reaper.isDaemon = true
             reaper.start()
-            try {
-                token?.linkToDeath(IBinder.DeathRecipient { try { p.destroyForcibly() } catch (t: Throwable) { } }, 0)
-            } catch (t: Throwable) { }
             ShellHolder(p)
         } catch (t: Throwable) { null }
     }

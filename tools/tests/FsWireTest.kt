@@ -96,6 +96,36 @@ fun main() {
     eq("utf length of NUL", FsWire.utfLength("\u0000"), 2)
     eq("utf length of surrogate pair", FsWire.utfLength("🦄"), 6)
 
+    // utfLength must equal what writeUTF writes, or writeUTF throws after the record header was written
+    // (a corrupt batch). Check every encoding boundary against the real DataOutputStream.
+    fun realUtf(s: String): Int {
+        val b = java.io.ByteArrayOutputStream()
+        java.io.DataOutputStream(b).writeUTF(s)
+        return b.size() - 2
+    }
+    for (s in listOf("\u007f", "\u0080", "߿", "ࠀ", "￿", "\ud800", "\udfff", "a\u0000b", "🦄x")) {
+        eq("utfLength matches writeUTF for ${s.map { it.code }}", FsWire.utfLength(s), realUtf(s))
+    }
+    // Exactly 65535 bytes is carried; one byte more is dropped without breaking the batch.
+    val edge = "日".repeat(21845)                     // 65535 bytes
+    val over = "日".repeat(21845) + "a"               // 65536 bytes
+    val w3 = FsWire.Writer(256 * 1024)
+    check("65535-byte name accepted", w3.add(FsWire.Rec(0, 1, 1, edge)))
+    check("65536-byte name dropped", w3.add(FsWire.Rec(0, 2, 2, over)))
+    check("record after the dropped one", w3.add(FsWire.Rec(0, 3, 3, "tail")))
+    eq("boundary names", FsWire.read(w3.finish(true)).first.map { it.name.length }, listOf(21845, 4))
+    // Lone surrogates (invalid UTF-16 a broken file name can decode to) survive the trip unchanged.
+    val lone = listOf(FsWire.Rec(0, 1, 1, "bad\ud800name"), FsWire.Rec(0, 2, 2, "\udc00"))
+    eq("lone surrogates round trip", roundTrip(lone, 4096).first, lone)
+    // The helper clamps to 4 KB..256 KB; with paths < 4096 chars no batch may pass 256 KB + one record.
+    val worst = (0 until 2000).map { FsWire.Rec(0, 0, 0, "/" + "日".repeat(1300) + it) }
+    var i2 = 0
+    while (i2 < worst.size) {
+        val w4 = FsWire.Writer(256 * 1024)
+        while (i2 < worst.size && w4.add(worst[i2])) i2++
+        check("worst-case batch within 256 KB", w4.finish(i2 >= worst.size).size <= 256 * 1024)
+    }
+
     // Malformed input never loops: treated as the end.
     val (mr, me) = FsWire.read(byteArrayOf(0, 1, 2, 3))
     check("malformed ends", me)

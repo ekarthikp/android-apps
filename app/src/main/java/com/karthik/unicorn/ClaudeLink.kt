@@ -111,12 +111,53 @@ object ClaudeLink {
 
     private fun isSymlink(f: File): Boolean = try { Files.isSymbolicLink(f.toPath()) } catch (t: Throwable) { false }
 
+    /**
+     * Blocking. True when `path` is not inside `volumeRoot`, or when any part of it below the volume root
+     * is a symbolic link (so acting on it could reach another place). Parts that do not exist yet are fine.
+     */
+    fun linkBelow(volumeRoot: String, path: String): Boolean {
+        val vr = volumeRoot.trimEnd('/')
+        val p = path.trimEnd('/')
+        if (vr.isEmpty() || (p != vr && !p.startsWith("$vr/"))) return true
+        var cur = vr
+        for (seg in p.substring(vr.length).split('/')) {
+            if (seg.isEmpty()) continue
+            cur = "$cur/$seg"
+            val f = File(cur)
+            if (isSymlink(f)) return true
+            val there = try { f.exists() } catch (t: Throwable) { false }
+            if (!there) break
+        }
+        return false
+    }
+
+    /**
+     * Blocking. A plain reason when this folder must not be mapped or changed by a plan, else null:
+     * it must be a storage volume or a folder in one, not inside Android/ or the recycle bin, not reached
+     * through a link, and it must exist.
+     */
+    fun rootCheck(ctx: Context, root: String): String? = try {
+        val r = root.trim().trimEnd('/')
+        val vr = Fs.volumeRootOf(ctx, r)
+        ClaudePlan.rootProblemOn(r, vr)
+            ?: (if (vr == null || linkBelow(vr, r)) "The plan's folder is reached through a link to another place." else null)
+            ?: (if (!File(r).isDirectory) "The plan's folder ($root) does not exist on this phone." else null)
+    } catch (t: Throwable) { "The plan's folder could not be checked." }
+
+    /** Blocking. The storage volume that holds root (look it up once, then pass it to safeInside). */
+    fun volumeOf(ctx: Context, root: String): String? = try { Fs.volumeRootOf(ctx, root.trim().trimEnd('/')) } catch (t: Throwable) { null }
+
+    /** Blocking. True when the item at rel inside root (and every folder on the way) is not a link. */
+    fun safeInside(volumeRoot: String?, root: String, rel: String): Boolean = try {
+        volumeRoot != null && !linkBelow(volumeRoot, ClaudePlan.abs(root.trim(), rel))
+    } catch (t: Throwable) { false }
+
     private fun skip(ctx: Context, f: File, hidden: Boolean): Boolean {
         val name = f.name
-        if (name == Trash.DIR_NAME) return true
+        if (name.equals(Trash.DIR_NAME, ignoreCase = true)) return true
         if (!hidden && name.startsWith(".")) return true
         if (isSymlink(f)) return true
-        if (name == "Android") {
+        if (name.trimEnd(' ', '.').equals("Android", ignoreCase = true)) {
             val parent = f.parent ?: return false
             val vr = try { Fs.volumeRootOf(ctx, f.absolutePath) } catch (t: Throwable) { null }
             if (vr != null && vr.trimEnd('/') == parent.trimEnd('/')) return true
@@ -186,6 +227,7 @@ object ClaudeLink {
     fun buildMap(ctx: Context, o: ClaudeMapOptions, isActive: () -> Boolean, onProgress: (Int, String) -> Unit): ClaudeMapResult? {
         val root = File(o.root)
         if (!root.isDirectory) return null
+        if (rootCheck(ctx, root.absolutePath) != null) return null
         val rootPath = root.absolutePath.trimEnd('/').ifEmpty { "/" }
         val day = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val entries = ArrayList<MapEntry>()
@@ -202,8 +244,9 @@ object ClaudeLink {
         fun describe(f: File, e: MapEntry) {
             val (bytes, desc) = summarise(ctx, f, o.hidden, isActive)
             e.marker = 'S'
-            e.size = formatSize(bytes)
-            e.date = desc
+            // "Include sizes and dates" off: no sizes in summaries either.
+            e.size = if (o.details) formatSize(bytes) else ""
+            e.date = if (o.details || bytes == 0L) desc else desc.replace(", " + formatSize(bytes), "")
             summarised++
         }
 
@@ -257,7 +300,9 @@ object ClaudeLink {
 
         val body = StringBuilder()
         for (e in entries) {
-            val shown = if (e.isDir) e.rel + "/" else e.rel
+            // A name with a line break or other control character must not be able to fake extra map lines.
+            val safeRel = if (e.rel.any { it.code < 0x20 || it.code == 0x7F }) e.rel.map { if (it.code < 0x20 || it.code == 0x7F) '?' else it }.joinToString("") else e.rel
+            val shown = if (e.isDir) safeRel + "/" else safeRel
             body.append(ClaudePlan.mapLine(e.marker, shown, e.size, e.date, o.details || e.marker == 'S')).append('\n')
             val p = e.preview
             if (p != null) body.append("  text: ").append(p).append('\n')
@@ -352,6 +397,18 @@ object ClaudeLink {
 
     private fun isDirIO(path: String): Boolean = try { File(path).isDirectory } catch (t: Throwable) { false }
 
+    /**
+     * Blocking. Renames without ever replacing anything: a name that differs only in case may be a
+     * different file on a case-sensitive card (Fs.rename does not check that case), so a free name is
+     * used instead. Returns the new path or null.
+     */
+    private fun renameKeepBoth(item: FileItem, newName: String): String? {
+        val dir = item.parent
+        val clash = newName != item.name && newName.equals(item.name, ignoreCase = true) &&
+            (try { File(dir).list()?.contains(newName) } catch (t: Throwable) { null } ?: true)
+        return (if (clash) null else Fs.rename(item, newName)) ?: Fs.rename(item, Fs.uniqueName(dir, newName))
+    }
+
     /** Creates every missing folder from root down to rel. Returns the folder path, or null with a reason. */
     private suspend fun ensureDir(root: String, rel: String, steps: MutableList<ClaudeStep>): Pair<String?, String?> {
         var cur = root
@@ -397,10 +454,32 @@ object ClaudeLink {
         fun note(s: String) { if (notes.size < 300) notes.add(s) }
         fun journal() = ClaudeJournal(root, at, summary, steps.toList())
 
+        val rootIssue = withContext(Dispatchers.IO) { rootCheck(app, root) }
+        if (rootIssue != null) return ClaudeRunResult(0, 0, actions.size, listOf(rootIssue), false, null)
+        val rootAbs = root.trim().trimEnd('/')
+        val volume = withContext(Dispatchers.IO) { volumeOf(app, rootAbs) }
+        var savedSteps = 0
+        var savedAt = System.currentTimeMillis()
+
         for ((i, a) in actions.withIndex()) {
             if (cancel.get()) break
             if (!a.ok || a.op == null) continue
+            // Save the undo record as we go (at most about once a second), so a crash or a killed app keeps it.
+            if (steps.size > savedSteps && System.currentTimeMillis() - savedAt > 1000) {
+                val j = journal()
+                withContext(Dispatchers.IO) { saveJournal(app, j) }
+                savedSteps = steps.size
+                savedAt = System.currentTimeMillis()
+            }
             progress(OpState("Applying the plan", "${i + 1} of ${actions.size}  ·  " + nameOf(a.path), 0, 0))
+            // Never act through a link, whatever the plan says (checked again here, just before acting).
+            val linked = withContext(Dispatchers.IO) {
+                val rels = ArrayList<String>()
+                rels.add(resolve(moved, ClaudePlan.abs(rootAbs, a.path)).removePrefix("$rootAbs/"))
+                if (a.op == PlanOp.MOVE || a.op == PlanOp.RENAME) rels.add(a.destDir)
+                rels.any { r -> r.startsWith("/") || !safeInside(volume, rootAbs, r) }
+            }
+            if (linked) { skipped++; note("${show(a.path)}: goes through a link to another place, left alone"); continue }
             try {
                 when (a.op) {
                     PlanOp.MKDIR -> {
@@ -421,9 +500,7 @@ object ClaudeLink {
                         val sameFolder = parentOf(src) == destDir.trimEnd('/')
                         var landed: String? = null
                         if (sameFolder) {
-                            landed = withContext(Dispatchers.IO) {
-                                Fs.rename(item, a.newName) ?: Fs.rename(item, Fs.uniqueName(destDir, a.newName))
-                            }
+                            landed = withContext(Dispatchers.IO) { renameKeepBoth(item, a.newName) }
                         } else {
                             val r = withContext(Dispatchers.IO) { Fs.move(item, destDir, Conflict.KEEP_BOTH, cb) }
                             if (r == null) { failed++; note("${show(a.path)}: could not be moved"); continue }
@@ -432,9 +509,7 @@ object ClaudeLink {
                             if (nameOf(r) != a.newName && a.newName != item.name) {
                                 val movedItem = withContext(Dispatchers.IO) { Fs.itemOf(r) }
                                 if (movedItem != null) {
-                                    val rn = withContext(Dispatchers.IO) {
-                                        Fs.rename(movedItem, a.newName) ?: Fs.rename(movedItem, Fs.uniqueName(destDir, a.newName))
-                                    }
+                                    val rn = withContext(Dispatchers.IO) { renameKeepBoth(movedItem, a.newName) }
                                     if (rn != null) landed = rn else note("${show(a.path)}: moved, but could not be renamed")
                                 }
                             }
@@ -476,10 +551,6 @@ object ClaudeLink {
                 failed++
                 note("${show(a.path)}: " + (t.message ?: "failed"))
             }
-            if (steps.isNotEmpty() && i % 25 == 24) {
-                val j = journal()
-                withContext(Dispatchers.IO) { saveJournal(app, j) }
-            }
         }
         val j = if (steps.isEmpty()) null else journal()
         if (j != null) withContext(Dispatchers.IO) { saveJournal(app, j) }
@@ -501,10 +572,20 @@ object ClaudeLink {
         var skipped = 0
         var failed = 0
         val cb = OpCallbacks(isActive = { !cancel.get() })
+        val rootIssue = withContext(Dispatchers.IO) { rootCheck(app, j.root) }
+        if (rootIssue != null) return ClaudeRunResult(0, 0, j.steps.size, listOf(rootIssue), false, j)
+        val vol = withContext(Dispatchers.IO) { Fs.volumeRootOf(app, j.root.trim().trimEnd('/')) } ?: j.root
         val rev = j.steps.reversed()
         for ((i, s) in rev.withIndex()) {
             if (cancel.get()) { left.addAll(0, rev.subList(i, rev.size).reversed()); break }
             progress(OpState("Undoing the plan", "${i + 1} of ${rev.size}  ·  " + nameOf(s.a), 0, 0))
+            // The undo file is checked again: a damaged or changed record is dropped, never acted on.
+            val bad = ClaudePlan.journalStepProblem(j.root, s.kind, s.a, s.b)
+                ?: withContext(Dispatchers.IO) {
+                    val paths = when (s.kind) { "move" -> listOf(s.a, s.b); "trash" -> listOf(s.b); else -> listOf(s.a) }
+                    if (paths.any { linkBelow(vol, it) }) "goes through a link to another place" else null
+                }
+            if (bad != null) { skipped++; notes.add(nameOf(s.a) + ": not undone (" + bad.replaceFirstChar { it.lowercase(Locale.ROOT) } + ")"); continue }
             try {
                 when (s.kind) {
                     "move" -> {
@@ -515,7 +596,7 @@ object ClaudeLink {
                             val backName = nameOf(s.a)
                             val result: String? = withContext(Dispatchers.IO) {
                                 if (parentOf(s.b) == backDir) {
-                                    Fs.rename(item, backName) ?: Fs.rename(item, Fs.uniqueName(backDir, backName))
+                                    renameKeepBoth(item, backName)
                                 } else {
                                     if (!File(backDir).isDirectory) File(backDir).mkdirs()
                                     val r = Fs.move(item, backDir, Conflict.KEEP_BOTH, cb)
@@ -523,7 +604,7 @@ object ClaudeLink {
                                     else if (nameOf(r) == backName) r
                                     else {
                                         val mi = Fs.itemOf(r)
-                                        (if (mi != null) Fs.rename(mi, backName) else null) ?: r
+                                        (if (mi != null) renameKeepBoth(mi, backName) else null) ?: r
                                     }
                                 }
                             }

@@ -212,6 +212,134 @@ fun main() {
     eq("map line", ClaudePlan.mapLine('F', "a/b c.jpg", "1.2 MB", "2024-01-02", true), "F | 1.2 MB | 2024-01-02 | a/b c.jpg")
     eq("map line plain", ClaudePlan.mapLine('D', "a/", "", "", false), "D | a/")
 
+    // ---------------------------------------------------------------- review 018: hostile plans
+    // Backslashes, slash and dot look-alikes, trailing dots and spaces (FAT cards ignore them), hidden characters.
+    for (bad in listOf(
+        "..\\\\x", "a\\\\..\\\\..\\\\b", "a\u2215..\u2215b", "a\uFF0F..\uFF0Fb", "a\u2044b", "\u2025/x", "\u2024\u2024/x",
+        ".../x", ". ./x", ".. /x", "a/ ../b", "a/.. ", "a/\uFF0E\uFF0E/b",
+        "Android./data/x", "Android /data", "ANDROID/data", "android. ./x", " Android/x",
+        ".unicorntrash/x", "a/.UnicornTrash./x", "a/.UNICORNTRASH",
+        "a\nb", "a\tb", "a\u0007b", "\u202Egpj.exe", "a\u200Bb", "a\u2066b", "a\uFEFFb", "a\u0085b",
+    )) {
+        check("hostile path rejected: ${bad.map { if (it.code < 0x20 || it.code > 0x7e) "\\u%04x".format(it.code) else it.toString() }.joinToString("")}",
+            ClaudePlan.normalise(bad).first == null)
+        check("hostile path rejected as trash too", rejectedFor("{\"op\":\"trash\",\"path\":${ClaudeJson.quote(bad)}}") != null)
+        check("hostile path rejected as move destination", rejectedFor("{\"op\":\"move\",\"from\":\"a.txt\",\"to\":${ClaudeJson.quote(bad)}}") != null)
+    }
+    eq("empty segments collapse", ClaudePlan.normalise("a//b///c").first, "a/b/c")
+    eq("ordinary hidden file still fine", ClaudePlan.normalise("a/.nomedia").first, "a/.nomedia")
+    eq("dots inside names fine", ClaudePlan.normalise("my.file..txt").first, "my.file..txt")
+    eq("unicode names fine", ClaudePlan.normalise("Fotos/caf\u00e9 \u65e5\u672c.jpg").first, "Fotos/caf\u00e9 \u65e5\u672c.jpg")
+    check("very long path rejected", ClaudePlan.normalise("a/".repeat(3000) + "b").first == null)
+    check("long segment rejected", ClaudePlan.normalise("x".repeat(256)).first == null)
+    eq("255-byte segment ok", ClaudePlan.normalise("x".repeat(255)).first, "x".repeat(255))
+    check("100k path does not crash", ClaudePlan.normalise("a".repeat(100_000)).first == null)
+    // Names
+    for (bad in listOf("...", ". .", "..  ", "a\\\\b", "a\u2215b", "\u202Etxt.exe", "a\nb", ".unicorntrash", ".UnicornTrash.", "\u2025")) {
+        check("bad rename name rejected: $bad", rejectedFor("{\"op\":\"rename\",\"path\":\"a.txt\",\"name\":${ClaudeJson.quote(bad)}}") != null)
+    }
+    check("rename into Android at the top rejected", rejectedFor("""{"op":"rename","path":"x","name":"Android"}""") != null)
+    check("rename into Android. at the top rejected", rejectedFor("""{"op":"rename","path":"x","name":"android."}""") != null)
+    check("rename to Android below the top is fine", checked("""{"op":"rename","path":"sub/x","name":"Android"}""")[0].ok)
+    check("move to a new path named Android rejected", rejectedFor("""{"op":"move","from":"x","to":"Android"}""") != null)
+    check("mkdir Android rejected", rejectedFor("""{"op":"mkdir","path":"Android"}""") != null)
+    check("mkdir recycle bin rejected", rejectedFor("""{"op":"mkdir","path":"a/.UnicornTrash"}""") != null)
+    check("tag path escape rejected", rejectedFor("""{"op":"tag","path":"../x","tag":"red"}""") != null)
+    check("object as path rejected", rejectedFor("""{"op":"trash","path":{"a":1}}""") != null)
+    check("list as name rejected", rejectedFor("""{"op":"rename","path":"a","name":["b"]}""") != null)
+    check("true as path rejected", rejectedFor("""{"op":"trash","path":true}""") != null)
+    check("null path rejected", rejectedFor("""{"op":"trash","path":null}""") != null)
+    check("number op rejected", rejectedFor("""{"op":5,"path":"a"}""") != null)
+    check("action that is not an object rejected", rejectedFor("\"trash everything\"") != null)
+
+    // Roots: must be in phone storage, never "/", a system folder, Android/ or the bin.
+    val vol = "/storage/emulated/0"
+    check("root / refused", ClaudePlan.rootProblemOn("/", null) != null && ClaudePlan.rootProblemOn("/", vol) != null)
+    check("root /system refused", ClaudePlan.rootProblemOn("/system", null) != null)
+    check("root /data/data refused", ClaudePlan.rootProblemOn("/data/data/com.karthik.unicorn/files", null) != null)
+    check("root above the volume refused", ClaudePlan.rootProblemOn("/storage/emulated", vol) != null)
+    check("root /storage refused", ClaudePlan.rootProblemOn("/storage", vol) != null)
+    check("volume root ok", ClaudePlan.rootProblemOn(vol, vol) == null)
+    check("volume root with slash ok", ClaudePlan.rootProblemOn("$vol/", vol) == null)
+    check("Download ok", ClaudePlan.rootProblemOn("$vol/Download", vol) == null)
+    check("android lower case root refused", ClaudePlan.rootProblemOn("$vol/android/media", vol) != null)
+    check("Android. root refused", ClaudePlan.rootProblemOn("/storage/1234-ABCD/Android./data", "/storage/1234-ABCD") != null)
+    check("Android/media root refused", ClaudePlan.rootProblemOn("$vol/Android/media", vol) != null)
+    check("recycle bin root refused", ClaudePlan.rootProblemOn("$vol/.unicorntrash", vol) != null)
+    check("dot segment root refused", ClaudePlan.rootProblemOn("$vol/./Download", vol) != null)
+    check("empty segment root refused", ClaudePlan.rootProblemOn("$vol//Download", vol) != null)
+    check("dots-only root segment refused", ClaudePlan.rootProblemOn("$vol/.../x", vol) != null)
+    check("root with spaces around refused", ClaudePlan.rootProblemOn(" $vol/Download", vol) != null && ClaudePlan.rootProblemOn("$vol/Download ", vol) != null && ClaudePlan.rootProblem("$vol/Download\n") != null)
+    check("root with backslash refused", ClaudePlan.rootProblemOn("$vol\\..\\..", vol) != null)
+    check("root with hidden chars refused", ClaudePlan.rootProblemOn("$vol/\u202EDownload", vol) != null)
+    check("other volume prefix refused", ClaudePlan.rootProblemOn("/storage/emulated/00/x", vol) != null)
+
+    // Trash must never take along something the same plan puts there.
+    val trDest = checked("""{"op":"mkdir","path":"Keep"},{"op":"move","from":"a.jpg","to":"Keep/"},{"op":"trash","path":"Keep"}""")
+    check("trash of a folder that receives moves rejected", trDest.first { it.op == PlanOp.TRASH }.ok.not())
+    val trDest2 = checked("""{"op":"move","from":"a.jpg","to":"Old/b.jpg"},{"op":"trash","path":"Old"}""")
+    check("trash of the parent of a destination rejected", trDest2.first { it.op == PlanOp.TRASH }.ok.not())
+    val trDest3 = checked("""{"op":"move","from":"a.jpg","to":"b.jpg"},{"op":"trash","path":"b.jpg"}""")
+    check("trash of a destination rejected", trDest3.first { it.op == PlanOp.TRASH }.ok.not())
+    val trMk = checked("""{"op":"mkdir","path":"A/new"},{"op":"trash","path":"A"}""")
+    check("trash of a folder with a new folder inside rejected", trMk.first { it.op == PlanOp.TRASH }.ok.not())
+    val trOut = checked("""{"op":"move","from":"A/keep.jpg","to":"B/"},{"op":"trash","path":"A"}""", setOf("B"))
+    check("move out, then trash the rest is allowed", trOut.all { it.ok })
+    eq("move out runs before trash", trOut.map { it.op }, listOf(PlanOp.MOVE, PlanOp.TRASH))
+
+    // Undo records are checked again before use.
+    val jr = "$vol/Download"
+    check("undo move inside ok", ClaudePlan.journalStepProblem(jr, "move", "$jr/a.jpg", "$jr/P/a.jpg") == null)
+    check("undo move to outside refused", ClaudePlan.journalStepProblem(jr, "move", "/data/x", "$jr/a") != null)
+    check("undo move from outside refused", ClaudePlan.journalStepProblem(jr, "move", "$jr/a", "$vol/DCIM/a") != null)
+    check("undo move with .. refused", ClaudePlan.journalStepProblem(jr, "move", "$jr/../DCIM/a", "$jr/a") != null)
+    check("undo move into Android refused", ClaudePlan.journalStepProblem(vol, "move", "$vol/Android/data/x", "$vol/a") != null)
+    check("undo move of the root itself refused", ClaudePlan.journalStepProblem(jr, "move", jr, "$jr/a") != null)
+    check("undo mkdir outside refused", ClaudePlan.journalStepProblem(jr, "mkdir", "$vol/DCIM", "") != null)
+    check("undo mkdir inside ok", ClaudePlan.journalStepProblem(jr, "mkdir", "$jr/New", "") == null)
+    check("undo trash ok", ClaudePlan.journalStepProblem(jr, "trash", "$vol/.UnicornTrash/1700_a.jpg", "$jr/a.jpg") == null)
+    check("undo trash from outside the bin refused", ClaudePlan.journalStepProblem(jr, "trash", "$vol/DCIM/secret.jpg", "$jr/a.jpg") != null)
+    check("undo trash to outside refused", ClaudePlan.journalStepProblem(jr, "trash", "$vol/.UnicornTrash/1_a", "/data/local/a") != null)
+    check("undo trash from another volume refused", ClaudePlan.journalStepProblem(jr, "trash", "/storage/1234-ABCD/.UnicornTrash/1_a", "$jr/a") != null)
+    check("undo trash deep inside the bin refused", ClaudePlan.journalStepProblem(jr, "trash", "$vol/.UnicornTrash/x/y", "$jr/a") != null)
+    check("undo trash bin at / refused", ClaudePlan.journalStepProblem("/x", "trash", "/.UnicornTrash/1_a", "/x/a") != null)
+    check("undo with root / refused", ClaudePlan.journalStepProblem("/", "move", "/a", "/b") != null)
+    check("undo with empty root refused", ClaudePlan.journalStepProblem("", "mkdir", "/a", "") != null)
+    check("undo unknown kind refused", ClaudePlan.journalStepProblem(jr, "delete", "$jr/a", "") != null)
+
+    // JSON reader on hostile input.
+    check("bad: signed unicode escape", throwsJson("\"\\u-001\""))
+    check("bad: plus unicode escape", throwsJson("\"\\u+0ab\""))
+    check("deep objects refused, no crash", throwsJson("{\"a\":".repeat(5000) + "1" + "}".repeat(5000)))
+    check("deep mixed refused, no crash", throwsJson("[{\"a\":".repeat(3000) + "1" + "}]".repeat(3000)))
+    check("deep but allowed nesting parses", ClaudeJson.parseOrNull("[".repeat(150) + "]".repeat(150)) != null)
+    check("unclosed deep text", throwsJson("[".repeat(100_000)))
+    check("huge number is fine", ClaudeJson.parseOrNull("1" + "0".repeat(400)) != null)
+    check("number with junk", throwsJson("1.2.3"))
+    check("lone surrogate escape does not crash", ClaudeJson.parseOrNull("\"\\ud800\"") != null)
+    check("deep plan refused, no crash", ClaudePlan.parse("{\"unicorn_plan\":1,\"root\":\"/r\",\"actions\":" + "[".repeat(10_000)).plan == null)
+    check("too long refused", ClaudePlan.parse("x".repeat(ClaudePlan.MAX_INPUT_CHARS + 1)).error != null)
+    check("too long is not a plan", !ClaudePlan.looksLikePlan(" ".repeat(ClaudePlan.MAX_INPUT_CHARS + 1)))
+    // Slow-path shapes: many braces and unclosed strings near the size limit must finish quickly.
+    val t0 = System.currentTimeMillis()
+    val evil1 = ("{\"unicorn_plan\":\"" + "x".repeat(2000)).repeat(900)
+    check("evil 1 not a plan", ClaudePlan.parse(evil1).plan == null)
+    val evil2 = "unicorn_plan " + "{".repeat(1_900_000)
+    check("evil 2 not a plan", ClaudePlan.parse(evil2).plan == null)
+    val evil3 = ("```\n{\"unicorn_plan\":[" + "[".repeat(150) + "\n```\n").repeat(5000)
+    check("evil 3 not a plan", ClaudePlan.parse(evil3).plan == null)
+    val evil4 = "```unicorn-plan\n" + "{\"unicorn_plan\":1,\"root\":\"/r\",\"actions\":[" + "{\"op\":\"tag\",\"path\":\"a\",\"tag\":\"red\"},".repeat(40_000) + "]}\n```"
+    val big = ClaudePlan.parse(evil4).plan
+    check("big plan reads", big != null && big.actions.size == 40_000)
+    if (big != null) {
+        val bc = ClaudePlan.validate(big)
+        eq("big plan capped", bc.count { it.ok }, 1)  // all but the first are duplicate tags of "a"
+        check("big plan nothing past the cap is ok", bc.filter { it.id >= ClaudePlan.MAX_ACTIONS }.none { it.ok })
+    }
+    val ms = System.currentTimeMillis() - t0
+    println("hostile input timing: $ms ms")
+    check("hostile input finishes in reasonable time ($ms ms)", ms < 60_000)
+
     if (failures > 0) {
         println("$failures check(s) failed")
         exitProcess(1)

@@ -83,6 +83,25 @@ private val ClaudeGroups: List<PlanOp> = listOf(PlanOp.MKDIR, PlanOp.MOVE, PlanO
 
 private fun claudeCount(n: Int): String = String.format(Locale.US, "%,d", n)
 
+/** Runs a long plan step with the file-operation service on, so leaving the app does not cut it short. */
+private suspend fun <T> claudeWithService(
+    ctx: android.content.Context,
+    title: String,
+    cancel: AtomicBoolean,
+    block: suspend ((OpState) -> Unit) -> T,
+): T {
+    try {
+        OpBus.onCancel = { cancel.set(true) }
+        OpBus.state.value = OpState(title)
+        OpBus.begin(ctx)
+    } catch (t: Throwable) { }
+    try {
+        return block { s -> OpBus.state.value = s }
+    } finally {
+        try { OpBus.state.value = null; OpBus.end(ctx) } catch (t: Throwable) { }
+    }
+}
+
 @Composable
 private fun ClaudeCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Card(
@@ -106,7 +125,8 @@ fun ClaudeLinkScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -
         val p = pending
         if (p != null) {
             PlanInbox.pending.value = null
-            planText = p
+            if (p.length > ClaudePlan.MAX_INPUT_CHARS) toast(ctx, "That text is too long to be a plan.")
+            planText = if (p.length > ClaudePlan.MAX_INPUT_CHARS) "" else p
             tab = 1
             incoming = true
         }
@@ -128,7 +148,9 @@ fun ClaudeLinkScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -
         busy = OpState("Undoing the plan")
         scope.launch {
             val r = try {
-                ClaudeLink.undo(ctx, j, cancel) { s -> busy = s }
+                claudeWithService(ctx, "Undoing the plan", cancel) { report ->
+                    ClaudeLink.undo(ctx, j, cancel) { s -> busy = s; report(s) }
+                }
             } catch (t: Throwable) {
                 ClaudeRunResult(0, 0, 1, listOf(t.message ?: "Undo failed"), false, j)
             }
@@ -170,7 +192,7 @@ fun ClaudeLinkScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -
                         incoming = incoming,
                         onIncomingTaken = { incoming = false },
                         onBrowse = onBrowse,
-                        onApplied = { journalLoaded++ },
+                        onApplied = { nj: ClaudeJournal? -> if (nj != null) journal = nj else journalLoaded++ },
                         canUndo = journal != null,
                         onUndo = { askUndo = true },
                     )
@@ -256,6 +278,12 @@ private fun ClaudeSendPane(startPath: String, onGoToApply: () -> Unit) {
         busy = OpState("Making the file map", nameOf(r))
         val opts = ClaudeMapOptions(r, depth, hidden, details, preview, note)
         scope.launch {
+            val blocked = withContext(Dispatchers.IO) { ClaudeLink.rootCheck(ctx, r) }
+            if (blocked != null) {
+                busy = null
+                error = "Choose a folder in your phone's storage (not Android's own folder or the recycle bin)."
+                return@launch
+            }
             val m = withContext(Dispatchers.IO) {
                 try {
                     ClaudeLink.buildMap(ctx, opts, { !cancel.get() }) { n, cur ->
@@ -506,7 +534,7 @@ private fun ClaudeApplyPane(
     incoming: Boolean,
     onIncomingTaken: () -> Unit,
     onBrowse: (String) -> Unit,
-    onApplied: () -> Unit,
+    onApplied: (ClaudeJournal?) -> Unit,
     canUndo: Boolean,
     onUndo: () -> Unit,
 ) {
@@ -526,8 +554,10 @@ private fun ClaudeApplyPane(
     var result: ClaudeRunResult? by remember { mutableStateOf<ClaudeRunResult?>(null) }
     var resultRoot: String by remember { mutableStateOf("") }
     var askApply: Boolean by remember { mutableStateOf(false) }
+    var readGen: Int by remember { mutableIntStateOf(0) }
 
     fun read(t: String) {
+        val myGen = ++readGen
         plan = null
         rows = null
         parseError = null
@@ -536,24 +566,30 @@ private fun ClaudeApplyPane(
         result = null
         ticks.clear()
         if (t.isBlank()) { parseError = "Paste Claude's reply first."; return }
-        val parsed = ClaudePlan.parse(t)
-        val p = parsed.plan
-        if (p == null) { parseError = parsed.error ?: "No plan was found in this text."; return }
-        plan = p
         checking = true
         scope.launch {
+            // Reading a long reply can take a moment: never on the main thread.
+            val parsed = withContext(Dispatchers.Default) { ClaudePlan.parse(t) }
+            if (myGen != readGen) return@launch
+            val p = parsed.plan
+            if (p == null) { parseError = parsed.error ?: "No plan was found in this text."; checking = false; return@launch }
+            plan = p
             val checked = withContext(Dispatchers.IO) {
                 try {
                     val last = ClaudeLink.lastRoot(ctx)
-                    val problem = ClaudePlan.rootProblem(p.root)
-                        ?: (if (!File(p.root).isDirectory) "The plan's folder (${p.root}) does not exist on this phone." else null)
+                    val problem = ClaudeLink.rootCheck(ctx, p.root)
                     if (problem != null) Triple(last, problem, emptyList<ClaudeRow>())
                     else {
                         val actions = ClaudePlan.validate(p) { rel -> File(ClaudePlan.abs(p.root, rel)).isDirectory }
                         val sources = actions.filter { it.ok && (it.op == PlanOp.MOVE || it.op == PlanOp.RENAME) }.map { it.path }.toHashSet()
+                        val newFolders = actions.filter { it.ok && it.op == PlanOp.MKDIR }.map { it.path }.toHashSet()
+                        val volume = ClaudeLink.volumeOf(ctx, p.root)
                         val out = actions.map { a ->
                             val op = a.op
                             if (!a.ok || op == null) ClaudeRow(a, false, null)
+                            else if (!ClaudeLink.safeInside(volume, p.root, a.path) ||
+                                ((op == PlanOp.MOVE || op == PlanOp.RENAME) && !ClaudeLink.safeInside(volume, p.root, a.destDir))
+                            ) ClaudeRow(a, false, "Goes through a link to another place, so it is left alone")
                             else {
                                 val src = ClaudePlan.abs(p.root, a.path)
                                 when (op) {
@@ -563,7 +599,13 @@ private fun ClaudeApplyPane(
                                         else {
                                             val dest = ClaudePlan.abs(p.root, a.dest)
                                             val taken = a.dest !in sources && Fs.exists(dest)
-                                            ClaudeRow(a, true, if (taken) "Something is already there, both will be kept" else null)
+                                            // Folders on the way that do not exist yet are made too: say so.
+                                            val makes = a.destDir.isNotEmpty() && a.destDir !in newFolders && !Fs.exists(ClaudePlan.abs(p.root, a.destDir))
+                                            val notes = listOfNotNull(
+                                                if (taken) "Something is already there, both will be kept" else null,
+                                                if (makes) "Also makes the folder ${a.destDir}" else null,
+                                            )
+                                            ClaudeRow(a, true, notes.joinToString(". ").ifEmpty { null })
                                         }
                                     }
                                     PlanOp.TAG, PlanOp.TRASH ->
@@ -577,6 +619,7 @@ private fun ClaudeApplyPane(
                     Triple(null, "The plan could not be checked against your files.", emptyList<ClaudeRow>())
                 }
             }
+            if (myGen != readGen) return@launch
             lastRoot = checked.first
             rootIssue = checked.second
             rows = checked.third
@@ -603,7 +646,9 @@ private fun ClaudeApplyPane(
         busy = OpState("Applying the plan")
         scope.launch {
             val r = try {
-                ClaudeLink.apply(ctx, p.root, p.summary, chosen, cancel) { s -> busy = s }
+                claudeWithService(ctx, "Applying the plan", cancel) { report ->
+                    ClaudeLink.apply(ctx, p.root, p.summary, chosen, cancel) { s -> busy = s; report(s) }
+                }
             } catch (t: Throwable) {
                 ClaudeRunResult(0, 0, chosen.size, listOf(t.message ?: "Failed"), false, null)
             }
@@ -612,7 +657,7 @@ private fun ClaudeApplyPane(
             result = r
             plan = null
             rows = null
-            onApplied()
+            onApplied(r.journal)
         }
     }
 
@@ -656,6 +701,7 @@ private fun ClaudeApplyPane(
                         Button(onClick = {
                             val clip = ClaudeLink.readClipboard(ctx)
                             if (clip.isNullOrBlank()) toast(ctx, "The clipboard is empty.")
+                            else if (clip.length > ClaudePlan.MAX_INPUT_CHARS) toast(ctx, "The copied text is too long to be a plan.")
                             else { onText(clip); read(clip) }
                         }, modifier = Modifier.weight(1f)) {
                             Icon(Ic.Paste, contentDescription = null, modifier = Modifier.size(18.dp))

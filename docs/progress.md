@@ -22,6 +22,7 @@
 - 2026-11-26 - Brief 013: Music plays through a Media3 MediaSessionService and video through ExoPlayer, keeping contract G
 - 2026-11-26 - Brief 017: The browser has go-to-path, Up, a fast scroller, per-folder view settings, pinch grid size, and selection and search that stay consistent
 - 2026-11-26 - Brief 018: Organise with Claude: export a file map, read a plan back, preview, apply and undo it, with the plan logic tested
+- 2026-11-26 - Brief 019: Protected folders are reached through a Shizuku UserService helper with the old shell path as fallback, as specified in docs/elevated-fs-de…
 
 ## Next
 
