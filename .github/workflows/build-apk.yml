@@ -1,0 +1,52 @@
+name: Build APK
+on:
+  push:
+    branches-ignore: ["apk-builds-*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Build release APK
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :app:assembleRelease 2>&1 | tee build-log.txt
+      - name: Publish result branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OUT_BRANCH="apk-builds-$(echo "$GITHUB_REF_NAME" | tr '/' '-')"
+          OUT_DIR="$(mktemp -d)"
+          APK="$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -n 1)"
+          if [ -n "$APK" ]; then cp "$APK" "$OUT_DIR/app.apk"; echo ok > "$OUT_DIR/STATUS"; else echo failed > "$OUT_DIR/STATUS"; fi
+          echo "$GITHUB_SHA" > "$OUT_DIR/SOURCE_SHA"
+          grep -E "^(e: |w: .*deprecat)|What went wrong|error:|FAILED|Could not|Duplicate|Manifest merger" build-log.txt | grep -v "^w: " | head -n 400 > "$OUT_DIR/errors.txt" 2>/dev/null || true
+          tail -n 300 build-log.txt > "$OUT_DIR/build-log.txt" 2>/dev/null || true
+          cd "$OUT_DIR"
+          git init -q -b "$OUT_BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Build result for $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$OUT_BRANCH"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: ignore

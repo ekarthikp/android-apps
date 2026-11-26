@@ -1,0 +1,10 @@
+# Decisions
+
+What is settled, with the date and why. Added with `log.py decision`.
+
+| Date | Decision | Why |
+|------|----------|-----|
+| 2026-11-26 | Main session orchestrates; subagents on a cheaper model do bulk work | Keep the strong model for planning and checking, spend volume on the cheap one |
+| 2026-11-26 | Every brief ends with a runnable "Done when:" check, rerun by the orchestrator | A worker's report is a claim; the check is the proof |
+| 2026-11-26 | v1 ships with no INTERNET permission; cloud, LAN and casting are deferred | user asked for no tracking; the manifest removes the permission so it is provable |
+| 2026-11-26 | Gemma runs through LiteRT-LM 0.18.0 from a user-supplied .litertlm file | keeps the app offline; a 2.6 GB model cannot ship in the APK |

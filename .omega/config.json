@@ -1,0 +1,17 @@
+{
+  "name": "android-apps",
+  "worker_model": "opus",
+  "orchestrator_model": "opus",
+  "py": "python3",
+  "checks": {
+    "test": "python3 tools/check.py --all",
+    "build": "bash tools/ci_build.sh",
+    "lint": null,
+    "run": null
+  },
+  "folders": {
+    "app": "Android app module (single package com.karthik.unicorn)",
+    "tools": "check and build scripts",
+    "signing": "release signing key, never regenerate"
+  }
+}

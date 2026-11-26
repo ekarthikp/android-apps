@@ -1,0 +1,29 @@
+# Names that are members of an Android/Compose scope receiver and so need no import.
+# Only add a name here if it really is a member of an implicit receiver
+# (LazyListScope.item, DrawScope.drawArc, CoroutineScope.launch ...).
+# Never add a name to silence a missing import: that will fail the real build.
+item
+items
+stickyHeader
+launch
+async
+drawArc
+drawCircle
+drawRect
+drawRoundRect
+drawLine
+drawPath
+drawImage
+drawIntoCanvas
+drawContent
+size
+center
+value
+onDispose
+awaitPointerEventScope
+awaitEachGesture
+emit
+not
+isChangingConfigurations
+isFinishing
+getApplication
