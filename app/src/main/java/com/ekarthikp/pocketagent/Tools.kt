@@ -116,9 +116,12 @@ object Tools {
         ), needsControl = true),
     )
 
-    /** Tool descriptions for the model. Screen-control tools are only offered when control is on. */
-    fun providers(includeControl: Boolean): List<ToolProvider> =
-        specs.filter { includeControl || !it.needsControl }.map { spec ->
+    /**
+     * Tool descriptions for the model. The screen tools are always offered; when app control is
+     * off they answer with a message saying so, which works better than the model guessing.
+     */
+    fun providers(): List<ToolProvider> =
+        specs.map { spec ->
             tool(object : OpenApiTool {
                 override fun getToolDescriptionJsonString(): String = spec.toJson()
 
@@ -126,6 +129,8 @@ object Tools {
                 override fun execute(paramsJsonString: String): String = "\"\""
             })
         }
+
+    const val CONTROL_OFF = "App control is off."
 
     private const val QUOTE = "<|\"|>"
 
@@ -550,7 +555,7 @@ object Tools {
 
     private suspend fun control(name: String, args: Map<String, Any?>): String {
         val service = ControlService.instance
-            ?: return "App control is off. The user must turn it on in Pocket Agent settings first."
+            ?: return "$CONTROL_OFF Stop and tell the user to turn on Control other apps in the Settings tab of Pocket Agent, then ask again."
         val action: String = withContext(Dispatchers.Main) {
             when (name) {
                 "tap" -> service.tap(args.str("target"))

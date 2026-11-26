@@ -81,6 +81,15 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
     }
     LaunchedEffect(Unit) { Agent.refreshStatus() }
 
+    // Android can switch the app-control service off behind the app's back, so keep checking.
+    var controlOn by remember { mutableStateOf(ControlService.isOn) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            controlOn = ControlService.isOn
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -106,6 +115,25 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
             }
             IconButton(onClick = { Agent.newChat() }, enabled = !status.busy && items.isNotEmpty()) {
                 Icon(Icons.Filled.Add, contentDescription = "New chat")
+            }
+        }
+
+        if (!controlOn && status.engine != EngineState.NO_MODEL) {
+            Surface(
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onOpenSettings() },
+            ) {
+                Text(
+                    "App control is off, so it cannot work in other apps like WhatsApp. Tap to turn it on.",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
             }
         }
 

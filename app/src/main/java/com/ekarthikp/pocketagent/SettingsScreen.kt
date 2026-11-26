@@ -255,6 +255,11 @@ fun SettingsScreen() {
                     }
                 }) { Text("App info") }
             }
+            Text(
+                "If app control keeps switching itself off: Samsung does that when it puts the app to sleep. Tap App info, then Battery, and choose Unrestricted.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (!controlOn) {
                 Text(
                     "How: tap Turn on, then Installed apps, then Pocket Agent app control, and switch it on. If Android says the setting is restricted, tap App info here, open the three-dot menu at the top right, choose Allow restricted settings, then try again.",
