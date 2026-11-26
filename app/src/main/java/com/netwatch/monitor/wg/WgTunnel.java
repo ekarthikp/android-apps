@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -32,6 +33,8 @@ public final class WgTunnel {
     private static final byte[] CONSTRUCTION = "Noise_IKpsk2_25519_ChaChaPoly_BLAKE2s".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] IDENTIFIER = "WireGuard v1 zx2c4 Jason@zx2c4.com".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] LABEL_MAC1 = "mac1----".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] LABEL_COOKIE = "cookie--".getBytes(StandardCharsets.US_ASCII);
+    private static final long COOKIE_LIFETIME_MS = 120_000;
 
     static long rekeyAfterMs = 120_000;
     static long rejectAfterMs = 180_000;
@@ -45,6 +48,7 @@ public final class WgTunnel {
     private final byte[] peerPub;
     private final byte[] psk;
     private final byte[] mac1Key;
+    private final byte[] cookieKey;
     private final byte[] staticShared;
     private final InetSocketAddress endpoint;
     private final int keepaliveMs;
@@ -74,6 +78,21 @@ public final class WgTunnel {
 
     public final AtomicLong txBytes = new AtomicLong();
     public final AtomicLong rxBytes = new AtomicLong();
+
+    // Busy-server ("under load") cookie handling.
+    private byte[] lastMac1;
+    private volatile byte[] cookie;
+    private volatile long cookieAt;
+
+    // Diagnostics.
+    public final AtomicInteger initiationsSent = new AtomicInteger();
+    public final AtomicInteger responsesReceived = new AtomicInteger();
+    public final AtomicInteger cookiesReceived = new AtomicInteger();
+    public final AtomicInteger dataReceived = new AtomicInteger();
+    public final AtomicInteger rejectedReceived = new AtomicInteger();
+    public volatile long lastReceivedAny;
+    public volatile String lastError = "";
+    public final String endpointText;
 
     private static final class Keypair {
         final byte[] sendKey;
@@ -137,6 +156,10 @@ public final class WgTunnel {
         this.peerPub = peerPublicKey.clone();
         this.psk = presharedKey == null ? new byte[32] : presharedKey.clone();
         this.mac1Key = WgCrypto.hash(LABEL_MAC1, peerPub);
+        this.cookieKey = WgCrypto.hash(LABEL_COOKIE, peerPub);
+        this.endpointText = endpoint.getAddress() != null
+            ? endpoint.getAddress().getHostAddress() + ":" + endpoint.getPort()
+            : endpoint.toString();
         this.staticShared = WgCrypto.x25519(staticPriv, peerPub);
         this.endpoint = endpoint;
         this.keepaliveMs = Math.max(0, persistentKeepaliveSec) * 1000;
@@ -227,6 +250,7 @@ public final class WgTunnel {
             s.send(new DatagramPacket(b, b.length, endpoint));
             return true;
         } catch (IOException e) {
+            lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
             return false;
         }
     }
@@ -265,13 +289,45 @@ public final class WgTunnel {
             h = WgCrypto.hash(h, encTs);
             byte[] mac1 = WgCrypto.mac(mac1Key, Arrays.copyOf(msg, 116));
             System.arraycopy(mac1, 0, msg, 116, 16);
+            lastMac1 = mac1;
+            byte[] ck2 = cookie;
+            if (ck2 != null && now - cookieAt < COOKIE_LIFETIME_MS) {
+                byte[] mac2 = WgCrypto.mac(ck2, Arrays.copyOf(msg, 132));
+                System.arraycopy(mac2, 0, msg, 132, 16);
+            }
             hsChain = c;
             hsHash = h;
             hsEphPriv = ePriv;
             hsLocalIndex = idx;
             hsSentAt = now;
         }
+        initiationsSent.incrementAndGet();
         sendRaw(msg);
+    }
+
+    /** Busy server: it sent a cookie we must include (as mac2) in our next initiation. */
+    private void handleCookie(byte[] p, int n) {
+        if (n != 64) return;
+        int receiver = le32(p, 4);
+        byte[] mac1;
+        synchronized (hsLock) {
+            if (receiver != hsLocalIndex || lastMac1 == null) return;
+            mac1 = lastMac1;
+        }
+        byte[] nonce = Arrays.copyOfRange(p, 8, 32);
+        byte[] enc = Arrays.copyOfRange(p, 32, 64);
+        byte[] c = WgCrypto.xopen(cookieKey, nonce, mac1, enc);
+        if (c == null) {
+            rejectedReceived.incrementAndGet();
+            return;
+        }
+        cookiesReceived.incrementAndGet();
+        cookie = c;
+        cookieAt = System.currentTimeMillis();
+        // Retry soon (with mac2) instead of waiting the full retry timeout.
+        synchronized (hsLock) {
+            hsSentAt = System.currentTimeMillis() - REKEY_TIMEOUT_MS + 1000;
+        }
     }
 
     private void handleResponse(byte[] p, int n) {
@@ -291,7 +347,11 @@ public final class WgTunnel {
             c = ctk[0];
             h = WgCrypto.hash(h, ctk[1]);
             byte[] empty = WgCrypto.open(ctk[2], 0, h, encEmpty);
-            if (empty == null) return;
+            if (empty == null) {
+                rejectedReceived.incrementAndGet();
+                return;
+            }
+            responsesReceived.incrementAndGet();
             byte[][] keys = WgCrypto.kdf(2, c, new byte[0]);
             long now = System.currentTimeMillis();
             kp = new Keypair(keys[0], keys[1], hsLocalIndex, sender, now);
@@ -342,14 +402,18 @@ public final class WgTunnel {
             }
             int n = dp.getLength();
             if (n < 4) continue;
+            lastReceivedAny = System.currentTimeMillis();
             int type = buf[0] & 0xff;
             try {
                 if (type == 4 && n >= 32) {
                     handleData(buf, n);
                 } else if (type == 2) {
                     handleResponse(buf, n);
+                } else if (type == 3) {
+                    handleCookie(buf, n);
+                } else {
+                    rejectedReceived.incrementAndGet();
                 }
-                // type 3 (cookie reply, only under server load) is ignored; we retry later.
             } catch (RuntimeException e) {
                 // malformed packet: drop
             }
@@ -367,9 +431,13 @@ public final class WgTunnel {
         if (now - kp.created >= rejectAfterMs) return;
         long ctr = le64(buf, 8);
         byte[] out = new byte[n - 32];
-        if (!WgCrypto.open(kp.recvKey, ctr, null, buf, 16, n - 16, out, 0)) return;
+        if (!WgCrypto.open(kp.recvKey, ctr, null, buf, 16, n - 16, out, 0)) {
+            rejectedReceived.incrementAndGet();
+            return;
+        }
         if (!kp.replay.accept(ctr)) return;
         lastReceived = now;
+        dataReceived.incrementAndGet();
         if (out.length == 0) return; // keepalive
         int version = (out[0] & 0xff) >>> 4;
         int len;

@@ -407,6 +407,51 @@ public final class WgCrypto {
         return open(key, counter, aad, sealed, 0, sealed.length, out, 0) ? out : null;
     }
 
+    /** HChaCha20: derives a 32-byte subkey from a key and the first 16 bytes of a nonce. */
+    public static byte[] hchacha20(byte[] key, byte[] nonce, int nonceOff) {
+        int[] k = keyWords(key);
+        int x0 = 0x61707865, x1 = 0x3320646e, x2 = 0x79622d32, x3 = 0x6b206574;
+        int x4 = k[0], x5 = k[1], x6 = k[2], x7 = k[3], x8 = k[4], x9 = k[5], x10 = k[6], x11 = k[7];
+        int x12 = le32(nonce, nonceOff), x13 = le32(nonce, nonceOff + 4);
+        int x14 = le32(nonce, nonceOff + 8), x15 = le32(nonce, nonceOff + 12);
+        for (int i = 0; i < 10; i++) {
+            x0 += x4; x12 = rotl(x12 ^ x0, 16); x8 += x12; x4 = rotl(x4 ^ x8, 12);
+            x0 += x4; x12 = rotl(x12 ^ x0, 8); x8 += x12; x4 = rotl(x4 ^ x8, 7);
+            x1 += x5; x13 = rotl(x13 ^ x1, 16); x9 += x13; x5 = rotl(x5 ^ x9, 12);
+            x1 += x5; x13 = rotl(x13 ^ x1, 8); x9 += x13; x5 = rotl(x5 ^ x9, 7);
+            x2 += x6; x14 = rotl(x14 ^ x2, 16); x10 += x14; x6 = rotl(x6 ^ x10, 12);
+            x2 += x6; x14 = rotl(x14 ^ x2, 8); x10 += x14; x6 = rotl(x6 ^ x10, 7);
+            x3 += x7; x15 = rotl(x15 ^ x3, 16); x11 += x15; x7 = rotl(x7 ^ x11, 12);
+            x3 += x7; x15 = rotl(x15 ^ x3, 8); x11 += x15; x7 = rotl(x7 ^ x11, 7);
+            x0 += x5; x15 = rotl(x15 ^ x0, 16); x10 += x15; x5 = rotl(x5 ^ x10, 12);
+            x0 += x5; x15 = rotl(x15 ^ x0, 8); x10 += x15; x5 = rotl(x5 ^ x10, 7);
+            x1 += x6; x12 = rotl(x12 ^ x1, 16); x11 += x12; x6 = rotl(x6 ^ x11, 12);
+            x1 += x6; x12 = rotl(x12 ^ x1, 8); x11 += x12; x6 = rotl(x6 ^ x11, 7);
+            x2 += x7; x13 = rotl(x13 ^ x2, 16); x8 += x13; x7 = rotl(x7 ^ x8, 12);
+            x2 += x7; x13 = rotl(x13 ^ x2, 8); x8 += x13; x7 = rotl(x7 ^ x8, 7);
+            x3 += x4; x14 = rotl(x14 ^ x3, 16); x9 += x14; x4 = rotl(x4 ^ x9, 12);
+            x3 += x4; x14 = rotl(x14 ^ x3, 8); x9 += x14; x4 = rotl(x4 ^ x9, 7);
+        }
+        byte[] out = new byte[32];
+        putLe32(out, 0, x0); putLe32(out, 4, x1); putLe32(out, 8, x2); putLe32(out, 12, x3);
+        putLe32(out, 16, x12); putLe32(out, 20, x13); putLe32(out, 24, x14); putLe32(out, 28, x15);
+        return out;
+    }
+
+    /** XChaCha20-Poly1305 open with a 24-byte nonce. Returns null on a bad tag. */
+    public static byte[] xopen(byte[] key, byte[] nonce24, byte[] aad, byte[] sealed) {
+        byte[] sub = hchacha20(key, nonce24, 0);
+        long counter = (le32(nonce24, 16) & 0xffffffffL) | ((long) le32(nonce24, 20) << 32);
+        return open(sub, counter, aad, sealed);
+    }
+
+    /** XChaCha20-Poly1305 seal with a 24-byte nonce (used by tests). */
+    public static byte[] xseal(byte[] key, byte[] nonce24, byte[] aad, byte[] plain) {
+        byte[] sub = hchacha20(key, nonce24, 0);
+        long counter = (le32(nonce24, 16) & 0xffffffffL) | ((long) le32(nonce24, 20) << 32);
+        return seal(sub, counter, aad, plain);
+    }
+
     /** Exposed for tests: raw RFC 8439 encryption with a 96-bit nonce. */
     static byte[] sealRfc(byte[] key, byte[] nonce12, byte[] aad, byte[] plain) {
         int[] k = keyWords(key);

@@ -75,6 +75,21 @@ data class TrackerState(
 
 data class RouteItem(val id: String, val flag: String, val label: String, val tag: String)
 
+data class TunnelDiag(
+    val endpoint: String,
+    val attempts: Int,
+    val responses: Int,
+    val cookies: Int,
+    val data: Int,
+    val rejected: Int,
+    val lastAny: Long,
+    val lastHandshake: Long,
+    val tx: Long,
+    val rx: Long,
+    val error: String,
+    val connected: Boolean,
+)
+
 data class IpInfo(val ip: String, val city: String, val country: String, val org: String)
 
 data class AppDetail(
@@ -137,6 +152,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _ipChecking = MutableStateFlow(false)
     val ipChecking = _ipChecking.asStateFlow()
+
+    private val _diag = MutableStateFlow<TunnelDiag?>(null)
+    val diag = _diag.asStateFlow()
 
     private val _trackers = MutableStateFlow(TrackerState())
     val trackers = _trackers.asStateFlow()
@@ -208,6 +226,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         Routes.delete(ctx, id)
         loadRoutes()
         if (wasSelected) selectRoute(null)
+    }
+
+    fun refreshDiag() {
+        val t = VpnState.activeTunnel
+        _diag.value = t?.let {
+            TunnelDiag(
+                endpoint = it.endpointText,
+                attempts = it.initiationsSent.get(),
+                responses = it.responsesReceived.get(),
+                cookies = it.cookiesReceived.get(),
+                data = it.dataReceived.get(),
+                rejected = it.rejectedReceived.get(),
+                lastAny = it.lastReceivedAny,
+                lastHandshake = it.lastHandshakeMs(),
+                tx = it.txBytes.get(),
+                rx = it.rxBytes.get(),
+                error = it.lastError ?: "",
+                connected = it.isConnected,
+            )
+        }
+    }
+
+    /** A readable summary of the selected location file, without any keys. */
+    fun routeSummary(): String {
+        val r = Routes.selected(getApplication()) ?: return "No location selected"
+        return buildString {
+            appendLine("Location: ${r.flag} ${r.label} (${r.name})")
+            appendLine("Server: ${r.endpointHost}:${r.endpointPort}")
+            appendLine("Address: ${r.address}/${r.prefix}")
+            appendLine("DNS: " + r.dns.joinToString(", ") { it.hostAddress ?: "" }.ifEmpty { "(none, using Nord 103.86.96.100)" })
+            appendLine("MTU: ${r.mtu} · Keepalive: ${r.keepalive}s · Preshared key: ${if (r.psk != null) "yes" else "no"}")
+            append("Server key starts: " + java.util.Base64.getEncoder().encodeToString(r.peerKey).take(8) + "…")
+        }
     }
 
     /** Looks up the public IP the internet sees right now. */
@@ -468,6 +519,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             )
 
             _live.value = db.recent(300, _filter.value)
+            withContext(Dispatchers.Main) { refreshDiag() }
 
             val pairs = db.trackerPairs(since)
             val appTrackers = pairs.groupBy { it.uid }.map { (uid, list) ->

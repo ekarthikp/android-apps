@@ -447,6 +447,8 @@ fun LocationCard(vm: MainViewModel, running: Boolean) {
     val status by vm.tunnelStatus.collectAsStateWithLifecycle()
     val ip by vm.ip.collectAsStateWithLifecycle()
     val checking by vm.ipChecking.collectAsStateWithLifecycle()
+    val diag by vm.diag.collectAsStateWithLifecycle()
+    var showDetails by remember { mutableStateOf(false) }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -484,10 +486,22 @@ fun LocationCard(vm: MainViewModel, running: Boolean) {
                 else -> MaterialTheme.colorScheme.onSurface
             },
         )
+        val d = diag
+        if (sel != null && running && d != null) {
+            Text(
+                "Server ${d.endpoint} · tries ${d.attempts} · replies ${d.responses + d.cookies}" +
+                    if (d.connected) " · ↑${fmtBytes(d.tx)} ↓${fmtBytes(d.rx)}" else "",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             val info = ip
+            val waiting = sel != null && running && !connected
             Text(
-                if (info != null && info.ip.isNotEmpty()) {
+                if (waiting) {
+                    "Your IP: waiting for the ${sel?.label ?: ""} connection…"
+                } else if (info != null && info.ip.isNotEmpty()) {
                     "Your IP: ${info.ip}\n${Routes.flag(info.country.lowercase(Locale.US))} " +
                         listOf(info.city, info.country).filter { it.isNotEmpty() }.joinToString(", ") +
                         if (info.org.isNotEmpty()) " · ${info.org}" else ""
@@ -496,7 +510,10 @@ fun LocationCard(vm: MainViewModel, running: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { scope.launch { vm.checkIp() } }, enabled = !checking) { Text("Check IP") }
+            TextButton(onClick = { scope.launch { vm.checkIp() } }, enabled = !checking && !waiting) { Text("Check IP") }
+        }
+        if (sel != null && running) {
+            TextButton(onClick = { showDetails = true }) { Text("Connection details") }
         }
         Spacer(Modifier.height(8.dp))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -518,6 +535,69 @@ fun LocationCard(vm: MainViewModel, running: Boolean) {
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = { importer.launch(arrayOf("*/*")) }) { Text("Add location file") }
     }
+    if (showDetails) ConnectionDetailsDialog(vm) { showDetails = false }
+}
+
+@Composable
+fun ConnectionDetailsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val diag by vm.diag.collectAsStateWithLifecycle()
+    val summary = remember { vm.routeSummary() }
+    val d = diag
+    val verdict = when {
+        d == null -> "The connection isn't running."
+        d.connected -> "Connected. Last handshake ${fmtAgo(d.lastHandshake)}."
+        d.error.isNotEmpty() -> "Your phone couldn't send to the server: ${d.error}. Check your internet connection."
+        d.rejected > 0 && d.responses == 0 ->
+            "The server answered, but its replies didn't match this file. The file may belong to a different server. " +
+                "Download a fresh file for this server from Nord Account."
+        d.cookies > 0 && d.responses == 0 ->
+            "The server is busy and asked NetWatch to retry. It's retrying automatically. If it stays like this, try another server."
+        d.attempts > 0 && d.lastAny == 0L ->
+            "Nord's server hasn't answered at all. WireGuard servers stay silent when they don't recognise the key. " +
+                "Download a fresh file (pick a server marked Verified), and try switching between Wi-Fi and mobile data " +
+                "in case this network blocks UDP port 51820."
+        else -> "Connecting…"
+    }
+    val report = buildString {
+        appendLine("NetWatch connection details")
+        appendLine(summary)
+        if (d != null) {
+            appendLine("Endpoint used: ${d.endpoint}")
+            appendLine("Handshake attempts: ${d.attempts}")
+            appendLine("Handshake replies: ${d.responses} · busy replies: ${d.cookies} · rejected: ${d.rejected}")
+            appendLine("Data packets received: ${d.data}")
+            appendLine("Last packet from server: ${if (d.lastAny > 0) fmtAgo(d.lastAny) else "never"}")
+            appendLine("Sent ${fmtBytes(d.tx)} · received ${fmtBytes(d.rx)}")
+            if (d.error.isNotEmpty()) appendLine("Error: ${d.error}")
+        }
+        append("Status: $verdict")
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Connection details") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(verdict, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                SelectionContainer {
+                    Text(report, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(
+                    "This report has no private keys in it, so it's safe to share.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        dismissButton = {
+            TextButton(onClick = {
+                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("NetWatch details", report))
+                Toast.makeText(ctx, "Copied", Toast.LENGTH_SHORT).show()
+            }) { Text("Copy") }
+        },
+    )
 }
 
 // ---------- Dashboard ----------

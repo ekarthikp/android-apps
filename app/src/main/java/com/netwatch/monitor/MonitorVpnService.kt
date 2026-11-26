@@ -119,7 +119,10 @@ class MonitorVpnService : VpnService() {
         if (route != null) {
             VpnState.tunnelStatus.value = "Connecting to ${route.label}…"
             endpoint = try {
-                InetSocketAddress(InetAddress.getByName(route.endpointHost), route.endpointPort)
+                // Prefer IPv4: Nord's WireGuard servers may not answer on IPv6.
+                val all = InetAddress.getAllByName(route.endpointHost)
+                val addr = all.firstOrNull { it is Inet4Address } ?: all.first()
+                InetSocketAddress(addr, route.endpointPort)
             } catch (e: Exception) {
                 VpnState.tunnelStatus.value = "Couldn't find ${route.endpointHost}. Check your internet."
                 VpnState.running.value = false
@@ -182,6 +185,7 @@ class MonitorVpnService : VpnService() {
                 },
             )
             tunnel = t
+            VpnState.activeTunnel = t
             try {
                 t.start()
             } catch (e: Exception) {
@@ -207,6 +211,7 @@ class MonitorVpnService : VpnService() {
         running = false
         tunnel?.stop()
         tunnel = null
+        VpnState.activeTunnel = null
         try {
             tun?.close()
         } catch (e: Exception) {

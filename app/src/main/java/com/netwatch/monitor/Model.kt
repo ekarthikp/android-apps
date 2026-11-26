@@ -79,6 +79,10 @@ object VpnState {
     /** Flag + name of the location in use, or null for direct. */
     val routeName = MutableStateFlow<String?>(null)
 
+    /** The live WireGuard tunnel, for the diagnostics screen. */
+    @Volatile
+    var activeTunnel: com.netwatch.monitor.wg.WgTunnel? = null
+
     @Volatile
     var blockTrackers = true
 
