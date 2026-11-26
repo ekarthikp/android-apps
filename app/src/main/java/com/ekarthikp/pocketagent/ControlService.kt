@@ -139,6 +139,15 @@ class ControlService : AccessibilityService() {
         return sb.toString()
     }
 
+    /** Number of the first element on the last-read screen with one of these labels, or -1. */
+    fun indexOfLabel(labels: List<String>): Int {
+        for ((i, e) in lastElements.withIndex()) {
+            val label = e.label.trim().lowercase()
+            if (labels.any { label == it }) return i
+        }
+        return -1
+    }
+
     // ---- Acting on the screen ----
 
     private fun blockedReason(): String? {

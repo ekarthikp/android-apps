@@ -568,6 +568,14 @@ object Tools {
         // Let the other app react before looking at the result.
         delay(if (name == "read_screen") 150L else 900L)
         val screen = withContext(Dispatchers.Main) { service.readScreen() }
-        return if (action.isEmpty()) clip(screen) else clip(action + "\nScreen now:\n" + screen)
+        var hint = ""
+        if (name == "type_text" && action.startsWith("Typed")) {
+            // Small models often tap the wrong number next, so point at the send button.
+            val send = withContext(Dispatchers.Main) {
+                service.indexOfLabel(listOf("send", "send message", "send sms", "send mms"))
+            }
+            if (send >= 0) hint = "\nThe text is typed but NOT sent yet. To send it, call tap with target $send (the Send button)."
+        }
+        return if (action.isEmpty()) clip(screen) else clip(action + hint + "\nScreen now:\n" + screen)
     }
 }
