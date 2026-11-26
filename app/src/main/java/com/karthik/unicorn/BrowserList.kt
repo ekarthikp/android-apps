@@ -2,11 +2,18 @@
 
 package com.karthik.unicorn
 
-// check:allow maxLineSpan
+// check:allow maxLineSpan awaitPointerEvent
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -54,26 +62,41 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 // ---------------------------------------------------------------- pure helpers
 
@@ -183,6 +206,32 @@ internal fun browserLongPress(vm: ExplorerViewModel, pane: Pane, item: FileItem,
     anchor?.value = item.path
 }
 
+/** Fast-scroller bubble text for an item: first letter (name), month (date), size bucket (size) or type. */
+internal fun browserScrollLabel(item: FileItem, by: SortBy, months: SimpleDateFormat): String = when (by) {
+    SortBy.NAME -> {
+        val c = item.name.trimStart('.').firstOrNull()
+        if (c != null && c.isLetter()) c.uppercaseChar().toString() else "#"
+    }
+    SortBy.DATE -> if (item.modified <= 0) "No date" else months.format(Date(item.modified))
+    SortBy.SIZE -> if (item.isDir) "Folders" else browserSizeBucket(item.size)
+    SortBy.TYPE -> if (item.isDir) "Folders" else item.ext.uppercase(Locale.ROOT).ifEmpty { "Other" }
+}
+
+internal fun browserSizeBucket(size: Long): String = when {
+    size < 1_048_576L -> "Under 1 MB"
+    size < 10_485_760L -> "1 to 10 MB"
+    size < 104_857_600L -> "10 to 100 MB"
+    size < 1_073_741_824L -> "100 MB to 1 GB"
+    else -> "Over 1 GB"
+}
+
+/** Grid column width and thumbnail size for AppSettings.gridSize 0 (small), 1 (medium), 2 (large). */
+private val BrowserGridColumns: List<Dp> = listOf(80.dp, 104.dp, 150.dp)
+private val BrowserGridThumbs: List<Dp> = listOf(60.dp, 84.dp, 128.dp)
+
+/** Lists longer than this get the fast scroller. */
+private const val BrowserFastScrollMin = 60
+
 internal fun browserFabVisible(vm: ExplorerViewModel, pane: Pane): Boolean =
     pane.loc is Loc.Dir && pane.selection.isEmpty() && vm.clipboard == null && !pane.searchOpen && pane.listing?.restricted != true
 
@@ -225,12 +274,33 @@ internal fun BrowserPaneContent(vm: ExplorerViewModel, pane: Pane, onDialog: (Br
             }
             else -> {
                 val locKey = loc.key
-                val grid = Store.settings.grid
+                val grid = Store.gridFor(loc.dirPath)
                 val saving = !filtering
                 val groups: List<RecentGroup>? =
                     if (!filtering && loc == Loc.Cat(Category.RECENT)) remember(items) { recentGroups(items, System.currentTimeMillis()) } else null
                 val bottom = if (browserFabVisible(vm, vm.current)) 88.dp else 8.dp
                 val footer = if (!filtering && hidden > 0) hidden else 0
+                // Lazy index -> item (null for date headers), for the fast scroller bubble and for reveal.
+                val flat: List<FileItem?> = remember(items, groups) {
+                    if (groups == null) items else {
+                        val out = ArrayList<FileItem?>(items.size + groups.size)
+                        for (g in groups) { out.add(null); out.addAll(g.items) }
+                        out
+                    }
+                }
+                val s = Store.settings
+                val own: FolderViewPref? = if (loc is Loc.Dir) Store.folderView(loc.path) else null
+                val labelBy: SortBy = when {
+                    !filtering && loc == Loc.Cat(Category.RECENT) -> SortBy.DATE
+                    !filtering && loc == Loc.Cat(Category.LARGE) -> SortBy.SIZE
+                    else -> own?.sortBy ?: s.sortBy
+                }
+                val months = remember { SimpleDateFormat("MMM yyyy", Locale.getDefault()) }
+                val labelAt: (Int) -> String = remember(flat, labelBy) {
+                    { i: Int -> browserLabelAt(flat, i, labelBy, months) }
+                }
+                val fast = items.size > BrowserFastScrollMin
+                val reveal = pane.reveal
                 key(pane.id, locKey, grid, saving) {
                     val saved = if (saving) pane.scroll[locKey] else null
                     if (grid) {
@@ -244,7 +314,17 @@ internal fun BrowserPaneContent(vm: ExplorerViewModel, pane: Pane, onDialog: (Br
                             val positions: Flow<Pair<Int, Int>> = snapshotFlow { st.firstVisibleItemIndex to st.firstVisibleItemScrollOffset }
                             positions.collect { pos: Pair<Int, Int> -> vm.saveScroll(pane, locKey, pos.first, pos.second) }
                         }
-                        BrowserGridView(vm, pane, items, groups, st, bottom, footer, anchor)
+                        LaunchedEffect(reveal) {
+                            if (reveal != null) {
+                                val i = flat.indexOfFirst { f: FileItem? -> f?.path == reveal }
+                                if (i >= 0) try { st.scrollToItem(i) } catch (t: Throwable) { }
+                                vm.revealDone(pane)
+                            }
+                        }
+                        Box(Modifier.fillMaxSize()) {
+                            BrowserGridView(vm, pane, items, groups, st, bottom, footer, anchor, s.gridSize.coerceIn(0, 2))
+                            if (fast) BrowserFastScroller(null, st, labelAt, bottom)
+                        }
                     } else {
                         val st = rememberLazyListState(saved?.first ?: 0, saved?.second ?: 0)
                         if (saving) DisposableEffect(Unit) {
@@ -254,7 +334,18 @@ internal fun BrowserPaneContent(vm: ExplorerViewModel, pane: Pane, onDialog: (Br
                             val positions: Flow<Pair<Int, Int>> = snapshotFlow { st.firstVisibleItemIndex to st.firstVisibleItemScrollOffset }
                             positions.collect { pos: Pair<Int, Int> -> vm.saveScroll(pane, locKey, pos.first, pos.second) }
                         }
-                        BrowserListView(vm, pane, items, groups, st, bottom, footer, anchor, onDialog)
+                        LaunchedEffect(reveal) {
+                            if (reveal != null) {
+                                val i = flat.indexOfFirst { f: FileItem? -> f?.path == reveal }
+                                // Leave two rows above it so it is not hidden under the top edge.
+                                if (i >= 0) try { st.scrollToItem((i - 2).coerceAtLeast(0)) } catch (t: Throwable) { }
+                                vm.revealDone(pane)
+                            }
+                        }
+                        Box(Modifier.fillMaxSize()) {
+                            BrowserListView(vm, pane, items, groups, st, bottom, footer, anchor, onDialog)
+                            if (fast) BrowserFastScroller(st, null, labelAt, bottom)
+                        }
                     }
                 }
             }
@@ -289,8 +380,8 @@ private fun BrowserListView(
     val selecting = sel.isNotEmpty()
     val showParent = pane.filtering || pane.loc !is Loc.Dir
     val roots = if (showParent) vm.volumes.map { it.path } else emptyList()
-    val s = Store.settings
-    val swipe = s.swipeActions && !s.grid
+    // This view only shows in list mode (the folder's own choice or the default), so swipe follows the setting alone.
+    val swipe = Store.settings.swipeActions
     LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottom)) {
         if (groups != null) {
             for (g in groups) {
@@ -320,25 +411,27 @@ private fun BrowserGridView(
     bottom: Dp,
     hiddenFooter: Int,
     anchor: MutableState<String?>,
+    size: Int,
 ) {
     val sel = pane.selection
     val selecting = sel.isNotEmpty()
+    val thumb = BrowserGridThumbs[size]
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 104.dp),
+        columns = GridCells.Adaptive(minSize = BrowserGridColumns[size]),
         state = state,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().browserPinchToResize(),
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = bottom),
     ) {
         if (groups != null) {
             for (g in groups) {
                 item(key = "h:" + g.label, span = { GridItemSpan(maxLineSpan) }, contentType = "header") { BrowserDateHeader(g.label) }
                 items(g.items, key = { f: FileItem -> f.path }, contentType = { _: FileItem -> "file" }) { item: FileItem ->
-                    BrowserGridCell(vm, pane, item, items, item.path in sel, selecting, anchor)
+                    BrowserGridCell(vm, pane, item, items, item.path in sel, selecting, anchor, thumb)
                 }
             }
         } else {
             items(items, key = { f: FileItem -> f.path }, contentType = { _: FileItem -> "file" }) { item: FileItem ->
-                BrowserGridCell(vm, pane, item, items, item.path in sel, selecting, anchor)
+                BrowserGridCell(vm, pane, item, items, item.path in sel, selecting, anchor, thumb)
             }
         }
         if (hiddenFooter > 0) {
@@ -446,6 +539,7 @@ private fun BrowserGridCell(
     selected: Boolean,
     selecting: Boolean,
     anchor: MutableState<String?>,
+    thumb: Dp,
 ) {
     val haptic = LocalHapticFeedback.current
     val cs = MaterialTheme.colorScheme
@@ -464,10 +558,10 @@ private fun BrowserGridCell(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
-            FileThumb(item, 84.dp)
+            FileThumb(item, thumb)
             if (selected) {
                 Box(
-                    Modifier.size(84.dp).clip(RoundedCornerShape(17.dp)).background(cs.primary.copy(alpha = 0.85f)),
+                    Modifier.size(thumb).clip(RoundedCornerShape(thumb * 0.2f)).background(cs.primary.copy(alpha = 0.85f)),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Default.Check, contentDescription = "Selected", tint = cs.onPrimary) }
             }
@@ -531,3 +625,157 @@ private fun BrowserRestrictedBanner(vm: ExplorerViewModel) {
         }
     }
 }
+
+// ---------------------------------------------------------------- pinch to resize the grid
+
+/**
+ * Two-finger pinch steps AppSettings.gridSize (out = bigger thumbnails, in = smaller). Watches the Initial
+ * pass and consumes only while two or more fingers are down, so one-finger scrolling, taps and long-presses
+ * in the grid are untouched.
+ */
+private fun Modifier.browserPinchToResize(): Modifier = this.pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var scale = 1f
+        while (true) {
+            val ev = awaitPointerEvent(PointerEventPass.Initial)
+            var down = 0
+            for (c in ev.changes) if (c.pressed) down++
+            if (down == 0) break
+            if (down >= 2) {
+                scale *= ev.calculateZoom()
+                val step = if (scale > 1.3f) 1 else if (scale < 0.77f) -1 else 0
+                if (step != 0) {
+                    scale = 1f
+                    Store.update { st -> st.copy(gridSize = (st.gridSize + step).coerceIn(0, 2)) }
+                }
+                for (c in ev.changes) if (c.positionChanged()) c.consume()
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- fast scroller
+
+/** Bubble text for lazy index `i`: the item there, or the next item after a header. */
+private fun browserLabelAt(flat: List<FileItem?>, i: Int, by: SortBy, months: SimpleDateFormat): String {
+    if (flat.isEmpty()) return ""
+    var k = i.coerceIn(0, flat.lastIndex)
+    var item = flat[k]
+    while (item == null && k < flat.lastIndex) { k++; item = flat[k] }
+    if (item == null) {
+        k = i.coerceIn(0, flat.lastIndex)
+        while (item == null && k > 0) { k--; item = flat[k] }
+    }
+    return if (item == null) "" else browserScrollLabel(item, by, months)
+}
+
+/**
+ * A draggable thumb on the right edge that shows while the list scrolls (and for a moment after).
+ * Dragging jumps by index (scrollToItem), so it stays smooth on thousands of items; the thumb position is
+ * read in the layout phase, so scrolling does not recompose anything here. Only the thumb itself takes
+ * touches, and only while it is shown, so row swipes and normal scrolling are never intercepted.
+ * Exactly one of listState / gridState is non-null.
+ */
+@Composable
+private fun BrowserFastScroller(listState: LazyListState?, gridState: LazyGridState?, labelAt: (Int) -> String, bottom: Dp) {
+    fun first(): Float {
+        if (listState != null) {
+            val info = listState.layoutInfo.visibleItemsInfo.firstOrNull()
+            val sz = info?.size ?: 0
+            val off = if (sz > 0) listState.firstVisibleItemScrollOffset.toFloat() / sz else 0f
+            return listState.firstVisibleItemIndex + off
+        }
+        return (gridState?.firstVisibleItemIndex ?: 0).toFloat()
+    }
+    fun total(): Int = listState?.layoutInfo?.totalItemsCount ?: gridState?.layoutInfo?.totalItemsCount ?: 0
+    fun onScreen(): Int = listState?.layoutInfo?.visibleItemsInfo?.size ?: gridState?.layoutInfo?.visibleItemsInfo?.size ?: 0
+    fun fraction(): Float {
+        val max = (total() - onScreen()).coerceAtLeast(1)
+        return (first() / max).coerceIn(0f, 1f)
+    }
+
+    val scrolling = listState?.isScrollInProgress ?: gridState?.isScrollInProgress ?: false
+    var dragging: Boolean by remember { mutableStateOf(false) }
+    var shown: Boolean by remember { mutableStateOf(false) }
+    LaunchedEffect(scrolling, dragging) {
+        if (scrolling || dragging) shown = true else { delay(1500); shown = false }
+    }
+    // The index to jump to while dragging; one collector does the scrolling, so drag events allocate nothing.
+    val target = remember { mutableIntStateOf(-1) }
+    LaunchedEffect(listState, gridState) {
+        val targets: Flow<Int> = snapshotFlow { target.intValue }
+        targets.collect { i: Int ->
+            if (i >= 0) try {
+                if (listState != null) listState.scrollToItem(i) else gridState?.scrollToItem(i)
+            } catch (t: Throwable) { }
+        }
+    }
+    val alpha: Float by animateFloatAsState(if (shown) 1f else 0f, label = "fastScroller")
+    if (alpha <= 0.01f) return
+
+    var trackPx: Int by remember { mutableIntStateOf(0) }
+    var dragFrac: Float by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val thumbPx = with(density) { BrowserThumbHeight.roundToPx() }
+    val bubbleGapPx = with(density) { 8.dp.roundToPx() }
+    val travel = (trackPx - thumbPx).coerceAtLeast(1)
+    val accent = LocalExtra.current.accent
+    val idle = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+    val label: String by remember(labelAt) {
+        derivedStateOf { labelAt(if (target.intValue >= 0) target.intValue else first().toInt()) }
+    }
+    val draggableState = rememberDraggableState { delta: Float ->
+        dragFrac = (dragFrac + delta / travel).coerceIn(0f, 1f)
+        val max = (total() - onScreen()).coerceAtLeast(0)
+        val i = (dragFrac * max).roundToInt()
+        if (i != target.intValue) target.intValue = i
+    }
+
+    Box(
+        Modifier.fillMaxSize().padding(top = 4.dp, bottom = bottom).alpha(alpha)
+            .onSizeChanged { sz -> trackPx = sz.height },
+    ) {
+        Box(
+            Modifier.align(Alignment.TopEnd)
+                .offset { IntOffset(0, ((if (dragging) dragFrac else fraction()) * travel).roundToInt()) }
+                .size(width = 40.dp, height = BrowserThumbHeight)
+                .draggable(
+                    state = draggableState,
+                    orientation = Orientation.Vertical,
+                    enabled = shown,
+                    startDragImmediately = true,
+                    onDragStarted = { _ -> dragFrac = fraction(); target.intValue = -1; dragging = true },
+                    onDragStopped = { _ ->
+                        // The collector may not have seen the last target before release: land on it here.
+                        val last = target.intValue
+                        if (last >= 0) try {
+                            if (listState != null) listState.scrollToItem(last) else gridState?.scrollToItem(last)
+                        } catch (t: Exception) { }
+                        dragging = false
+                        target.intValue = -1
+                    },
+                ),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            Box(
+                Modifier.padding(end = 3.dp).width(if (dragging) 8.dp else 5.dp).height(44.dp)
+                    .clip(RoundedCornerShape(4.dp)).background(if (dragging) accent else idle),
+            )
+        }
+        if (dragging) {
+            Box(
+                Modifier.align(Alignment.TopEnd)
+                    .offset { IntOffset(-(thumbPx + bubbleGapPx), (dragFrac * travel).roundToInt()) }
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(accent)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+private val BrowserThumbHeight: Dp = 52.dp

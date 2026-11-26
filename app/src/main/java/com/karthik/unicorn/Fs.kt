@@ -95,11 +95,11 @@ object Fs {
     fun list(path: String): Listing = try {
         val restricted = isRestricted(path)
         if (restricted && PrivShell.available()) {
-            shellList(path)
+            privList(path)
         } else {
             val arr = try { File(path).listFiles() } catch (t: Throwable) { null }
             if (arr == null) {
-                if (PrivShell.available()) shellList(path)
+                if (PrivShell.available()) privList(path)
                 else Listing(path, emptyList(), errorFor(path, restricted), restricted = true)
             } else {
                 Listing(path, arr.map { toItem(it) }, restricted = restricted)
@@ -114,6 +114,21 @@ object Fs {
         !File(path).exists() -> "This folder could not be found."
         else -> "This folder could not be opened. Turn on Shizuku or root in Settings to try with more access."
     }
+
+    /** Needs elevated access to touch this path. */
+    private fun elevated(path: String, viaShell: Boolean): Boolean = viaShell || isRestricted(path)
+
+    /** Our own /data/data/<pkg> or /data/user(_de)/N/<pkg>: the helper (uid 2000) cannot read it, java.io can. */
+    private fun ownPrivate(path: String): Boolean {
+        val own = ownPackage
+        return own.isNotEmpty() && (path.startsWith("/data/data/$own/") ||
+            Regex("^/data/user(_de)?/\\d+/${Regex.escape(own)}/").containsMatchIn(path))
+    }
+
+    /** Fast helper first; the old shell listing when the helper is not usable. */
+    private fun privList(path: String): Listing = FsClient.list(path) ?: shellList(path)
+
+    private fun privStats(path: String, isActive: () -> Boolean): DirStats? = FsClient.sizeOf(path, isActive) ?: shellStats(path)
 
     private fun shellList(path: String): Listing {
         val r = PrivShell.run("cd ${shq(path)} || exit 3; stat -L -c '%F|%s|%Y|%n' -- * .[!.]* ..?* 2>/dev/null; exit 0")
@@ -151,8 +166,12 @@ object Fs {
         val f = File(path)
         if (f.exists()) toItem(f)
         else if (PrivShell.available()) {
-            val r = PrivShell.run("stat -L -c '%F|%s|%Y|%n' -- ${shq(path)} 2>/dev/null")
-            if (r.ok) r.out.split('\n').firstNotNullOfOrNull { parseStat(it, parentOf(path), path) } else null
+            val looked = FsClient.stat(path)
+            if (looked != null) looked.item
+            else {
+                val r = PrivShell.run("stat -L -c '%F|%s|%Y|%n' -- ${shq(path)} 2>/dev/null")
+                if (r.ok) r.out.split('\n').firstNotNullOfOrNull { parseStat(it, parentOf(path), path) } else null
+            }
         } else null
     } catch (t: Throwable) { null }
 
@@ -163,7 +182,7 @@ object Fs {
 
     fun exists(path: String): Boolean = try {
         if (File(path).exists()) true
-        else if (shellSees(parentOf(path))) PrivShell.run("[ -e ${shq(path)} ] || [ -L ${shq(path)} ]").ok
+        else if (shellSees(parentOf(path))) FsClient.exists(path) ?: PrivShell.run("[ -e ${shq(path)} ] || [ -L ${shq(path)} ]").ok
         else false
     } catch (t: Throwable) { false }
 
@@ -173,20 +192,19 @@ object Fs {
 
     fun totalSize(items: List<FileItem>, isActive: () -> Boolean): Long {
         var sum = 0L
+        val avail = PrivShell.available()
         for (item in items) {
             if (!isActive()) break
             try {
                 if (!item.isDir) { sum += item.size; continue }
                 val f = File(item.path)
-                if (item.viaShell || f.listFiles() == null) {
-                    if (PrivShell.available()) {
-                        val r = PrivShell.run("du -s -k -- ${shq(item.path)} 2>/dev/null")
-                        val k = r.out.trim().split(Regex("\\s+")).firstOrNull()?.toLongOrNull()
-                        if (k != null) sum += k * 1024L
-                    }
+                if ((avail && elevated(item.path, item.viaShell)) || item.viaShell || f.listFiles() == null) {
+                    if (avail) privStats(item.path, isActive)?.let { sum += it.bytes }
                     continue
                 }
-                walk(f, isActive) { c -> if (!c.isDirectory) sum += c.length() }
+                walk(f, isActive, { c -> if (!c.isDirectory) sum += c.length() }) { d ->
+                    privStats(d, isActive)?.let { sum += it.bytes }
+                }
             } catch (t: Throwable) { }
         }
         return sum
@@ -194,29 +212,45 @@ object Fs {
 
     fun dirStats(path: String, isActive: () -> Boolean): DirStats = try {
         val root = File(path)
-        if (root.listFiles() == null && PrivShell.available()) {
-            val q = shq(path)
-            val r = PrivShell.run(
-                "find $q -mindepth 1 -type d 2>/dev/null | wc -l; find $q -mindepth 1 ! -type d 2>/dev/null | wc -l; du -s -k -- $q 2>/dev/null"
-            )
-            val lines = r.out.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-            val folders = lines.getOrNull(0)?.toIntOrNull() ?: 0
-            val files = lines.getOrNull(1)?.toIntOrNull() ?: 0
-            val kb = lines.getOrNull(2)?.split(Regex("\\s+"))?.firstOrNull()?.toLongOrNull() ?: 0L
-            DirStats(kb * 1024L, files, folders)
+        val avail = PrivShell.available()
+        if (avail && (isRestricted(path) || root.listFiles() == null)) {
+            privStats(path, isActive) ?: DirStats(0, 0, 0)
         } else {
             var bytes = 0L
             var files = 0
             var folders = 0
-            walk(root, isActive) { c ->
+            walk(root, isActive, { c ->
                 if (c.isDirectory) folders++ else { files++; bytes += c.length() }
+            }) { d ->
+                folders++
+                val st = privStats(d, isActive)
+                if (st != null) { bytes += st.bytes; files += st.files; folders += st.folders }
             }
             DirStats(bytes, files, folders)
         }
     } catch (t: Throwable) { DirStats(0, 0, 0) }
 
-    /** Iterative walk below `root` (root itself is not visited). Does not descend into symlinked folders. */
-    private fun walk(root: File, isActive: () -> Boolean, visit: (File) -> Unit) {
+    /** The old `find | wc; find | wc; du` measurement. Null when the shell failed and printed nothing. */
+    private fun shellStats(path: String): DirStats? {
+        val q = shq(path)
+        val r = PrivShell.run(
+            "find $q -mindepth 1 -type d 2>/dev/null | wc -l; find $q -mindepth 1 ! -type d 2>/dev/null | wc -l; du -s -k -- $q 2>/dev/null"
+        )
+        if (!r.ok && r.out.isBlank()) return null
+        val lines = r.out.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        val folders = lines.getOrNull(0)?.toIntOrNull() ?: 0
+        val files = lines.getOrNull(1)?.toIntOrNull() ?: 0
+        val kb = lines.getOrNull(2)?.split(Regex("\\s+"))?.firstOrNull()?.toLongOrNull() ?: 0L
+        return DirStats(kb * 1024L, files, folders)
+    }
+
+    /**
+     * Iterative walk below `root` (root itself is not visited). Does not descend into symlinked folders.
+     * With elevated access on, restricted child folders (Android/data, Android/obb) are not visited or entered:
+     * they go to onRestricted instead, so the caller can measure them through the helper or the shell.
+     */
+    private fun walk(root: File, isActive: () -> Boolean, visit: (File) -> Unit, onRestricted: (String) -> Unit) {
+        val elev = PrivShell.available()
         val stack = ArrayDeque<File>()
         stack.push(root)
         while (stack.isNotEmpty()) {
@@ -225,6 +259,10 @@ object Fs {
             val kids = try { dir.listFiles() } catch (t: Throwable) { null } ?: continue
             for (c in kids) {
                 try {
+                    if (elev && c.isDirectory && !isSymlink(c) && isRestricted(c.absolutePath)) {
+                        onRestricted(c.absolutePath)
+                        continue
+                    }
                     visit(c)
                     if (c.isDirectory && !isSymlink(c)) stack.push(c)
                 } catch (t: Throwable) { }
@@ -240,7 +278,7 @@ object Fs {
             fun taken(n: String): Boolean {
                 val p = joinPath(dir, n)
                 if (File(p).exists()) return true
-                return useShell && PrivShell.run("[ -e ${shq(p)} ] || [ -L ${shq(p)} ]").ok
+                return useShell && (FsClient.exists(p) ?: PrivShell.run("[ -e ${shq(p)} ] || [ -L ${shq(p)} ]").ok)
             }
             if (!taken(name)) return name
             val isDir = try { File(joinPath(dir, name)).isDirectory } catch (t: Throwable) { false }
@@ -300,8 +338,8 @@ object Fs {
 
     /** Copies src to exactly `target`. replace: overwrite files, merge folders. */
     private fun copyTo(src: FileItem, target: String, replace: Boolean, cb: OpCallbacks): Boolean {
-        val useShell = src.viaShell || isRestricted(parentOf(target))
-        if (useShell) return PrivShell.available() && shellCopy(src, target, replace, cb)
+        val useShell = src.viaShell || isRestricted(src.path) || isRestricted(parentOf(target))
+        if (useShell) return PrivShell.available() && privCopy(src, target, replace, cb)
         val ok = try {
             val s = File(src.path)
             val t = File(target)
@@ -310,7 +348,73 @@ object Fs {
         } catch (e: Throwable) { false }
         if (ok) return true
         if (!cb.isActive()) return false
-        return PrivShell.available() && shellCopy(src, target, replace, cb)
+        return PrivShell.available() && privCopy(src, target, replace, cb)
+    }
+
+    /**
+     * Elevated copy: our private storage -> pushCopy; else the helper; the shell only when the helper is not usable.
+     * A helper copy that ran and failed is NOT repeated through the shell (a partial cp -r would nest the copy).
+     */
+    private fun privCopy(src: FileItem, target: String, replace: Boolean, cb: OpCallbacks): Boolean {
+        if (ownPrivate(src.path)) return pushCopy(src, target, replace, cb)
+        return when (FsClient.copy(src.path, target, replace, cb)) {
+            null -> shellCopy(src, target, replace, cb)
+            FsWire.OK -> true
+            else -> false
+        }
+    }
+
+    /** Source in our private storage (the helper cannot read it), target restricted: we read, the helper writes. */
+    private fun pushCopy(src: FileItem, target: String, replace: Boolean, cb: OpCallbacks): Boolean {
+        if (!cb.isActive()) return false
+        val f = File(src.path)
+        if (f.isDirectory) {
+            if (isSymlink(f)) return true
+            val mk = FsClient.mkdirs(target) ?: return false
+            if (mk != FsWire.OK) return false
+            val kids = f.listFiles() ?: return false
+            var ok = true
+            for (c in kids) {
+                if (!cb.isActive()) return false
+                if (!pushCopy(toItem(c), joinPath(target, c.name), replace, cb)) {
+                    if (!cb.isActive()) return false
+                    ok = false
+                }
+            }
+            FsClient.setModified(target, f.lastModified())
+            return ok
+        }
+        if (!replace && FsClient.exists(target) == true) return false
+        val part = joinPath(parentOf(target), ".${nameOf(target)}.unicorn-part")
+        val pfd = FsClient.openWrite(part) ?: return false
+        var done = false
+        try {
+            var cancelled = false
+            FileInputStream(f).use { input ->
+                FileOutputStream(pfd.fileDescriptor).use { out ->
+                    val buf = ByteArray(BUF)
+                    while (true) {
+                        if (!cb.isActive()) { cancelled = true; break }
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        cb.onProgress(src.name, n.toLong())
+                    }
+                    out.fd.sync()
+                }
+            }
+            try { pfd.close() } catch (t: Throwable) { }
+            if (cancelled || !cb.isActive()) return false
+            FsClient.setModified(part, f.lastModified())
+            if (FsClient.rename(part, target, replace) != FsWire.OK) return false
+            done = true
+            return true
+        } catch (t: Throwable) {
+            return false
+        } finally {
+            try { pfd.close() } catch (t: Throwable) { }
+            if (!done) FsClient.delete(part, OpCallbacks())
+        }
     }
 
     private fun javaCopy(src: File, dst: File, cb: OpCallbacks): Boolean {
@@ -427,7 +531,31 @@ object Fs {
             if (!PrivShell.available()) return false
         }
         if (!PrivShell.available()) return false
-        return shellMove(src, target, replace, cb)
+        return helperMove(src, target, replace, cb) ?: shellMove(src, target, replace, cb)
+    }
+
+    /** Elevated move through the helper. Null = the helper was not usable before anything changed: use the shell. */
+    private fun helperMove(src: FileItem, target: String, replace: Boolean, cb: OpCallbacks): Boolean? {
+        if (FsClient.get(FsClient.waitMs()) == null) return null
+        val existing = if (replace) itemOf(target) else null
+        if (existing != null && existing.isDir != src.isDir) {
+            val d = FsClient.delete(target, OpCallbacks()) ?: return null
+            if (d != FsWire.OK) return false
+        }
+        if (replace && existing != null && existing.isDir && src.isDir) return helperCopyThenDelete(src, target, true, cb)
+        val r = FsClient.rename(src.path, target, replace) ?: return null
+        return when (r) {
+            FsWire.OK -> { cb.onProgress(src.name, src.size); true }
+            FsWire.E_XDEV -> helperCopyThenDelete(src, target, replace, cb)
+            else -> false
+        }
+    }
+
+    private fun helperCopyThenDelete(src: FileItem, target: String, replace: Boolean, cb: OpCallbacks): Boolean? {
+        val c = FsClient.copy(src.path, target, replace, cb) ?: return null
+        if (c != FsWire.OK) return false
+        if (!cb.isActive()) return false
+        return privDelete(src.path, OpCallbacks())
     }
 
     private fun shellMove(src: FileItem, target: String, replace: Boolean, cb: OpCallbacks): Boolean {
@@ -450,18 +578,29 @@ object Fs {
 
     fun delete(item: FileItem, cb: OpCallbacks): Boolean = try {
         if (item.viaShell || isRestricted(item.path)) {
-            PrivShell.available() && PrivShell.run("rm -rf -- ${shq(item.path)}").ok
+            PrivShell.available() && privDelete(item.path, cb)
         } else {
             val f = File(item.path)
             val ok = deleteJava(f, cb)
             when {
                 ok -> true
                 !cb.isActive() -> false
-                PrivShell.available() -> PrivShell.run("rm -rf -- ${shq(item.path)}").ok
+                PrivShell.available() -> privDelete(item.path, cb)
                 else -> false
             }
         }
     } catch (t: Throwable) { false }
+
+    /** Helper delete; `rm -rf` when the helper is not usable or died during the call (delete is idempotent). */
+    private fun privDelete(path: String, cb: OpCallbacks): Boolean {
+        return when (FsClient.delete(path, cb)) {
+            FsWire.OK -> true
+            FsWire.E_CANCELED -> false
+            null -> PrivShell.run("rm -rf -- ${shq(path)}").ok
+            FsWire.E_IO -> if (!FsClient.ready() && cb.isActive()) PrivShell.run("rm -rf -- ${shq(path)}").ok else false
+            else -> false
+        }
+    }
 
     /** Recursive delete. Symlinks are removed, never followed. */
     private fun deleteJava(f: File, cb: OpCallbacks): Boolean {
@@ -496,7 +635,7 @@ object Fs {
                     } else s.renameTo(File(target))
                 }
                 if (!ok && PrivShell.available()) {
-                    ok = if (caseOnly) {
+                    ok = helperRename(item, target, caseOnly) ?: if (caseOnly) {
                         val tmp = shq(joinPath(item.parent, ".${item.name}.unicorn-rename"))
                         PrivShell.run("mv -- ${shq(item.path)} $tmp && mv -- $tmp ${shq(target)}").ok
                     } else PrivShell.run("mv -- ${shq(item.path)} ${shq(target)}").ok
@@ -506,6 +645,20 @@ object Fs {
         }
     } catch (t: Throwable) { null }
 
+    /** Null = the helper is not usable (nothing was changed). Case-only renames always go through a temp name. */
+    private fun helperRename(item: FileItem, target: String, caseOnly: Boolean): Boolean? {
+        if (!caseOnly) {
+            val r = FsClient.rename(item.path, target, false) ?: return null
+            return r == FsWire.OK
+        }
+        val tmp = joinPath(item.parent, ".${item.name}.unicorn-rename")
+        val a = FsClient.rename(item.path, tmp, false) ?: return null
+        if (a != FsWire.OK) return false
+        if (FsClient.rename(tmp, target, false) == FsWire.OK) return true
+        FsClient.rename(tmp, item.path, false)
+        return false
+    }
+
     fun mkdir(parent: String, name: String): String? = try {
         if (!validName(name)) null
         else {
@@ -513,7 +666,7 @@ object Fs {
             if (exists(target)) null
             else {
                 val ok = (!isRestricted(target) && File(target).mkdir()) ||
-                    (PrivShell.available() && PrivShell.run("mkdir -p -- ${shq(target)}").ok)
+                    (PrivShell.available() && (FsClient.mkdirs(target)?.let { it == FsWire.OK } ?: PrivShell.run("mkdir -p -- ${shq(target)}").ok))
                 if (ok) target else null
             }
         }
@@ -526,7 +679,8 @@ object Fs {
             if (exists(target)) null
             else {
                 val javaOk = !isRestricted(target) && try { File(target).createNewFile() } catch (t: Throwable) { false }
-                val ok = javaOk || (PrivShell.available() && PrivShell.run("touch -- ${shq(target)}").ok)
+                val ok = javaOk || (PrivShell.available() &&
+                    (FsClient.createFile(target)?.let { it == FsWire.OK } ?: PrivShell.run("touch -- ${shq(target)}").ok))
                 if (ok) target else null
             }
         }
@@ -547,22 +701,29 @@ object Fs {
             last = System.currentTimeMillis()
             try { onBatch(out) } catch (t: Throwable) { }
         }
-        // stack entries: path, listed through the shell, depth
+        fun addHit(k: FileItem): Boolean {
+            batch.add(k)
+            hits++
+            if (batch.size >= 50 || System.currentTimeMillis() - last >= 300) flush()
+            return hits < MAX_HITS
+        }
+        val elev = PrivShell.available()
+        // stack entries: path, needs elevated access, depth
         val stack = ArrayDeque<Triple<String, Boolean, Int>>()
         stack.push(Triple(root, false, 0))
         try {
             while (stack.isNotEmpty() && hits < MAX_HITS) {
                 if (!isActive()) break
                 val (dir, viaShell, depth) = stack.pop()
-                val kids: List<FileItem> = if (!viaShell) {
-                    val arr = try { File(dir).listFiles() } catch (t: Throwable) { null }
-                    when {
-                        arr != null -> arr.map { toItem(it) }
-                        PrivShell.available() && depth < 40 -> shellList(dir).items
-                        else -> emptyList()
-                    }
-                } else if (depth < 40) shellList(dir).items else emptyList()
-                for (k in kids) {
+                val arr = if (viaShell) null else try { File(dir).listFiles() } catch (t: Throwable) { null }
+                if ((viaShell || (elev && isRestricted(dir)) || arr == null) && elev && depth < 40) {
+                    // the whole subtree in one go (helper walk, else one find); children are not pushed
+                    elevatedSearch(dir, q, includeHidden, 40 - depth, isActive) { k -> addHit(k) }
+                    continue
+                }
+                if (arr == null) continue
+                for (f in arr) {
+                    val k = toItem(f)
                     if (k.isDir && k.name == Trash.DIR_NAME) continue
                     if (!includeHidden && k.isHidden) continue
                     if (k.name.lowercase().contains(q)) {
@@ -570,15 +731,48 @@ object Fs {
                         hits++
                         if (hits >= MAX_HITS) break
                     }
-                    if (k.isDir) {
-                        if (k.viaShell) stack.push(Triple(k.path, true, depth + 1))
-                        else if (!isSymlink(File(k.path))) stack.push(Triple(k.path, false, depth + 1))
+                    if (k.isDir && !isSymlink(f)) {
+                        if (elev && isRestricted(k.path)) stack.push(Triple(k.path, true, depth + 1))
+                        else stack.push(Triple(k.path, false, depth + 1))
                     }
                 }
                 if (batch.size >= 50 || (batch.isNotEmpty() && System.currentTimeMillis() - last >= 300)) flush()
             }
         } catch (t: Throwable) { }
         flush()
+    }
+
+    /** Searches a whole subtree that java.io cannot see. add returns false to stop (hit cap). */
+    private fun elevatedSearch(dir: String, q: String, includeHidden: Boolean, maxDepth: Int, isActive: () -> Boolean, add: (FileItem) -> Boolean) {
+        val r = FsClient.walk(dir, q, includeHidden, maxDepth, isActive) { items ->
+            var more = true
+            for (k in items) {
+                if (!add(k)) { more = false; break }
+            }
+            more
+        }
+        if (r != null) return
+        val hidden = if (includeHidden) "" else " -o -name '.*'"
+        val cmd = "find ${shq(dir)} -mindepth 1 \\( -name ${shq(Trash.DIR_NAME)}$hidden \\) -prune -o " +
+            "-iname ${shq("*" + globEscape(q) + "*")} -exec stat -L -c '%F|%s|%Y|%n' {} + 2>/dev/null"
+        val res = PrivShell.run(cmd)
+        for (line in res.out.split('\n')) {
+            if (!isActive()) break
+            val full = line.trimEnd('\r').split("|", limit = 4).getOrNull(3) ?: continue
+            if (full.isEmpty()) continue
+            val k = parseStat(line, dir, full) ?: continue
+            if (!add(k)) break
+        }
+    }
+
+    /** Backslash before the glob characters * ? [ ] and backslash itself. */
+    private fun globEscape(s: String): String {
+        val sb = StringBuilder()
+        for (c in s) {
+            if (c == '*' || c == '?' || c == '[' || c == ']' || c == '\\') sb.append('\\')
+            sb.append(c)
+        }
+        return sb.toString()
     }
 
     // ---------------------------------------------------------------- content
@@ -599,6 +793,34 @@ object Fs {
             }
             if (cancelled) null else md.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
         } else if (PrivShell.available()) {
+            helperChecksum(path, algorithm, isActive) ?: if (isActive()) shellChecksum(path, algorithm) else null
+        } else null
+    } catch (t: Throwable) { null }
+
+    /** Digest of a stream from the helper, computed here. Null when the helper cannot read it or the stream came up short. */
+    private fun helperChecksum(path: String, algorithm: String, isActive: () -> Boolean): String? {
+        val md = try { MessageDigest.getInstance(algorithm) } catch (t: Throwable) { return null }
+        val expected = FsClient.stat(path)?.item?.size
+        val input = FsClient.openRead(path) ?: return null
+        var total = 0L
+        try {
+            input.use { s ->
+                val buf = ByteArray(BUF)
+                while (true) {
+                    if (!isActive()) return null
+                    val n = s.read(buf)
+                    if (n < 0) break
+                    md.update(buf, 0, n)
+                    total += n
+                }
+            }
+        } catch (t: Throwable) { return null }
+        if (expected != null && expected != total) return null
+        return md.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    }
+
+    private fun shellChecksum(path: String, algorithm: String): String? = try {
+        run {
             val tool = when (algorithm.uppercase()) {
                 "MD5" -> "md5sum"
                 "SHA-1", "SHA1" -> "sha1sum"
@@ -610,7 +832,7 @@ object Fs {
                 val h = r.out.trim().split(Regex("\\s+")).firstOrNull()?.lowercase()
                 if (r.ok && h != null && h.isNotEmpty() && h.all { it in '0'..'9' || it in 'a'..'f' }) h else null
             }
-        } else null
+        }
     } catch (t: Throwable) { null }
 
     fun localCopyForViewing(ctx: Context, item: FileItem): String? = try {
@@ -623,12 +845,44 @@ object Fs {
                 peek.mkdirs()
                 val dest = File(peek, item.name)
                 try { if (dest.exists()) dest.delete() } catch (t: Throwable) { }
-                val d = shq(dest.absolutePath)
-                val r = PrivShell.run("cp -- ${shq(item.path)} $d && { chmod 666 $d 2>/dev/null; true; }")
-                if (r.ok && dest.exists()) dest.absolutePath else null
+                if (helperPeek(item, peek, dest)) dest.absolutePath
+                else {
+                    val d = shq(dest.absolutePath)
+                    val r = PrivShell.run("cp -- ${shq(item.path)} $d && { chmod 666 $d 2>/dev/null; true; }")
+                    if (r.ok && dest.exists()) dest.absolutePath else null
+                }
             }
         }
     } catch (t: Throwable) { null }
+
+    /** Copies through a helper stream into an app-owned peek file (the app can delete or overwrite it later). */
+    private fun helperPeek(item: FileItem, peek: File, dest: File): Boolean {
+        val input = FsClient.openRead(item.path) ?: return false
+        val part = File(peek, ".${item.name}.part")
+        var ok = false
+        try {
+            var total = 0L
+            input.use { s ->
+                FileOutputStream(part).use { out ->
+                    val buf = ByteArray(BUF)
+                    while (true) {
+                        val n = s.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        total += n
+                    }
+                }
+            }
+            // a pipe that stopped early looks like a complete file: compare with the listed size
+            if (item.size > 0 && total != item.size) return false
+            ok = part.renameTo(dest)
+            return ok
+        } catch (t: Throwable) {
+            return false
+        } finally {
+            if (!ok) try { part.delete() } catch (t: Throwable) { }
+        }
+    }
 
     fun readText(path: String, maxBytes: Int): String? = try {
         val f = File(path)
@@ -645,8 +899,22 @@ object Fs {
                 String(out.toByteArray(), Charsets.UTF_8)
             }
         } else if (PrivShell.available()) {
-            val r = PrivShell.run("head -c $cap -- ${shq(path)}")
-            if (r.ok) r.out else null
+            val input = FsClient.openRead(path)
+            if (input != null) {
+                input.use { s ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(64 * 1024)
+                    while (out.size() < cap) {
+                        val n = s.read(buf, 0, minOf(buf.size, cap - out.size()))
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                    }
+                    String(out.toByteArray(), Charsets.UTF_8)
+                }
+            } else {
+                val r = PrivShell.run("head -c $cap -- ${shq(path)}")
+                if (r.ok) r.out else null
+            }
         } else null
     } catch (t: Throwable) { null }
 
@@ -669,6 +937,8 @@ object Fs {
                 }
             }
         }
+        // The fast helper: a direct fd to a sibling temp file, synced, then renamed over the file.
+        if (!f.isDirectory && PrivShell.available() && helperWrite(path, bytes)) return true
         // Fallback: write into our own external cache (always writable), then let the shell copy it over.
         return try {
             if (!PrivShell.available() || f.isDirectory) false else {
@@ -686,6 +956,26 @@ object Fs {
                 }
             }
         } catch (t: Throwable) { false }
+    }
+
+    private fun helperWrite(path: String, bytes: ByteArray): Boolean {
+        val tmp = joinPath(parentOf(path), ".${nameOf(path)}.unicorn-tmp")
+        val pfd = FsClient.openWrite(tmp) ?: return false
+        var ok = false
+        try {
+            FileOutputStream(pfd.fileDescriptor).use { out ->
+                out.write(bytes)
+                out.fd.sync()
+            }
+            try { pfd.close() } catch (t: Throwable) { }
+            ok = FsClient.rename(tmp, path, true) == FsWire.OK
+            return ok
+        } catch (t: Throwable) {
+            return false
+        } finally {
+            try { pfd.close() } catch (t: Throwable) { }
+            if (!ok) FsClient.delete(tmp, OpCallbacks())
+        }
     }
 
     /** ctx.externalCacheDir on the primary volume, derived from ownPackage (writeText has no Context). */

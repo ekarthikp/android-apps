@@ -403,6 +403,13 @@ private fun SaveToPicker(sources: List<SaveToSource>, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val showHidden = Store.settings.showHidden
+    // A reply from Claude with an organising plan in it: offer to open it in Unicorn.
+    val sharedPlan: String? by produceState<String?>(initialValue = null, sources) {
+        value = withContext(Dispatchers.Default) {
+            val t = sources.firstOrNull { it.text != null }?.text
+            if (t != null && ClaudePlan.looksLikePlan(t)) t else null
+        }
+    }
 
     val items: List<SaveToItem>? by produceState<List<SaveToItem>?>(initialValue = null, sources) {
         value = withContext(Dispatchers.IO) { try { saveToResolve(ctx, sources) } catch (t: Throwable) { emptyList() } }
@@ -547,6 +554,30 @@ private fun SaveToPicker(sources: List<SaveToSource>, onClose: () -> Unit) {
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             SaveToHeader(items)
+            val planText = sharedPlan
+            if (planText != null) {
+                Button(
+                    onClick = {
+                        PlanInbox.pending.value = planText
+                        try {
+                            val i = Intent(ctx, MainActivity::class.java)
+                            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            ctx.startActivity(i)
+                            onClose()
+                        } catch (t: Throwable) {
+                            toast(ctx, "Could not open Unicorn.")
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(52.dp),
+                ) {
+                    Text("Open this plan in Unicorn", fontWeight = FontWeight.SemiBold)
+                }
+                Text(
+                    "Or save it as a text file below.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 18.dp),
+                )
+            }
             SaveToChips(
                 current = current,
                 lastUsed = lastUsed,

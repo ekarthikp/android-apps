@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -38,21 +39,29 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Every dialog or sheet the browser can show. Item lists are captured when the dialog opens. */
@@ -68,6 +77,7 @@ internal sealed class BrowserDialog {
     class BatchRename(val items: List<FileItem>) : BrowserDialog()
     class QuickLook(val pane: Pane, val item: FileItem, val siblings: List<FileItem>) : BrowserDialog()
     class SaveSearch(val pane: Pane) : BrowserDialog()
+    class GoTo(val pane: Pane, val initial: String) : BrowserDialog()
     object Sort : BrowserDialog()
 }
 
@@ -84,6 +94,48 @@ internal fun browserSiblingNames(pane: Pane, item: FileItem): Set<String> {
     val out = HashSet<String>()
     pane.listing?.items?.forEach { if (it.parent == item.parent) out.add(it.name) }
     return out
+}
+
+/**
+ * Turns what the user typed or pasted into an absolute, clean path: trims spaces and quotes, accepts
+ * file:// links, resolves a relative path against `base`, and removes ".", ".." and doubled slashes.
+ * Null when nothing usable was given.
+ */
+internal fun browserNormalizePath(raw: String, base: String?): String? {
+    var t = raw.trim().trim('"', '\'').trim()
+    if (t.startsWith("file://")) t = browserPercentDecode(t.removePrefix("file://"))
+    if (t.isEmpty()) return null
+    if (!t.startsWith("/")) {
+        if (base == null) return null
+        t = joinPath(base, t)
+    }
+    val parts = ArrayList<String>()
+    for (seg in t.split('/')) {
+        when (seg) {
+            "", "." -> {}
+            ".." -> if (parts.isNotEmpty()) parts.removeAt(parts.lastIndex)
+            else -> parts.add(seg)
+        }
+    }
+    return "/" + parts.joinToString("/")
+}
+
+/** Decodes %XX escapes (UTF-8) and leaves everything else, including '+', as it is. */
+private fun browserPercentDecode(s: String): String {
+    if (!s.contains('%')) return s
+    val out = java.io.ByteArrayOutputStream()
+    var i = 0
+    while (i < s.length) {
+        val c = s[i]
+        if (c == '%' && i + 2 < s.length) {
+            val v = s.substring(i + 1, i + 3).toIntOrNull(16)
+            if (v != null) { out.write(v); i += 3; continue }
+        }
+        val bytes = c.toString().toByteArray(Charsets.UTF_8)
+        out.write(bytes, 0, bytes.size)
+        i++
+    }
+    return String(out.toByteArray(), Charsets.UTF_8)
 }
 
 /** Error message for a new file or folder name, or null when it is fine. Blank returns null (the dialog disables OK). */
@@ -172,6 +224,7 @@ internal fun BrowserDialogHost(vm: ExplorerViewModel, dialog: BrowserDialog?, se
                 onConfirm = { t: String -> close(); vm.saveSearch(d.pane, t) },
                 onDismiss = close,
             )
+            is BrowserDialog.GoTo -> BrowserGoToDialog(vm, d.pane, d.initial, close)
             is BrowserDialog.Sort -> BrowserSortDialog(vm.current.loc, close)
         }
     }
@@ -410,36 +463,104 @@ private fun BrowserRadioRow(label: String, selected: Boolean, onClick: () -> Uni
     }
 }
 
+/**
+ * Applies a view change either to this folder only (`here`) or app-wide. An app-wide change also clears
+ * this folder's own value for the same setting, so the folder you are looking at follows it at once.
+ */
+private fun browserApplyView(
+    dir: String?,
+    here: Boolean,
+    own: (FolderViewPref) -> FolderViewPref,
+    global: (AppSettings) -> AppSettings,
+    clear: (FolderViewPref) -> FolderViewPref,
+) {
+    if (here && dir != null) {
+        Store.setFolderView(dir, own(Store.folderView(dir) ?: FolderViewPref()))
+    } else {
+        Store.update(global)
+        if (dir != null) {
+            val f = Store.folderView(dir)
+            if (f != null) Store.setFolderView(dir, clear(f))
+        }
+    }
+}
+
 @Composable
 private fun BrowserSortDialog(loc: Loc, onDismiss: () -> Unit) {
     val s = Store.settings
-    val (ascLabel, descLabel) = when (s.sortBy) {
+    val dir = loc.dirPath
+    val own: FolderViewPref? = if (dir != null) Store.folderView(dir) else null
+    var onlyHere: Boolean by remember { mutableStateOf(own != null) }
+    val here = onlyHere && dir != null
+    // Show what this folder actually uses: its own value where it has one, else the app-wide one.
+    val sortBy = own?.sortBy ?: s.sortBy
+    val sortAsc = own?.sortAsc ?: s.sortAsc
+    val foldersFirst = own?.foldersFirst ?: s.foldersFirst
+    val grid = own?.grid ?: s.grid
+    val (ascLabel, descLabel) = when (sortBy) {
         SortBy.NAME, SortBy.TYPE -> "A to Z" to "Z to A"
         SortBy.SIZE -> "Smallest first" to "Largest first"
         SortBy.DATE -> "Oldest first" to "Newest first"
     }
+    val heading: @Composable (String) -> Unit = { t: String ->
+        Text(t, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Sort") },
+        title = { Text("Sort and view") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Sort by", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                if (dir != null) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onlyHere = !onlyHere }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = onlyHere, onCheckedChange = null)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Only this folder", fontSize = 15.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                heading("Sort by")
                 Spacer(Modifier.height(4.dp))
                 for (by in SortBy.entries) {
-                    BrowserRadioRow(by.label, s.sortBy == by) { Store.update { st -> st.copy(sortBy = by) } }
+                    BrowserRadioRow(by.label, sortBy == by) {
+                        browserApplyView(dir, here, { f -> f.copy(sortBy = by) }, { st -> st.copy(sortBy = by) }, { f -> f.copy(sortBy = null) })
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Order", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                heading("Order")
                 Spacer(Modifier.height(4.dp))
-                BrowserRadioRow(ascLabel, s.sortAsc) { Store.update { st -> st.copy(sortAsc = true) } }
-                BrowserRadioRow(descLabel, !s.sortAsc) { Store.update { st -> st.copy(sortAsc = false) } }
+                BrowserRadioRow(ascLabel, sortAsc) {
+                    browserApplyView(dir, here, { f -> f.copy(sortAsc = true) }, { st -> st.copy(sortAsc = true) }, { f -> f.copy(sortAsc = null) })
+                }
+                BrowserRadioRow(descLabel, !sortAsc) {
+                    browserApplyView(dir, here, { f -> f.copy(sortAsc = false) }, { st -> st.copy(sortAsc = false) }, { f -> f.copy(sortAsc = null) })
+                }
                 Spacer(Modifier.height(10.dp))
                 Row(
-                    Modifier.fillMaxWidth().clickable { Store.update { st -> st.copy(foldersFirst = !st.foldersFirst) } }.padding(vertical = 6.dp),
+                    Modifier.fillMaxWidth().clickable {
+                        val on = !foldersFirst
+                        browserApplyView(dir, here, { f -> f.copy(foldersFirst = on) }, { st -> st.copy(foldersFirst = on) }, { f -> f.copy(foldersFirst = null) })
+                    }.padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text("Folders first", fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    Switch(checked = s.foldersFirst, onCheckedChange = { on: Boolean -> Store.update { st -> st.copy(foldersFirst = on) } })
+                    Switch(checked = foldersFirst, onCheckedChange = { on: Boolean ->
+                        browserApplyView(dir, here, { f -> f.copy(foldersFirst = on) }, { st -> st.copy(foldersFirst = on) }, { f -> f.copy(foldersFirst = null) })
+                    })
+                }
+                Spacer(Modifier.height(10.dp))
+                heading("View")
+                Spacer(Modifier.height(4.dp))
+                BrowserRadioRow("List", !grid) {
+                    browserApplyView(dir, here, { f -> f.copy(grid = false) }, { st -> st.copy(grid = false) }, { f -> f.copy(grid = null) })
+                }
+                BrowserRadioRow("Grid", grid) {
+                    browserApplyView(dir, here, { f -> f.copy(grid = true) }, { st -> st.copy(grid = true) }, { f -> f.copy(grid = null) })
+                }
+                if (grid) {
+                    Text("Pinch the grid to change the thumbnail size.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (loc == Loc.Cat(Category.RECENT) || loc == Loc.Cat(Category.LARGE)) {
                     Spacer(Modifier.height(8.dp))
@@ -448,5 +569,57 @@ private fun BrowserSortDialog(loc: Loc, onDismiss: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        dismissButton = if (dir != null && own != null) ({
+            TextButton(onClick = { Store.setFolderView(dir, null); onlyHere = false }) { Text("Reset to default") }
+        }) else null,
+    )
+}
+
+// ---------------------------------------------------------------- Go to path
+
+@Composable
+private fun BrowserGoToDialog(vm: ExplorerViewModel, pane: Pane, initial: String, onDismiss: () -> Unit) {
+    var value: TextFieldValue by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    var error: String? by remember { mutableStateOf<String?>(null) }
+    var busy: Boolean by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val fr = remember { FocusRequester() }
+    LaunchedEffect(Unit) { try { fr.requestFocus() } catch (t: Throwable) { } }
+    val go: () -> Unit = go@{
+        if (busy) return@go
+        val path = browserNormalizePath(value.text, pane.loc.dirPath)
+        if (path == null) { error = "Type a full path, starting with /"; return@go }
+        busy = true
+        error = null
+        scope.launch {
+            // Fs.itemOf also asks the elevated shell, so protected folders (Android/data with Shizuku) work.
+            val item = withContext(Dispatchers.IO) { try { Fs.itemOf(path) } catch (t: Throwable) { null } }
+            busy = false
+            when {
+                item == null -> error = "Nothing found at $path"
+                item.isDir -> { vm.enter(pane, Loc.Dir(path)); onDismiss() }
+                else -> { vm.reveal(pane, path); onDismiss() }
+            }
+        }
+    }
+    val err = error
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Go to path") },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { v: TextFieldValue -> value = v; error = null },
+                singleLine = true,
+                label = { Text("Path") },
+                isError = err != null,
+                supportingText = { Text(err ?: "A folder, or a file to show in its folder") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { go() }),
+                modifier = Modifier.fillMaxWidth().focusRequester(fr),
+            )
+        },
+        confirmButton = { TextButton(enabled = !busy && value.text.isNotBlank(), onClick = go) { Text("Go") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

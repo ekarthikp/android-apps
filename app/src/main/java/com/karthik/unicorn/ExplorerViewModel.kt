@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -69,6 +70,8 @@ sealed class Dest {
     data class Office(val path: String) : Dest()
     data class Video(val path: String) : Dest()
     data class Archive(val path: String) : Dest()
+    data class Bundle(val path: String) : Dest()
+    data class Claude(val path: String) : Dest()
 }
 
 data class Clip(val items: List<FileItem>, val cut: Boolean)
@@ -98,6 +101,9 @@ class Pane(val id: Int, start: Loc) {
     var searchResults by mutableStateOf<List<FileItem>>(emptyList())
     var searching by mutableStateOf(false)
 
+    /** A path that was just revealed (go to path with a file): the list scrolls to it once, then clears it. */
+    var reveal by mutableStateOf<String?>(null)
+
     val backStack = ArrayList<Loc>()
 
     /** Saved scroll position per Loc.key: first visible index and offset. */
@@ -105,6 +111,8 @@ class Pane(val id: Int, start: Loc) {
     internal var loadJob: Job? = null
     internal var searchJob: Job? = null
     internal var searchToken = 0
+    /** Selected (and revealed) when the next listing of this pane arrives and contains it. */
+    internal var pendingSelect: String? = null
 
     val searchOpen: Boolean get() = searchQuery != null
 
@@ -135,7 +143,9 @@ class Pane(val id: Int, start: Loc) {
         }
         val l = loc
         val keepOrder = !useSearch && l is Loc.Cat && (l.cat == Category.RECENT || l.cat == Category.LARGE)
-        if (keepOrder) list else sortItems(list, s.sortBy, s.sortAsc, s.foldersFirst)
+        // A folder's own sort (set in the sort dialog with "Only this folder") wins over the app-wide one.
+        val own = if (l is Loc.Dir) Store.folderView(l.path) else null
+        if (keepOrder) list else sortItems(list, own?.sortBy ?: s.sortBy, own?.sortAsc ?: s.sortAsc, own?.foldersFirst ?: s.foldersFirst)
     }
 
     val selectedItems: List<FileItem> get() = visible.filter { it.path in selection }
@@ -186,6 +196,8 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     val messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 16)
     private var opJob: Job? = null
     private var started = false
+    /** Per pane id: the visible list last seen and its paths, so pruning does not rebuild the set on every tap. */
+    private val visiblePathSets = HashMap<Int, Pair<List<FileItem>, HashSet<String>>>()
 
     init {
         Store.init(app)
@@ -193,6 +205,29 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         panes.add(Pane(0, Loc.Dir(Fs.primaryRoot())))
         try { Access.init(app) } catch (t: Throwable) { }
         try { Gemma.init(app) } catch (t: Throwable) { }
+        // Selection that cannot lie: whenever a pane's visible items change (hidden files switched off,
+        // filter changed, reload), drop selected paths that are no longer shown, so the bars and the
+        // actions always count the same items.
+        viewModelScope.launch {
+            snapshotFlow { for (p in panes) { p.visible; p.selection; p.searching }; Any() }.collect { _ ->
+                for (p in panes.toList()) pruneSelection(p)
+            }
+        }
+    }
+
+    private fun pruneSelection(p: Pane) {
+        val sel = p.selection
+        if (sel.isEmpty()) return
+        // Results are still streaming in (or being refreshed): judge only the finished list.
+        if (p.searching) return
+        val vis = p.visible
+        val cached = visiblePathSets[p.id]
+        val set = if (cached != null && cached.first === vis) cached.second else {
+            val fresh = vis.mapTo(HashSet(vis.size * 2)) { it.path }
+            visiblePathSets[p.id] = vis to fresh
+            fresh
+        }
+        if (sel.any { it !in set }) p.selection = sel.filterTo(HashSet()) { it in set }
     }
 
     val current: Pane get() = panes[activePane.coerceIn(0, panes.lastIndex)]
@@ -291,6 +326,28 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun enterPath(p: Pane, path: String) = enter(p, Loc.Dir(path))
 
+    /** Opens the folder that holds `path` in pane `p` and selects that file once it is listed (go to path). */
+    fun reveal(p: Pane, path: String) {
+        val target = Loc.Dir(parentOf(path))
+        if (p.loc == target && p.listing != null) {
+            if (p.searchOpen) closeSearch(p)
+            if (p.listing?.items?.any { it.path == path } == true) selectRevealed(p, path)
+            else { p.pendingSelect = path; load(p, silent = true) }
+            return
+        }
+        enter(p, target)
+        p.pendingSelect = path
+    }
+
+    private fun selectRevealed(p: Pane, path: String) {
+        p.selection = setOf(path)
+        p.reveal = path
+        if (nameOf(path).startsWith(".") && !Store.settings.showHidden) say("That file is hidden. Turn on Show hidden files to see it.")
+    }
+
+    /** The list has scrolled to the revealed item. */
+    fun revealDone(p: Pane) { p.reveal = null }
+
     /** Goes to the parent folder. Returns false at the top. */
     fun up(p: Pane): Boolean {
         val path = p.loc.dirPath ?: return false
@@ -310,6 +367,8 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         p.filterKind = null
         p.filterMinSize = 0
         p.filterDays = 0
+        p.reveal = null
+        p.pendingSelect = null
         load(p)
     }
 
@@ -331,6 +390,13 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 p.loading = false
                 val still = res.items.mapTo(HashSet()) { it.path }
                 if (p.selection.isNotEmpty() && !p.filtering) p.selection = p.selection.filterTo(HashSet()) { it in still }
+                val ps = p.pendingSelect
+                if (ps != null) {
+                    p.pendingSelect = null
+                    if (ps in still) selectRevealed(p, ps)
+                }
+                // Filtering a library, tag or smart view searches this listing: refresh those results too.
+                if (p.filtering && !p.searchEverywhere && loc !is Loc.Dir) runSearch(p, keep = true)
             }
         }
     }
@@ -366,6 +432,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         if (panes.size <= 1 || index !in panes.indices) return
         panes[index].loadJob?.cancel()
         panes[index].searchJob?.cancel()
+        visiblePathSets.remove(panes[index].id)
         panes.removeAt(index)
         fun fix(i: Int) = (if (i > index) i - 1 else i).coerceIn(0, panes.lastIndex)
         activePane = fix(activePane)
@@ -455,11 +522,15 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         runSearch(p)
     }
 
-    private fun runSearch(p: Pane) {
+    /**
+     * keep = true refreshes open results in place (after an operation or a reload): the old results stay
+     * on screen until the new ones are complete, so the list keeps its scroll position.
+     */
+    private fun runSearch(p: Pane, keep: Boolean = false) {
         p.searchJob?.cancel()
         val token = ++p.searchToken
-        p.searchResults = emptyList()
-        if (!p.filtering) { p.searching = false; return }
+        if (!keep) p.searchResults = emptyList()
+        if (!p.filtering) { p.searchResults = emptyList(); p.searching = false; return }
         val q = p.searchQuery?.trim() ?: ""
         val loc = p.loc
         val everywhere = p.searchEverywhere
@@ -467,12 +538,15 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         val base = p.listing?.items ?: emptyList()
         val roots = volumes.map { it.path }
         p.searching = true
+        val collected = ArrayList<FileItem>()
         p.searchJob = viewModelScope.launch {
-            delay(250)
+            if (!keep) delay(250)
             withContext(Dispatchers.IO) {
                 val scope = this
-                val append: (List<FileItem>) -> Unit = { batch ->
-                    main.post { if (p.searchToken == token) p.searchResults = p.searchResults + batch }
+                val append: (List<FileItem>) -> Unit = if (keep) {
+                    { batch -> synchronized(collected) { collected.addAll(batch) } }
+                } else {
+                    { batch -> main.post { if (p.searchToken == token) p.searchResults = p.searchResults + batch } }
                 }
                 try {
                     when {
@@ -483,6 +557,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 } catch (t: Throwable) { }
             }
+            if (keep && p.searchToken == token) p.searchResults = synchronized(collected) { collected.toList() }
             main.post { if (p.searchToken == token) p.searching = false }
         }
     }
@@ -504,6 +579,13 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         if (opRunning) { say("Another operation is still running"); return }
         opJob = viewModelScope.launch {
             op.value = OpState(title)
+            // A foreground service keeps the process alive and shows progress if the user leaves the app.
+            try {
+                OpBus.onCancel = { cancelOp() }
+                OpBus.state.value = OpState(title)
+                OpBus.begin(ctx)
+                NotifyAsk.request()
+            } catch (t: Throwable) { }
             var result: UiMessage? = null
             var octx: OpCtx? = null
             try {
@@ -517,7 +599,12 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                         onProgress = { name, delta ->
                             done += delta
                             val now = SystemClock.uptimeMillis()
-                            if (now - last > 80) { last = now; op.value = OpState(title, name, done, total) }
+                            if (now - last > 80) {
+                                last = now
+                                val st = OpState(title, name, done, total)
+                                op.value = st
+                                OpBus.state.value = st
+                            }
                         },
                     )
                     val c = OpCtx(cb) { total = it }
@@ -530,11 +617,15 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 result = UiMessage(t.message ?: "Something went wrong")
             }
             op.value = null
+            try { OpBus.state.value = null; OpBus.end(ctx) } catch (t: Throwable) { }
             val after = octx?.afterOnMain ?: emptyList()
             val msg = result
             main.post {
                 for (a in after) try { a() } catch (t: Throwable) { }
                 reloadAll(silent = true)
+                // Open search results may list files the operation deleted, renamed or added: refresh them in
+                // place. (Library/tag/smart filters refresh when their listing reloads, see load.)
+                for (p in panes) if (p.filtering && (p.searchEverywhere || p.loc is Loc.Dir)) runSearch(p, keep = true)
                 refreshVolumes()
                 if (msg != null) messages.tryEmit(msg)
             }
@@ -827,7 +918,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 FileKind.TEXT, FileKind.CODE -> go(Dest.Text(path, ro))
                 FileKind.WEB -> go(Dest.Web(path))
                 FileKind.ARCHIVE -> go(Dest.Archive(path))
-                FileKind.APK -> if (item.ext == "apk") external(path, "application/vnd.android.package-archive") else go(Dest.Archive(path))
+                FileKind.APK -> if (item.ext == "apk") external(path, "application/vnd.android.package-archive") else go(Dest.Bundle(path))
                 FileKind.MODEL -> if (Gemma.isModelFile(item.name)) {
                     confirmPrompt = ConfirmPrompt(
                         "Use as the AI model?",

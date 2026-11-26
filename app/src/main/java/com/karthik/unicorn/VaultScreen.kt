@@ -185,7 +185,10 @@ private fun PinPad(
     resetKey: Int,
     onSubmit: (CharArray) -> Unit,
     extra: (@Composable () -> Unit)? = null,
+    locked: Boolean = false,
 ) {
+    // busy: a PIN is being checked (spinner); locked: wrong-try back-off (keys off, the error text stays visible)
+    val off = busy || locked
     var digits: String by remember(resetKey) { mutableStateOf("") }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -209,7 +212,7 @@ private fun PinPad(
         for (r in rows) {
             Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                 for (d in r) {
-                    PadKey(onClick = { if (digits.length < 16) digits += d }, enabled = !busy) {
+                    PadKey(onClick = { if (digits.length < 16) digits += d }, enabled = !off) {
                         Text(d, fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
@@ -217,17 +220,17 @@ private fun PinPad(
             Spacer(Modifier.height(14.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            PadKey(onClick = { digits = digits.dropLast(1) }, enabled = !busy && digits.isNotEmpty()) {
+            PadKey(onClick = { digits = digits.dropLast(1) }, enabled = !off && digits.isNotEmpty()) {
                 Icon(Icons.Default.Clear, contentDescription = "Delete digit", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            PadKey(onClick = { if (digits.length < 16) digits += "0" }, enabled = !busy) {
+            PadKey(onClick = { if (digits.length < 16) digits += "0" }, enabled = !off) {
                 Text("0", fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface)
             }
             PadKey(onClick = {
                 val pin = digits.toCharArray()
                 digits = ""
                 onSubmit(pin)
-            }, enabled = !busy && digits.length >= 4) {
+            }, enabled = !off && digits.length >= 4) {
                 Icon(
                     Icons.Default.Check, contentDescription = "OK",
                     tint = if (digits.length >= 4) LocalExtra.current.accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
@@ -338,9 +341,11 @@ private fun VaultLocked(onBack: () -> Unit, onUnlocked: () -> Unit) {
                 title = "Vault is locked",
                 message = "Enter your PIN to open it.",
                 error = error,
-                busy = busy || waitMs > 0,
+                busy = busy,
+                locked = waitMs > 0,
                 resetKey = reset,
                 onSubmit = { pin ->
+                    // key derivation (600,000 iterations, up to two slots) runs on IO; the pad shows a spinner meanwhile
                     busy = true
                     error = null
                     scope.launch {
@@ -592,7 +597,12 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
     if (showSettings) {
         ModalBottomSheet(onDismissRequest = { showSettings = false }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding()) {
-                Text("Vault settings", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 12.dp))
+                Text("Vault settings", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 4.dp))
+                Text(
+                    "Use a PIN of 6 or more digits. A short PIN is the weakest part of any vault.",
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),

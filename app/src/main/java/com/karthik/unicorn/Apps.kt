@@ -72,6 +72,7 @@ data class DataLocation(
 object Apps {
     private const val NEEDS_ACCESS = "Needs Shizuku or root"
     private const val NEEDS_ROOT = "Readable only with root"
+    private const val NEEDS_ROOT_NOT_SHELL = "Needs root. Shizuku without root runs as the shell user, which cannot read other apps' private folders."
 
     private val iconCache = object : LruCache<String, Bitmap>(16 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
@@ -250,16 +251,16 @@ object Apps {
     fun dataMap(ctx: Context, app: AppEntry, isActive: () -> Boolean): List<DataLocation> {
         val out = ArrayList<DataLocation>()
         val shell = safe(false) { PrivShell.available() }
-        val root = shell && safe(false) { PrivShell.mode == AccessMode.ROOT }
+        val root = shell && safe(false) { PrivShell.isRoot() }   // Sui and root-started Shizuku count as root
 
         if (app.apkPath.isNotEmpty()) {
             out.add(measure("App files (APK, libraries)", parentOf(app.apkPath), shell, rootOnly = false, isActive = isActive))
         }
         if (app.dataDir.isNotEmpty()) {
-            out.add(measure("Internal data", app.dataDir, root, rootOnly = true, isActive = isActive))
+            out.add(measure("Internal data", app.dataDir, root, rootOnly = true, isActive = isActive, shellOnly = shell && !root))
         }
         if (app.deviceDataDir.isNotEmpty() && app.deviceDataDir != app.dataDir) {
-            out.add(measure("Device-protected data", app.deviceDataDir, root, rootOnly = true, isActive = isActive))
+            out.add(measure("Device-protected data", app.deviceDataDir, root, rootOnly = true, isActive = isActive, shellOnly = shell && !root))
         }
 
         val vols: List<Volume> = safe(emptyList()) { Fs.volumes(ctx) }
@@ -279,7 +280,8 @@ object Apps {
         return out
     }
 
-    private fun measure(name: String, path: String, elevated: Boolean, rootOnly: Boolean, isActive: () -> Boolean): DataLocation {
+    /** shellOnly: elevated access is on but runs as the shell user (Shizuku without root), so rootOnly places stay closed. */
+    private fun measure(name: String, path: String, elevated: Boolean, rootOnly: Boolean, isActive: () -> Boolean, shellOnly: Boolean = false): DataLocation {
         val f = File(path)
         val restricted = safe(false) { Fs.isRestricted(path) }
         val javaReadable = !restricted && safe(false) { f.isDirectory && f.canRead() && f.listFiles() != null }
@@ -299,7 +301,7 @@ object Apps {
         }
         // No java.io access and no elevated shell: say what is known.
         val seen = safe(false) { f.exists() }
-        val reason = if (rootOnly) NEEDS_ROOT else NEEDS_ACCESS
+        val reason = if (rootOnly) (if (shellOnly) NEEDS_ROOT_NOT_SHELL else NEEDS_ROOT) else NEEDS_ACCESS
         return when {
             seen -> DataLocation(name, path, true, -1, reason, false)
             restricted || rootOnly -> DataLocation(name, path, null, -1, reason, false)

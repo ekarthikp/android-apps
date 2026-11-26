@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +36,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -45,6 +47,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
@@ -156,18 +159,7 @@ fun BrowserScreen(vm: ExplorerViewModel, openDrawer: () -> Unit) {
     val clip = vm.clipboard
     val fabVisible = browserFabVisible(vm, pane)
 
-    // Search results are not refreshed by the VM's reloadAll after an operation, so deleted or renamed
-    // files would stay listed and act on paths that no longer exist. Re-run open searches when an op ends.
-    LaunchedEffect(vm) {
-        var busy = false
-        vm.op.collect { s ->
-            if (s != null) busy = true
-            else if (busy) {
-                busy = false
-                for (p in vm.panes.toList()) if (p.filtering) vm.setQuery(p, p.searchQuery ?: "")
-            }
-        }
-    }
+    // Open search results are refreshed by the view model when an operation finishes (runOp / load).
 
     Scaffold(
         topBar = {
@@ -227,7 +219,8 @@ private fun NormalBar(vm: ExplorerViewModel, pane: Pane, openDrawer: () -> Unit,
         val vol = if (dir != null) browserVolumeOf(vm, dir) else null
         if (vol != null) count + "  ·  " + formatSize(vol.free) + " free" else count
     }
-    val grid = Store.settings.grid
+    val dir = pane.loc.dirPath
+    val grid = Store.gridFor(dir)
     TopAppBar(
         title = {
             Column {
@@ -238,7 +231,11 @@ private fun NormalBar(vm: ExplorerViewModel, pane: Pane, openDrawer: () -> Unit,
         navigationIcon = { IconButton(onClick = openDrawer) { Icon(Icons.Default.Menu, contentDescription = "Menu") } },
         actions = {
             IconButton(onClick = { vm.openSearch(pane) }) { Icon(Icons.Default.Search, contentDescription = "Search") }
-            IconButton(onClick = { Store.update { s -> s.copy(grid = !s.grid) } }) {
+            IconButton(onClick = {
+                // Inside a folder the choice is remembered for that folder; library views change the default.
+                if (dir != null) Store.setFolderView(dir, (Store.folderView(dir) ?: FolderViewPref()).copy(grid = !grid))
+                else Store.update { s -> s.copy(grid = !s.grid) }
+            }) {
                 Icon(if (grid) Ic.ListView else Ic.Grid, contentDescription = if (grid) "List view" else "Grid view")
             }
             Box {
@@ -266,6 +263,7 @@ private fun BrowserOverflow(vm: ExplorerViewModel, pane: Pane, expanded: Boolean
     DropdownMenu(expanded = expanded, onDismissRequest = onClose) {
         val path = pane.loc.dirPath
         BrowserMenuItem("Sort...", Ic.Sort, { onClose(); onDialog(BrowserDialog.Sort) })
+        BrowserMenuItem("Go to path", Icons.AutoMirrored.Filled.ArrowForward, { onClose(); onDialog(BrowserDialog.GoTo(pane, path ?: "")) })
         val showHidden = Store.settings.showHidden
         BrowserMenuItem(
             "Show hidden files", Ic.Eye,
@@ -292,6 +290,7 @@ private fun BrowserOverflow(vm: ExplorerViewModel, pane: Pane, expanded: Boolean
                 }
             })
             BrowserMenuItem("Storage map of this folder", Ic.Chart, { onClose(); vm.go(Dest.Analyzer(path)) })
+            BrowserMenuItem("Organise this folder with Claude", Ic.Swap, { onClose(); vm.go(Dest.Claude(path)) })
             BrowserMenuItem("Terminal here", Ic.Terminal, { onClose(); vm.go(Dest.Terminal(path)) })
         }
         BrowserMenuItem("Go home", Icons.Default.Home, { onClose(); vm.home() })
@@ -548,7 +547,7 @@ private fun BrowserPaneBox(
     Column(m) {
         val loc = pane.loc
         if (loc is Loc.Dir) {
-            Breadcrumbs(vm, pane, loc.path)
+            Breadcrumbs(vm, pane, loc.path, onDialog)
         } else if (outlined) {
             Text(
                 browserLocTitle(vm, loc), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = accent, maxLines = 1,
@@ -562,7 +561,7 @@ private fun BrowserPaneBox(
 }
 
 @Composable
-private fun Breadcrumbs(vm: ExplorerViewModel, pane: Pane, path: String) {
+private fun Breadcrumbs(vm: ExplorerViewModel, pane: Pane, path: String, onDialog: (BrowserDialog) -> Unit) {
     val volumes = vm.volumes
     val crumbs = remember(volumes, path) { browserCrumbs(volumes, path) }
     val state = rememberLazyListState()
@@ -571,26 +570,37 @@ private fun Breadcrumbs(vm: ExplorerViewModel, pane: Pane, path: String) {
     LaunchedEffect(path, crumbs.size) {
         if (crumbs.isNotEmpty()) try { state.scrollToItem(crumbs.lastIndex) } catch (t: Throwable) { }
     }
-    LazyRow(
-        state = state,
-        modifier = Modifier.fillMaxWidth().height(40.dp),
-        contentPadding = PaddingValues(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        itemsIndexed(crumbs, key = { _: Int, c: Crumb -> c.path }) { i: Int, c: Crumb ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (i > 0) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
+    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (path != "/") {
+            Box(
+                Modifier.padding(start = 4.dp).size(36.dp).clip(CircleShape).clickable { vm.up(pane) },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Up", tint = muted, modifier = Modifier.size(22.dp)) }
+        }
+        LazyRow(
+            state = state,
+            modifier = Modifier.weight(1f).height(40.dp),
+            contentPadding = PaddingValues(start = if (path != "/") 0.dp else 8.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            itemsIndexed(crumbs, key = { _: Int, c: Crumb -> c.path }) { i: Int, c: Crumb ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (i > 0) {
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
+                    }
+                    val last = i == crumbs.lastIndex
+                    Text(
+                        c.label, fontSize = 13.sp, maxLines = 1,
+                        fontWeight = if (last) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (last) accent else muted,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                // The current folder opens "Go to path" with its full path, ready to edit or replace.
+                                if (last) onDialog(BrowserDialog.GoTo(pane, path)) else if (c.path != path) vm.enterPath(pane, c.path)
+                            }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                    )
                 }
-                val last = i == crumbs.lastIndex
-                Text(
-                    c.label, fontSize = 13.sp, maxLines = 1,
-                    fontWeight = if (last) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (last) accent else muted,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                        .clickable { if (c.path != path) vm.enterPath(pane, c.path) }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                )
             }
         }
     }

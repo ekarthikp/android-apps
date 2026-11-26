@@ -15,10 +15,16 @@
 - 2026-11-26 - Brief 010: BrowserScreen.kt, BrowserList.kt and BrowserDialogs.kt implement the browser designed in docs/browser-design.md against ExplorerViewModel
 - 2026-11-26 - Brief 011: The cleaner can no longer delete every copy of a duplicate group by default, pre-selects only true junk, and never deletes a non-empty fold…
 - 2026-11-26 - Brief 012: SaveTo.kt contains SaveToActivity: a share-sheet target that saves files shared from other apps into a folder the user picks
+- 2026-11-26 - Run one small task through the brief -> builder -> check loop
+- 2026-11-26 - Brief 016: OpService.kt and CrashLog.kt implement the 1.1 contracts (OpBus, NotifyAsk, NotifyAskHost, CrashLog, CrashPrompt)
+- 2026-11-26 - Brief 014: Vault PIN derivation uses 600,000 iterations for new and migrated slots, old vaults still open, and the crypto test passes
+- 2026-11-26 - Brief 015: ApkBundle.kt installs .apks, .xapk and .apkm bundles through PackageInstaller sessions
+- 2026-11-26 - Brief 013: Music plays through a Media3 MediaSessionService and video through ExoPlayer, keeping contract G
+- 2026-11-26 - Brief 017: The browser has go-to-path, Up, a fast scroller, per-folder view settings, pinch grid size, and selection and search that stay consistent
+- 2026-11-26 - Brief 018: Organise with Claude: export a file map, read a plan back, preview, apply and undo it, with the plan logic tested
 
 ## Next
 
-- Run one small task through the brief -> builder -> check loop
 
 ## Log
 

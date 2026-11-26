@@ -68,6 +68,8 @@ object Vault {
     private fun root(ctx: Context): File = File(ctx.filesDir, "vault")
     private fun slotDir(ctx: Context, slot: String): File = File(root(ctx), slot)
     private fun metaFile(ctx: Context, slot: String): File = File(slotDir(ctx, slot), "meta")
+    /** The previous meta while a meta is being replaced; removed once the new one was read back and verified. */
+    private fun metaBakFile(ctx: Context, slot: String): File = File(slotDir(ctx, slot), "meta.bak")
     private fun indexFile(ctx: Context, slot: String): File = File(slotDir(ctx, slot), "index")
     private fun fpFile(ctx: Context, slot: String): File = File(slotDir(ctx, slot), "fp")
     private fun blobDir(ctx: Context, slot: String): File = File(slotDir(ctx, slot), "f")
@@ -86,7 +88,10 @@ object Vault {
 
     fun isSetUp(ctx: Context): Boolean {
         remember(ctx)
-        return metaFile(ctx, "a").isFile && metaFile(ctx, "b").isFile
+        // a meta that is missing while its meta.bak survives (crash inside writeAtomic's fallback) still counts:
+        // otherwise the setup screen would show and setUp would overwrite slot a
+        return (metaFile(ctx, "a").isFile || metaBakFile(ctx, "a").isFile) &&
+            (metaFile(ctx, "b").isFile || metaBakFile(ctx, "b").isFile)
     }
 
     val isUnlocked: Boolean get() = masterKey != null
@@ -187,23 +192,177 @@ object Vault {
         blobDir(ctx, slot).mkdirs()
         val key = VaultCrypto.newMasterKey()
         writeIndex(ctx, slot, key, Index(flags, mutableListOf()))
+        metaBakFile(ctx, slot).delete()
         writeAtomic(metaFile(ctx, slot), VaultCrypto.wrapMasterKey(key, pin))
+        try { relabelOther(ctx, slot) } catch (t: Throwable) { }
         return key
     }
 
     private fun wipeSlot(ctx: Context, slot: String) {
         try { blobDir(ctx, slot).deleteRecursively() } catch (t: Throwable) { }
         fpFile(ctx, slot).delete()
+        metaBakFile(ctx, slot).delete()
         blobDir(ctx, slot).mkdirs()
         writeAtomic(indexFile(ctx, slot), fillerIndex())
         writeAtomic(metaFile(ctx, slot), VaultCrypto.fillerMeta())
+        try { relabelOther(ctx, slot) } catch (t: Throwable) { }
     }
 
-    private fun tryUnwrap(ctx: Context, slot: String, pin: CharArray): ByteArray? = try {
+    private class MetaHit(val u: VaultCrypto.Unwrapped, val bytes: ByteArray, val fromBackup: Boolean)
+
+    /** Tries the slot's meta, then its backup (left by an interrupted replaceMeta). Never throws. Blocking. */
+    private fun tryUnwrapMeta(ctx: Context, slot: String, pin: CharArray): MetaHit? {
+        try {
+            val f = metaFile(ctx, slot)
+            if (f.isFile) {
+                val b = f.readBytes()
+                VaultCrypto.unwrapMeta(b, pin)?.let { return MetaHit(it, b, false) }
+            }
+        } catch (t: Throwable) { }
+        try {
+            val bak = metaBakFile(ctx, slot)
+            if (bak.isFile) {
+                val b = bak.readBytes()
+                VaultCrypto.unwrapMeta(b, pin)?.let { return MetaHit(it, b, true) }
+            }
+        } catch (t: Throwable) { }
+        return null
+    }
+
+    private fun tryUnwrap(ctx: Context, slot: String, pin: CharArray): ByteArray? = tryUnwrapMeta(ctx, slot, pin)?.u?.key
+
+    /** After a successful PIN check: resolve a meta.bak left by an interrupted replacement. Call under ioLock. Never throws. */
+    private fun settleBackup(ctx: Context, slot: String, hit: MetaHit) {
+        try {
+            val bak = metaBakFile(ctx, slot)
+            if (hit.fromBackup) {
+                // the backup is the meta that works with this PIN: put it back
+                writeAtomic(metaFile(ctx, slot), hit.bytes)
+                if (readBackEquals(metaFile(ctx, slot), hit.bytes)) bak.delete()
+            } else if (bak.isFile) {
+                // meta works with this PIN, so the leftover backup (possibly an older, weaker wrap) can go
+                bak.delete()
+            }
+        } catch (t: Throwable) { }
+    }
+
+    private fun readBackEquals(f: File, data: ByteArray): Boolean = try { f.readBytes().contentEquals(data) } catch (t: Throwable) { false }
+
+    /**
+     * Replaces a slot's meta without ever leaving it unopenable. Call under ioLock.
+     * 1. the current meta is copied to meta.bak (temp file, fsync, rename) and read back;
+     * 2. the new meta is written the same way over meta;
+     * 3. it is read back, compared and checked with `verify` (for a re-wrap: unwrapped with the PIN);
+     * 4. only then is meta.bak removed. On any failure the old meta is put back. If even that fails,
+     *    meta.bak stays and tryUnwrapMeta falls back to it.
+     */
+    private fun replaceMeta(ctx: Context, slot: String, newMeta: ByteArray, verify: (ByteArray) -> Boolean): Boolean {
         val f = metaFile(ctx, slot)
-        if (f.isFile) VaultCrypto.unwrapMasterKey(f.readBytes(), pin) else null
-    } catch (t: Throwable) {
-        null
+        val bak = metaBakFile(ctx, slot)
+        // never overwrite a backup that may hold the only working wrap; callers settle it first
+        if (bak.exists()) return false
+        val old = try { f.readBytes() } catch (t: Throwable) { return false }
+        try {
+            writeAtomic(bak, old)
+            if (!readBackEquals(bak, old)) { bak.delete(); return false }
+        } catch (t: Throwable) {
+            bak.delete()
+            return false
+        }
+        var ok = false
+        try {
+            writeAtomic(f, newMeta)
+            val back = f.readBytes()
+            ok = back.contentEquals(newMeta) && verify(back)
+        } catch (t: Throwable) {
+            ok = false
+        }
+        if (ok) {
+            bak.delete()
+            return true
+        }
+        try {
+            writeAtomic(f, old)
+            if (readBackEquals(f, old)) bak.delete()
+        } catch (t: Throwable) { }
+        return false
+    }
+
+    /*
+     * Why the other slot is relabelled (indistinguishability of slots a and b).
+     *
+     * Before 1.1 both meta files had the same size and the same visible header (version 1, 150,000), whether
+     * slot b held a second vault or random filler. A migration changes the visible header of the slot that was
+     * opened to version 2 / 600,000. If the other slot kept its 1.0 header, the pair would show one of these:
+     *   - a new, b old: b could not be migrated together with a, so b is a real vault whose PIN was not
+     *     entered since the update (filler would simply have been rewritten);
+     *   - b new, a old: b was opened with a PIN, so a second vault exists.
+     * Either state would reveal the second PIN, which is worse than 1.0. The PIN of the other slot is not
+     * known here, so a real other vault cannot be re-wrapped now. Instead, in the same step, the other slot's
+     * meta is relabelled if it is still a 1.0 meta: same salt, nonce and ciphertext under a version 2 /
+     * 600,000 header (VaultCrypto.relabelLegacyMeta). This is applied to whatever the slot holds, real wrap or
+     * filler, without knowing which, so it reveals nothing; and the 1.0 filler is random bytes under the same
+     * header, so relabelled filler and relabelled real wrap stay indistinguishable. Afterwards both metas have
+     * the same size (META_BYTES), the same layout and the same header values, and every new wrap, changed PIN,
+     * new second vault and new filler is written as version 2 / 600,000 too, so this holds from then on.
+     * A relabelled real slot opens through the 1.0 fallback in unwrapMeta and is then properly migrated.
+     * Cost: a wrong PIN on a version 2 meta costs one 600,000 and one 150,000 derivation. A relabelled slot
+     * has 1.0 strength until its owner opens it once, exactly as before the update.
+     * meta.bak exists only while a replacement is in progress (or after a crash in one), in either slot.
+     * File times: index and blob writes already showed when a slot was used; a migration adds one more meta
+     * write at a time the owner opened that slot, the same kind of trace a PIN change always left.
+     */
+    /** Relabels the other slot's 1.0 meta (see above) and drops a backup it no longer needs. Call under ioLock. */
+    private fun relabelOther(ctx: Context, slot: String) {
+        val y = other(slot)
+        val f = metaFile(ctx, y)
+        if (!f.isFile) return
+        val cur = f.readBytes()
+        val bak = metaBakFile(ctx, y)
+        if (bak.isFile) {
+            // left by an interrupted relabel: safe to drop only when meta holds the same wrap
+            val b = try { bak.readBytes() } catch (t: Throwable) { null }
+            if (b != null && (b.contentEquals(cur) || VaultCrypto.relabelLegacyMeta(b)?.contentEquals(cur) == true)) bak.delete()
+            else return
+        }
+        val relabelled = VaultCrypto.relabelLegacyMeta(cur) ?: return
+        replaceMeta(ctx, y, relabelled) { back -> back.contentEquals(relabelled) }
+    }
+
+    /**
+     * Brings the opened slot to the current KDF parameters, off the unlock path. Runs on its own thread:
+     * derives the new wrap outside the lock, then under ioLock checks that the meta did not change meanwhile
+     * (a PIN change), replaces it with replaceMeta (verified by unwrapping with the same PIN to the same
+     * master key) and relabels the other slot in the same step. Files are not touched; only the wrap changes.
+     * Takes ownership of `pin` and `key` (wiped at the end). Any failure leaves the old meta in place.
+     */
+    private fun upgradeInBackground(ctx: Context, slot: String, pin: CharArray, key: ByteArray, snapshot: ByteArray, legacy: Boolean) {
+        val app = ctx.applicationContext ?: ctx
+        val worker = Thread {
+            try {
+                val fresh = if (legacy) VaultCrypto.wrapMasterKey(key, pin) else null
+                synchronized(ioLock) {
+                    if (fresh != null) {
+                        val cur = try { metaFile(app, slot).readBytes() } catch (e: Throwable) { null }
+                        if (cur != null && cur.contentEquals(snapshot)) {
+                            replaceMeta(app, slot, fresh) { back ->
+                                val k = VaultCrypto.unwrapMasterKey(back, pin)
+                                val same = k != null && k.contentEquals(key)
+                                if (k != null) Arrays.fill(k, 0)
+                                same
+                            }
+                        }
+                    }
+                    relabelOther(app, slot)
+                }
+            } catch (e: Throwable) {
+            } finally {
+                Arrays.fill(pin, '0')
+                Arrays.fill(key, 0)
+            }
+        }
+        worker.priority = Thread.MIN_PRIORITY
+        worker.start()
     }
 
     /** Removes blobs that are not in the index and temp files left by an interrupted operation. */
@@ -264,18 +423,28 @@ object Vault {
             val wait = lockoutRemaining(ctx)
             if (wait > 0) return PinResult(false, wait)
             var slot = "a"
-            var key = tryUnwrap(ctx, "a", pin)
-            if (key == null) {
+            var hit = tryUnwrapMeta(ctx, "a", pin)
+            if (hit == null) {
                 slot = "b"
-                key = tryUnwrap(ctx, "b", pin)
+                hit = tryUnwrapMeta(ctx, "b", pin)
             }
             val sp = guard(ctx)
-            if (key == null) {
+            if (hit == null) {
                 val fails = sp.getInt("fails", 0) + 1
                 sp.edit().putInt("fails", fails).putLong("failAt", System.currentTimeMillis()).commit()
                 return PinResult(false, VaultCrypto.lockoutDelayMs(fails))
             }
+            val key = hit.u.key
             sp.edit().putInt("fails", 0).apply()
+            val snapshot = hit.bytes
+            settleBackup(ctx, slot, hit)
+            try {
+                val otherMeta = metaFile(ctx, other(slot))
+                val otherOld = otherMeta.isFile && VaultCrypto.isLegacyMeta(otherMeta.readBytes())
+                if (hit.u.legacy || otherOld || metaBakFile(ctx, other(slot)).isFile) {
+                    upgradeInBackground(ctx, slot, pin.copyOf(), key.copyOf(), snapshot, hit.u.legacy)
+                }
+            } catch (t: Throwable) { }
             try { tmpDir(ctx).deleteRecursively() } catch (t: Throwable) { }
             try { cleanOrphans(ctx, slot, key) } catch (t: Throwable) { }
             open(key, slot)
@@ -289,13 +458,23 @@ object Vault {
         try {
             if (!isValidPin(newPin)) return "Use at least 4 digits"
             synchronized(ioLock) {
-                val k = tryUnwrap(ctx, s.slot, current) ?: return "The current PIN is wrong"
+                val hit = tryUnwrapMeta(ctx, s.slot, current) ?: return "The current PIN is wrong"
+                val k = hit.u.key
                 val same = k.contentEquals(s.key)
                 Arrays.fill(k, 0)
                 if (!same) return "The current PIN is wrong"
+                settleBackup(ctx, s.slot, hit)
                 val o = tryUnwrap(ctx, other(s.slot), newPin)
                 if (o != null) { Arrays.fill(o, 0); return "Choose a different PIN" }
-                writeAtomic(metaFile(ctx, s.slot), VaultCrypto.wrapMasterKey(s.key, newPin))
+                val fresh = VaultCrypto.wrapMasterKey(s.key, newPin)
+                val saved = replaceMeta(ctx, s.slot, fresh) { back ->
+                    val k = VaultCrypto.unwrapMasterKey(back, newPin)
+                    val ok = k != null && k.contentEquals(s.key)
+                    if (k != null) Arrays.fill(k, 0)
+                    ok
+                }
+                if (!saved) return "Could not change the PIN"
+                try { relabelOther(ctx, s.slot) } catch (t: Throwable) { }
             }
             return null
         } catch (t: Throwable) {

@@ -24,10 +24,48 @@ data class AppSettings(
     val dualPane: Boolean = true,
     /** false (default): plain grey icons with one accent. true: a colour per file type. */
     val colorful: Boolean = false,
+    /** Use the Shizuku helper process for protected folders (much faster). Off = the old shell commands only. */
+    val fastHelper: Boolean = true,
     val access: AccessMode = AccessMode.NONE,
     val aiModelPath: String = "",
     val aiUseGpu: Boolean = false,
+    /** Grid thumbnail size: 0 small, 1 medium (default), 2 large. */
+    val gridSize: Int = 1,
 )
+
+/**
+ * A folder's own view settings. A null field means "use the app-wide setting".
+ * Stored as a 4-character code: view (l/g), sort (n/s/d/t), order (a/z), folders first (f/m); '-' = not set.
+ */
+data class FolderViewPref(
+    val grid: Boolean? = null,
+    val sortBy: SortBy? = null,
+    val sortAsc: Boolean? = null,
+    val foldersFirst: Boolean? = null,
+) {
+    val isEmpty: Boolean get() = grid == null && sortBy == null && sortAsc == null && foldersFirst == null
+    val hasSort: Boolean get() = sortBy != null || sortAsc != null || foldersFirst != null
+
+    fun encode(): String = buildString {
+        append(when (grid) { true -> 'g'; false -> 'l'; null -> '-' })
+        append(when (sortBy) { SortBy.NAME -> 'n'; SortBy.SIZE -> 's'; SortBy.DATE -> 'd'; SortBy.TYPE -> 't'; null -> '-' })
+        append(when (sortAsc) { true -> 'a'; false -> 'z'; null -> '-' })
+        append(when (foldersFirst) { true -> 'f'; false -> 'm'; null -> '-' })
+    }
+
+    companion object {
+        fun decode(code: String): FolderViewPref? {
+            if (code.length < 4) return null
+            val v = FolderViewPref(
+                grid = when (code[0]) { 'g' -> true; 'l' -> false; else -> null },
+                sortBy = when (code[1]) { 'n' -> SortBy.NAME; 's' -> SortBy.SIZE; 'd' -> SortBy.DATE; 't' -> SortBy.TYPE; else -> null },
+                sortAsc = when (code[2]) { 'a' -> true; 'z' -> false; else -> null },
+                foldersFirst = when (code[3]) { 'f' -> true; 'm' -> false; else -> null },
+            )
+            return if (v.isEmpty) null else v
+        }
+    }
+}
 
 /** A saved search that shows up as a smart folder. kind is a FileKind name or "" for any. */
 data class SavedSearch(
@@ -58,6 +96,10 @@ object Store {
         private set
     var savedSearches by mutableStateOf<List<SavedSearch>>(emptyList())
         private set
+    /** folder path -> FolderViewPref code, oldest first. At most FOLDER_VIEW_CAP entries. */
+    var folderViews by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+    private const val FOLDER_VIEW_CAP = 300
 
     fun init(ctx: Context) {
         if (ready) return
@@ -75,9 +117,11 @@ object Store {
             swipeActions = sp.getBoolean("swipeActions", true),
             dualPane = sp.getBoolean("dualPane", true),
             colorful = sp.getBoolean("colorful", false),
+            fastHelper = sp.getBoolean("fastHelper", true),
             access = enumOr(sp.getString("access", null), AccessMode.NONE),
             aiModelPath = sp.getString("aiModelPath", "") ?: "",
             aiUseGpu = sp.getBoolean("aiUseGpu", false),
+            gridSize = sp.getInt("gridSize", 1).coerceIn(0, 2),
         )
         bookmarks = (sp.getString("bookmarks", "") ?: "").split("\n").filter { it.isNotBlank() }
         tags = (sp.getString("tags", "") ?: "").split("\n").mapNotNull { line ->
@@ -89,6 +133,12 @@ object Store {
             val p = line.split(SEP)
             if (p.size == 6) SavedSearch(p[0], p[1], p[2], p[3], p[4].toLongOrNull() ?: 0, p[5].toIntOrNull() ?: 0) else null
         }
+        val views = LinkedHashMap<String, String>()
+        for (line in (sp.getString("folderViews", "") ?: "").split("\n")) {
+            val p = line.split(SEP)
+            if (p.size == 2 && p[0].isNotEmpty() && FolderViewPref.decode(p[1]) != null) views[p[0]] = p[1]
+        }
+        folderViews = views
         ready = true
     }
 
@@ -105,8 +155,9 @@ object Store {
             .putBoolean("foldersFirst", s.foldersFirst).putString("theme", s.theme.name)
             .putInt("accent", s.accent).putBoolean("useTrash", s.useTrash)
             .putBoolean("thumbs", s.thumbs).putBoolean("swipeActions", s.swipeActions)
-            .putBoolean("dualPane", s.dualPane).putBoolean("colorful", s.colorful).putString("access", s.access.name)
+            .putBoolean("dualPane", s.dualPane).putBoolean("colorful", s.colorful).putBoolean("fastHelper", s.fastHelper).putString("access", s.access.name)
             .putString("aiModelPath", s.aiModelPath).putBoolean("aiUseGpu", s.aiUseGpu)
+            .putInt("gridSize", s.gridSize)
             .apply()
     }
 
@@ -154,4 +205,27 @@ object Store {
         }
         sp.edit().putString("searches", text).apply()
     }
+
+    /** The folder's own view settings, or null when it follows the app-wide ones. */
+    fun folderView(path: String): FolderViewPref? {
+        val code: String = folderViews[path] ?: return null
+        return FolderViewPref.decode(code)
+    }
+
+    /** Sets (or with null / an empty value, removes) a folder's own view settings. Newest entries are kept. */
+    fun setFolderView(path: String, v: FolderViewPref?) {
+        if (path.isEmpty() || path.contains('\n') || path.contains(SEP)) return
+        val m = LinkedHashMap(folderViews)
+        m.remove(path)
+        if (v != null && !v.isEmpty) m[path] = v.encode()
+        while (m.size > FOLDER_VIEW_CAP) {
+            val oldest = m.keys.firstOrNull() ?: break
+            m.remove(oldest)
+        }
+        folderViews = m
+        if (ready) sp.edit().putString("folderViews", m.entries.joinToString("\n") { it.key + SEP + it.value }).apply()
+    }
+
+    /** Grid or list for a folder (null path = not a folder): the folder's own choice, else the app-wide one. */
+    fun gridFor(path: String?): Boolean = (if (path == null) null else folderView(path)?.grid) ?: settings.grid
 }

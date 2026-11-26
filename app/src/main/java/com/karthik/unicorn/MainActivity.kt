@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
     private val shizukuBinder = Shizuku.OnBinderReceivedListener { vm.accessChanged() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        try { CrashLog.install(applicationContext) } catch (t: Throwable) { }
         super.onCreate(savedInstanceState)
         applyBars(true)
         try {
@@ -174,6 +175,12 @@ fun AppRoot(vm: ExplorerViewModel) {
     }
 
     val d = vm.dest
+    LaunchedEffect(d) { CrashLog.note("screen " + d::class.simpleName) }
+    // A plan shared into the app from Claude opens the "Organise with Claude" screen.
+    val inboxPlan by PlanInbox.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(inboxPlan) {
+        if (inboxPlan != null && vm.dest !is Dest.Claude) vm.go(Dest.Claude(vm.current.loc.dirPath ?: Fs.primaryRoot()))
+    }
     val music by MusicPlayer.state.collectAsStateWithLifecycle()
     val showMini = music.queue.isNotEmpty() && (d is Dest.Home || d is Dest.Browser)
     val openDrawer: () -> Unit = { scope.launch { drawer.open() } }
@@ -209,6 +216,11 @@ fun AppRoot(vm: ExplorerViewModel) {
                             is Dest.Web -> WebViewerScreen(path = d.path, onBack = back)
                             is Dest.Office -> OfficeViewerScreen(path = d.path, onBack = back)
                             is Dest.Video -> VideoPlayerScreen(path = d.path, onBack = back)
+                            is Dest.Bundle -> BundleInstallScreen(
+                                path = d.path, onBack = back,
+                                onBrowse = { vm.closeScreen(); vm.go(Dest.Archive(d.path)) },
+                            )
+                            is Dest.Claude -> ClaudeLinkScreen(startPath = d.path, onBack = back, onBrowse = { vm.browsePath(it) })
                             is Dest.Archive -> ArchiveScreen(
                                 path = d.path, onBack = back,
                                 onOpenExtracted = { vm.openPath(it) },
@@ -228,6 +240,9 @@ fun AppRoot(vm: ExplorerViewModel) {
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 76.dp))
         }
     }
+
+    CrashPrompt()
+    NotifyAskHost()
 
     val op by vm.op.collectAsStateWithLifecycle()
     op?.let { ProgressDialog(it, onCancel = { vm.cancelOp() }) }
@@ -283,7 +298,7 @@ private fun PermissionScreen(vm: ExplorerViewModel) {
             Text("Your files. Nobody else's business.", fontSize = 15.sp, color = Color(0xFFB9C0D0))
             Spacer(Modifier.height(28.dp))
             PermissionPoint(Ic.Shield, "No internet permission", "This app cannot go online, so nothing about you or your files can leave the phone.")
-            PermissionPoint(Ic.EyeOff, "No ads, no trackers", "No analytics, no accounts, no background services.")
+            PermissionPoint(Ic.EyeOff, "No ads, no trackers", "No analytics and no accounts.")
             PermissionPoint(Ic.Folder, "Needs access to your files", "A file manager has to see every folder. Android asks you to switch that on once.")
             Spacer(Modifier.height(26.dp))
             Button(
@@ -368,6 +383,7 @@ private fun DrawerContent(vm: ExplorerViewModel, close: () -> Unit) {
             DrawerItem(Ic.Broom, "Clean up") { vm.go(Dest.Cleaner); close() }
             DrawerItem(Icons.Default.Lock, "Vault") { vm.go(Dest.Vault); close() }
             DrawerItem(Ic.Sparkle, "Ask Gemma") { vm.go(Dest.Ai(null)); close() }
+            DrawerItem(Ic.Swap, "Organise with Claude") { vm.go(Dest.Claude(vm.current.loc.dirPath ?: primary)); close() }
             DrawerItem(Ic.History, "Recycle bin") { vm.go(Dest.Trash); close() }
             DrawerItem(Ic.Terminal, "Terminal") { vm.go(Dest.Terminal(vm.current.loc.dirPath ?: primary)); close() }
 

@@ -202,7 +202,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAi: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Para("Android hides the Android/data and Android/obb folders, and each app's private folder, from every file manager.")
                 Para("This is a rule of the system, not a limit of this app.")
-                Para("With Shizuku (no root needed) or with root, this app can show and manage those folders too.")
+                Para("With Shizuku (no root needed) or with root, this app can show and manage Android/data and Android/obb.")
+                Para("Each app's private folder (/data/data) needs root. Shizuku started with wireless debugging runs as the shell user, and Android never lets the shell user read other apps' private folders.")
                 FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (m in AccessMode.entries) {
                         FilterChip(selected = access.mode == m, onClick = { Access.setMode(ctx, m) }, label = { Text(m.label) })
@@ -226,6 +227,22 @@ fun SettingsScreen(onBack: () -> Unit, onOpenAi: () -> Unit) {
                 StatusLine("Shizuku installed", access.shizukuInstalled)
                 StatusLine("Shizuku running", access.shizukuRunning)
                 StatusLine("Shizuku permission granted", access.shizukuGranted)
+                if (access.mode == AccessMode.SHIZUKU) {
+                    StatusLine("Fast file helper running", access.helper == HelperStatus.CONNECTED)
+                    val uidText = when (access.privUid) {
+                        0 -> "Shizuku runs as root (uid 0)."
+                        2000 -> "Shizuku runs as the shell user (uid 2000)."
+                        else -> ""
+                    }
+                    if (uidText.isNotEmpty()) Para(uidText)
+                    if (access.helper == HelperStatus.FAILED) {
+                        Para("The fast helper did not start (" + access.helperError + "). The app uses the slower shell instead; everything still works.")
+                    }
+                    SwitchRow("Use the fast file helper", null, s.fastHelper) { v ->
+                        Store.update { it.copy(fastHelper = v) }
+                        Access.refresh(ctx)
+                    }
+                }
                 StatusLine("su found", access.suPresent)
                 StatusLine("Root granted", access.rootOk)
                 Spacer(Modifier.height(8.dp))

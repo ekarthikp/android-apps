@@ -30,12 +30,13 @@ Hard product rules:
 - Dependencies available: compose ui, material3, material-icons-**core**, activity-compose 1.10.1,
   core-ktx 1.16.0, lifecycle-runtime-compose and lifecycle-viewmodel-compose 2.9.2,
   kotlinx-coroutines (transitive), Shizuku api+provider 13.1.5, zip4j 2.11.5,
-  commons-compress 1.28.0 (+ xz 1.10), junrar 7.5.5, litertlm-android 0.18.0.
+  commons-compress 1.28.0 (+ xz 1.10), junrar 7.5.5, litertlm-android 0.18.0,
+  androidx.media3 1.11.1 (exoplayer, session, ui).
 - **Do not add dependencies or touch Gradle files, the manifest or resources.** If you truly need
   a manifest entry or dependency, say so in your report; the orchestrator adds it.
 - Not available, do not use: navigation-compose, accompanist, coil/glide, material (M2),
   material-icons-extended, androidx.biometric, appcompat, fragments, Room, WorkManager,
-  ExoPlayer/media3, kotlinx-serialization, Hilt.
+  kotlinx-serialization, Hilt.
 - Do not run `tools/ci_build.sh`, and do not `git commit` or `git push`. The orchestrator builds.
 
 ## The local check (and its limits)
@@ -331,3 +332,42 @@ class QuickTile : android.service.quicksettings.TileService   // tapping the til
 
 Navigation, tabs, dual pane, clipboard, operations with progress and undo, search, opening the
 right viewer for a file. Other modules never call into these; they receive callbacks.
+
+## Version 1.1 rules (added after 1.0 shipped)
+
+- **People now have this app installed with real data.** Every stored format (settings, tags, trash index,
+  vault files, saved searches) must keep loading. Change a format only with a version field and a migration.
+- Workers still do not edit Gradle files, the manifest or `res/`. If your work needs a dependency, a
+  manifest entry, a permission or a resource, write the exact lines to `.omega/requests/<brief id>.md`
+  (one block per file, ready to paste) and say so in your report. The orchestrator applies them.
+- The real compiler is CI (Kotlin 2.4.0). The local check is still required and still limited.
+- New shared pieces in 1.1 (contracts other files rely on):
+
+```kotlin
+// OpService.kt (brief "reliability")
+object OpBus {                                   // progress of the running file operation, for the notification
+    val state: MutableStateFlow<OpState?>        // the view model mirrors its op state here
+    var onCancel: (() -> Unit)?                  // @Volatile; set by the view model
+    fun begin(ctx: Context)                      // starts the foreground service; never throws
+    fun end(ctx: Context)                        // stops it; never throws
+}
+object NotifyAsk {
+    fun needed(ctx: Context): Boolean            // API 33+, POST_NOTIFICATIONS not granted, not refused twice
+    fun request()                                // any thread; NotifyAskHost shows the system prompt once
+}
+@Composable fun NotifyAskHost()                  // placed once in AppRoot by the orchestrator
+object CrashLog {
+    fun install(ctx: Context)                    // sets the uncaught-exception handler; call first thing in onCreate
+    fun note(text: String)                       // breadcrumb ring buffer (last 40), any thread, cheap
+}
+@Composable fun CrashPrompt()                    // placed once in AppRoot; offers view / share / delete of the last crash
+
+// ApkBundle.kt (brief "split-apk")
+@Composable fun BundleInstallScreen(path: String, onBack: () -> Unit, onBrowse: () -> Unit)   // onBrowse: open it as an archive instead
+
+// ClaudeLink.kt (brief "claude-link")
+object PlanInbox { val pending: MutableStateFlow<String?> }   // a plan text waiting to be opened (set by the share target)
+@Composable fun ClaudeLinkScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> Unit)
+
+// MusicPlayer.kt keeps contract G exactly (MusicPlayer object, MusicState, MusicMiniBar, MusicPlayerScreen).
+```

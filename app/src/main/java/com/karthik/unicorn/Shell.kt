@@ -45,6 +45,25 @@ object ShizukuBridge {
             m.invoke(null, cmd, null, null) as? java.lang.Process
         }
     } catch (t: Throwable) { null }
+
+    @Volatile private var reflection: Int = -1
+
+    /** True when the private newProcess can be resolved by reflection (not invoked). Cached; never throws. */
+    fun reflectionAvailable(): Boolean {
+        val c = reflection
+        if (c >= 0) return c == 1
+        val ok = try {
+            Shizuku::class.java.getDeclaredMethod(
+                "newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java
+            )
+            true
+        } catch (t: Throwable) { false }
+        reflection = if (ok) 1 else 0
+        return ok
+    }
+
+    /** uid of the Shizuku server (0 root, 2000 adb shell), or -1 when unknown. */
+    fun uid(): Int = try { if (granted()) Shizuku.getUid() else -1 } catch (t: Throwable) { -1 }
 }
 
 /** The elevated shell: adb-level (Shizuku) or root. */
@@ -61,6 +80,11 @@ object PrivShell {
         val dirs = LinkedHashSet<String>(SU_DIRS)
         (System.getenv("PATH") ?: "").split(':').filter { it.isNotBlank() }.forEach { dirs.add(it) }
         dirs.any { d -> try { File(d, "su").exists() } catch (t: Throwable) { false } }
+    } catch (t: Throwable) { false }
+
+    /** True when elevated commands run as root: root mode, or Shizuku/Sui started as root. */
+    fun isRoot(): Boolean = try {
+        (mode == AccessMode.ROOT && rootOk) || (mode == AccessMode.SHIZUKU && ShizukuBridge.uid() == 0)
     } catch (t: Throwable) { false }
 
     fun available(): Boolean = when (mode) {
@@ -121,8 +145,14 @@ object PrivShell {
     }
 
     private fun runShizuku(cmd: String): ShellResult {
-        val p = ShizukuBridge.newProcess(arrayOf("sh", "-c", cmd))
-            ?: return ShellResult(-1, "", "Shizuku could not start the shell")
+        // The fast helper first, then the old reflective newProcess, then (while the helper is starting) wait for it.
+        val sh = arrayOf("sh", "-c", cmd)
+        var started: java.lang.Process? = FsClient.newProcess(sh, null)
+        if (started == null) started = ShizukuBridge.newProcess(sh)
+        if (started == null && FsClient.state.value.status == HelperStatus.STARTING && FsClient.get(3000) != null) {
+            started = FsClient.newProcess(sh, null)
+        }
+        val p: java.lang.Process = started ?: return ShellResult(-1, "", "Shizuku could not start the shell")
         try { p.outputStream.close() } catch (t: Throwable) { }
         return collect(p, 0L, CAP_PRIV)
     }
@@ -185,6 +215,8 @@ data class AccessState(
     val mode: AccessMode = AccessMode.NONE, val ready: Boolean = false,
     val shizukuInstalled: Boolean = false, val shizukuRunning: Boolean = false, val shizukuGranted: Boolean = false,
     val suPresent: Boolean = false, val rootOk: Boolean = false, val busy: Boolean = false,
+    val helper: HelperStatus = HelperStatus.OFF, val helperError: String = "", val privUid: Int = -1,
+    val fastHelperOn: Boolean = true,
 )
 
 object Access {
@@ -204,11 +236,24 @@ object Access {
         if (PrivShell.mode == AccessMode.ROOT) testRootInBackground(app)
     }
 
-    /** Recomputes the state. Cheap; main thread. */
+    /** Recomputes the state and binds or unbinds the fast helper to match. Cheap; main thread. */
     fun refresh(ctx: Context) {
+        try { FsClient.sync(ctx) } catch (t: Throwable) { }
+        publish(ctx)
+    }
+
+    /** Recomputes the state only (FsClient calls this; it never calls refresh, which would loop). Main thread. */
+    fun publish(ctx: Context) {
         try {
             val running = ShizukuBridge.running()
             val granted = running && ShizukuBridge.granted()
+            val hs = try { FsClient.state.value } catch (t: Throwable) { HelperState() }
+            val privUid = when {
+                PrivShell.mode == AccessMode.SHIZUKU -> ShizukuBridge.uid()
+                PrivShell.mode == AccessMode.ROOT && PrivShell.rootOk -> 0
+                else -> -1
+            }
+            val fast = try { Store.settings.fastHelper } catch (t: Throwable) { true }
             _state.value = AccessState(
                 mode = PrivShell.mode,
                 ready = PrivShell.available(),
@@ -218,6 +263,10 @@ object Access {
                 suPresent = PrivShell.suPresent(),
                 rootOk = PrivShell.rootOk,
                 busy = busy,
+                helper = hs.status,
+                helperError = hs.error,
+                privUid = privUid,
+                fastHelperOn = fast,
             )
         } catch (t: Throwable) { }
     }

@@ -115,7 +115,7 @@ fun HomeScreen(vm: ExplorerViewModel, openDrawer: () -> Unit) {
                         HomeTile("Ask Gemma", Ic.Sparkle, Color(0xFFEC4899)) { vm.go(Dest.Ai(null)) },
                         HomeTile("Recycle bin", Ic.History, Color(0xFF8D6E63)) { vm.go(Dest.Trash) },
                         HomeTile("App data", Ic.Android, Color(0xFFAB47BC)) { vm.browsePath(joinPath(primary, "Android/data")) },
-                        HomeTile("Large files", Ic.Storage, Color(0xFFFB8C00)) { vm.browse(Loc.Cat(Category.LARGE)) },
+                        HomeTile("Ask Claude", Ic.Swap, Color(0xFFFB8C00)) { vm.go(Dest.Claude(joinPath(primary, "Download"))) },
                     )
                 )
             }

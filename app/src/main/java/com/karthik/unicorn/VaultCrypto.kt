@@ -25,6 +25,13 @@ class VaultCorruptException(msg: String) : IOException(msg)
  * Pure JVM crypto core of the vault (no Android imports, tested with tools/tests/VaultCryptoTest.kt).
  *
  * Wrapped master key ("meta"):  version(1) | iterations(4) | salt(16) | nonce(12) | AES-GCM(master key 32) + tag(16)
+ *          AAD = version | iterations | salt. Every meta has exactly META_BYTES bytes.
+ *          version 1 (app 1.0): PBKDF2 at 150,000 iterations (the iterations field is honoured).
+ *          version 2 (app 1.1): PBKDF2 at the iterations in the field (600,000 for new wraps). A version 2 meta
+ *          may also be a "relabelled" version 1 meta (see relabelLegacyMeta): same salt, nonce and ciphertext
+ *          under a version 2 header, so slots that could not be migrated yet look like migrated ones on disk.
+ *          Unwrapping a version 2 meta therefore tries its own parameters first, then the 1.0 parameters
+ *          with the original 1.0 header as AAD.
  * Small blobs:                   version(1) | nonce(12) | AES-GCM(data) + tag(16)
  * Files:   header = magic "UNVF"(4) | version(1) | nonce prefix(4) | file salt(16)
  *          then chunks of AES-GCM(<= 64 KB) + tag(16). Chunk nonce = prefix(4) | chunk index(8).
@@ -33,13 +40,18 @@ class VaultCorruptException(msg: String) : IOException(msg)
  *          so the 4-byte random nonce prefix can never collide across files under the same key.
  */
 object VaultCrypto {
-    const val ITERATIONS = 150000
+    /** PBKDF2 iterations for new wraps (OWASP 2023 minimum for PBKDF2-HMAC-SHA256). */
+    const val ITERATIONS = 600000
+    /** Iterations of every meta written by app 1.0 (meta version 1). */
+    const val LEGACY_ITERATIONS = 150000
     const val CHUNK = 64 * 1024
     const val KEY_BYTES = 32
     const val SALT_BYTES = 16
     private const val TAG_BYTES = 16
     private const val NONCE_BYTES = 12
-    private const val META_VERSION: Byte = 1
+    private const val META_VERSION: Byte = 2
+    private const val META_VERSION_LEGACY: Byte = 1
+    private const val META_HEADER_BYTES = 1 + 4 + SALT_BYTES
     private const val BLOB_VERSION: Byte = 1
     private const val FILE_VERSION: Byte = 1
     private val FILE_MAGIC = byteArrayOf('U'.code.toByte(), 'N'.code.toByte(), 'V'.code.toByte(), 'F'.code.toByte())
@@ -87,7 +99,7 @@ object VaultCrypto {
         val kek = deriveKey(pin, salt, iterations)
         try {
             val nonce = randomBytes(NONCE_BYTES)
-            val header = ByteBuffer.allocate(1 + 4 + SALT_BYTES).put(META_VERSION).putInt(iterations).put(salt).array()
+            val header = ByteBuffer.allocate(META_HEADER_BYTES).put(META_VERSION).putInt(iterations).put(salt).array()
             val c = Cipher.getInstance("AES/GCM/NoPadding")
             c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(kek, "AES"), GCMParameterSpec(TAG_BYTES * 8, nonce))
             c.updateAAD(header)
@@ -98,22 +110,23 @@ object VaultCrypto {
         }
     }
 
-    /** Returns the master key, or null when the PIN is wrong or the blob is damaged. Never throws. Blocking. */
-    fun unwrapMasterKey(blob: ByteArray, pin: CharArray): ByteArray? {
-        if (blob.size != META_BYTES || blob[0] != META_VERSION) return null
-        val bb = ByteBuffer.wrap(blob)
-        bb.get()
-        val iterations = bb.int
+    /** Result of unwrapping a meta. legacy: the wrap still uses the 1.0 parameters and should be migrated. */
+    class Unwrapped(val key: ByteArray, val legacy: Boolean)
+
+    /** Header (the AAD) of a version 1 meta with this salt, as app 1.0 wrote it. */
+    private fun legacyHeader(salt: ByteArray): ByteArray =
+        ByteBuffer.allocate(META_HEADER_BYTES).put(META_VERSION_LEGACY).putInt(LEGACY_ITERATIONS).put(salt).array()
+
+    /** AES-GCM unwrap with a key derived at `iterations`; null on any failure. */
+    private fun tryUnwrap(blob: ByteArray, pin: CharArray, iterations: Int, aad: ByteArray): ByteArray? {
         if (iterations < 1000 || iterations > 10_000_000) return null
-        val salt = ByteArray(SALT_BYTES).also { bb.get(it) }
-        val nonce = ByteArray(NONCE_BYTES).also { bb.get(it) }
-        val ct = ByteArray(bb.remaining()).also { bb.get(it) }
+        val salt = blob.copyOfRange(5, META_HEADER_BYTES)
         val kek = try { deriveKey(pin, salt, iterations) } catch (e: Exception) { return null }
         return try {
             val c = Cipher.getInstance("AES/GCM/NoPadding")
-            c.init(Cipher.DECRYPT_MODE, SecretKeySpec(kek, "AES"), GCMParameterSpec(TAG_BYTES * 8, nonce))
-            c.updateAAD(blob, 0, 1 + 4 + SALT_BYTES)
-            val k = c.doFinal(ct)
+            c.init(Cipher.DECRYPT_MODE, SecretKeySpec(kek, "AES"), GCMParameterSpec(TAG_BYTES * 8, blob, META_HEADER_BYTES, NONCE_BYTES))
+            c.updateAAD(aad)
+            val k = c.doFinal(blob, META_HEADER_BYTES + NONCE_BYTES, blob.size - META_HEADER_BYTES - NONCE_BYTES)
             if (k.size == KEY_BYTES) k else null
         } catch (e: AEADBadTagException) {
             null
@@ -126,7 +139,45 @@ object VaultCrypto {
         }
     }
 
-    /** A blob with the same size as a wrapped key, for an unused slot (indistinguishable on disk). */
+    /**
+     * Unwraps a meta of either version. Null when the PIN is wrong or the blob is damaged. Never throws.
+     * Blocking: up to two PBKDF2 runs for a version 2 meta (own parameters, then the 1.0 parameters).
+     */
+    fun unwrapMeta(blob: ByteArray, pin: CharArray): Unwrapped? {
+        if (blob.size != META_BYTES) return null
+        val iterations = ByteBuffer.wrap(blob, 1, 4).int
+        return when (blob[0]) {
+            META_VERSION_LEGACY -> tryUnwrap(blob, pin, iterations, blob.copyOfRange(0, META_HEADER_BYTES))?.let { Unwrapped(it, true) }
+            META_VERSION -> {
+                val k = tryUnwrap(blob, pin, iterations, blob.copyOfRange(0, META_HEADER_BYTES))
+                if (k != null) Unwrapped(k, iterations < ITERATIONS)
+                else tryUnwrap(blob, pin, LEGACY_ITERATIONS, legacyHeader(blob.copyOfRange(5, META_HEADER_BYTES)))?.let { Unwrapped(it, true) }
+            }
+            else -> null
+        }
+    }
+
+    /** Returns the master key, or null when the PIN is wrong or the blob is damaged. Never throws. Blocking. */
+    fun unwrapMasterKey(blob: ByteArray, pin: CharArray): ByteArray? = unwrapMeta(blob, pin)?.key
+
+    /** True when this meta was written by app 1.0 (version 1). Cheap, no key derivation. */
+    fun isLegacyMeta(blob: ByteArray): Boolean = blob.size == META_BYTES && blob[0] == META_VERSION_LEGACY
+
+    /**
+     * The same wrap under a version 2 header: a 1.0 meta (or 1.0 filler) relabelled so that it has the
+     * layout and header values of a freshly written meta. Needs no PIN. unwrapMeta still opens it with the
+     * old PIN (through the 1.0 fallback) and reports it as legacy. Null when `blob` is not a 1.0 meta at
+     * 150,000 iterations (nothing to relabel).
+     */
+    fun relabelLegacyMeta(blob: ByteArray): ByteArray? {
+        if (!isLegacyMeta(blob) || ByteBuffer.wrap(blob, 1, 4).int != LEGACY_ITERATIONS) return null
+        val out = blob.copyOf()
+        out[0] = META_VERSION
+        ByteBuffer.wrap(out, 1, 4).putInt(ITERATIONS)
+        return out
+    }
+
+    /** A blob with the same size and header as a wrapped key, for an unused slot (indistinguishable on disk). */
     fun fillerMeta(): ByteArray {
         val b = randomBytes(META_BYTES)
         b[0] = META_VERSION
