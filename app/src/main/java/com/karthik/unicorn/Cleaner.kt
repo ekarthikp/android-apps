@@ -544,6 +544,7 @@ object Cleaner {
     fun similarPhotos(ctx: Context, isActive: () -> Boolean, p: ScanProgress): List<List<FileItem>> {
         val images = try { MediaIndex.query(ctx, Category.IMAGES) } catch (t: Throwable) { emptyList() }
             .filter { !it.isDir && it.size > 0 && !it.path.contains("/" + Trash.DIR_NAME + "/") }
+            .distinctBy { it.path }
             .sortedByDescending { it.modified }
             .take(MAX_PHOTOS)
         p.total = images.size

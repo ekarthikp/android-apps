@@ -52,7 +52,7 @@ private fun daysLeft(e: TrashEntry): Int {
 }
 
 private fun daysLabel(n: Int): String = when (n) {
-    0 -> "deleted today"
+    0 -> "deleted within a day"
     1 -> "1 day left"
     else -> "$n days left"
 }

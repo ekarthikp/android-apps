@@ -1,5 +1,5 @@
 # Brief 010: browser
-Status: open
+Status: accepted
 Created: 2026-11-26
 
 ## Goal

@@ -26,7 +26,7 @@ Hard product rules:
 
 ## Build facts (do not change)
 
-- Kotlin 2.2.21, AGP 8.13.2, Compose BOM 2025.08.00 (Compose UI 1.9, Material 3 1.3.x).
+- Kotlin 2.4.0 (required by litertlm-android), AGP 8.13.2, Compose BOM 2025.08.00 (Compose UI 1.9, Material 3 1.3.x).
 - Dependencies available: compose ui, material3, material-icons-**core**, activity-compose 1.10.1,
   core-ktx 1.16.0, lifecycle-runtime-compose and lifecycle-viewmodel-compose 2.9.2,
   kotlinx-coroutines (transitive), Shizuku api+provider 13.1.5, zip4j 2.11.5,

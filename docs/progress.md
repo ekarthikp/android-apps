@@ -10,6 +10,9 @@
 - 2026-11-26 - Brief 005: Cleaner.kt, AnalyzerScreen.kt and CleanerScreen.kt exist and implement contract section E (storage map and cleanup)
 - 2026-11-26 - Brief 006: Gemma.kt and AiScreen.kt exist and implement contract section H (on-device Gemma through LiteRT-LM)
 - 2026-11-26 - Brief 008: PDF viewer, web/markdown viewer, video player with subtitles and music player implement contract section G and the markdown/subtitle test p…
+- 2026-11-26 - Brief 007: Image viewer, text editor, hex editor, office viewer and FileText implement contract section F and the parser test passes
+- 2026-11-26 - Brief 009: Properties, batch rename, tags, quick look, terminal, recycle bin screen, settings and the quick settings tile implement contract section J…
+- 2026-11-26 - Brief 010: BrowserScreen.kt, BrowserList.kt and BrowserDialogs.kt implement the browser designed in docs/browser-design.md against ExplorerViewModel
 
 ## Next
 

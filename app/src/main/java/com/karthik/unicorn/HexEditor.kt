@@ -362,7 +362,8 @@ fun HexEditorScreen(path: String, onBack: () -> Unit) {
                             val off = row.toLong() * bpr
                             val len = minOf(bpr.toLong(), size - off).toInt()
                             val data by produceState(initialValue = source.cachedRange(off, len), off, len, version) {
-                                if (value == null) value = withContext(Dispatchers.IO) { source.range(off, len) }
+                                // produceState keeps its old value when the keys change (row width, after a write), so always reload.
+                                value = source.cachedRange(off, len) ?: withContext(Dispatchers.IO) { source.range(off, len) }
                             }
                             val line = hexLine(off, data, bpr, digits, matchAt, matchLen, accent, offColor, dim)
                             Text(

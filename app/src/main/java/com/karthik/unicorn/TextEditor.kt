@@ -198,6 +198,7 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
     var text: String by remember { mutableStateOf("") }          // content as last loaded / saved
     var fileSize: Long by remember { mutableStateOf(0L) }
     var binary by remember { mutableStateOf(false) }
+    var lossy by remember { mutableStateOf(false) }   // not valid UTF-8: saving would replace the bad bytes
     var editing by remember { mutableStateOf(false) }
     var field: TextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
     var saving by remember { mutableStateOf(false) }
@@ -231,13 +232,14 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
             text = t
             fileSize = r.second
             binary = withContext(Dispatchers.Default) { looksBinary(t) }
+            lossy = t.indexOf('\uFFFD') >= 0
             field = TextFieldValue(t)
         }
         loading = false
     }
 
     val truncated = fileSize > MAX_LOAD
-    val canEdit = !readOnly && !binary && !truncated && text.length <= MAX_EDIT && loadError == null
+    val canEdit = !readOnly && !binary && !lossy && !truncated && text.length <= MAX_EDIT && loadError == null
     val dirty = editing && field.text != text
     val shown = if (editing) field.text else text
 
@@ -372,6 +374,7 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
             }
             if (binary) Banner("This looks like a binary file. It is shown read-only.")
             else if (truncated) Banner("Showing the first 2 MB of " + formatSize(fileSize) + ". Read-only.")
+            else if (lossy && !readOnly) Banner("This file is not plain UTF-8 text, so it opens read-only to keep its bytes intact.")
             else if (!readOnly && text.length > MAX_EDIT && !editing && loadError == null && !loading) Banner("Files over 300 KB open read-only.")
 
             when {
@@ -385,7 +388,7 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
                         color = MaterialTheme.colorScheme.onBackground,
                     ),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
                     modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
                 )
                 else -> {
@@ -477,7 +480,7 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
     if (historyOpen) {
         VersionHistorySheet(
             path = path,
-            canRestore = !readOnly && !binary && !truncated,
+            canRestore = !readOnly && !binary && !lossy && !truncated,
             onDismiss = { historyOpen = false },
             onRestore = { content ->
                 historyOpen = false

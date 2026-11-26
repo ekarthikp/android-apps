@@ -74,6 +74,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import java.util.Arrays
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -117,6 +119,11 @@ fun VaultScreen(onBack: () -> Unit, onOpenFile: (String) -> Unit) {
             val setUp = withContext(Dispatchers.IO) { try { Vault.isSetUp(ctx) } catch (t: Throwable) { false } }
             phase = if (setUp) VaultPhase.LOCKED else VaultPhase.SETUP
         }
+    }
+
+    // MainActivity locks the vault in onStop: do not keep showing the file list when the user comes back
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        if (phase == VaultPhase.OPEN && !Vault.isUnlocked) phase = VaultPhase.LOCKED
     }
 
     when (phase) {

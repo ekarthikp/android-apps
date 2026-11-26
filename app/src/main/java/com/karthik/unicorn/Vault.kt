@@ -433,16 +433,16 @@ object Vault {
                         // read the blob back before the original goes away
                         BufferedInputStream(FileInputStream(tmp), 128 * 1024).use { VaultCrypto.decryptStream(s.key, it, NullOut) }
                     }
-                    if (!tmp.renameTo(blob)) { tmp.delete(); continue }
+                    // rename under ioLock so cleanOrphans (on unlock) can never delete a blob before it is indexed
                     val saved = synchronized(ioLock) {
                         val idx = readIndex(ctx, s.slot, s.key)
-                        if (idx == null) false else {
+                        if (idx == null || !tmp.renameTo(blob)) false else {
                             idx.entries.add(VaultEntry(id, name, src.length(), System.currentTimeMillis(), folder))
                             writeIndex(ctx, s.slot, s.key, idx)
                             true
                         }
                     }
-                    if (!saved) { blob.delete(); break }
+                    if (!saved) { tmp.delete(); break }
                     stored++
                     if (deleteOriginals) src.delete()
                 } catch (t: Throwable) {
@@ -641,6 +641,9 @@ object Vault {
         if (Build.VERSION.SDK_INT < 28 || !fingerprintSupported(ctx)) { onDone("Fingerprint unlock is not available on this phone"); return }
         val slot = openSlot ?: run { onDone("The vault is locked"); return }
         try {
+            // newFpKey() destroys the old Keystore key, so any earlier fingerprint setup stops working now
+            fpFile(ctx, "a").delete()
+            fpFile(ctx, "b").delete()
             val key = newFpKey()
             val c = Cipher.getInstance("AES/GCM/NoPadding")
             c.init(Cipher.ENCRYPT_MODE, key)
@@ -650,8 +653,8 @@ object Vault {
                 if (s == null || s.slot != slot) { onDone("The vault is locked"); return@prompt }
                 Thread {
                     val msg = try {
-                        val ct = done.doFinal(s.key)
                         val iv = done.iv
+                        val ct = done.doFinal(s.key)
                         fpFile(ctx, other(slot)).delete()
                         writeAtomic(fpFile(ctx, slot), byteArrayOf(iv.size.toByte()) + iv + ct)
                         null

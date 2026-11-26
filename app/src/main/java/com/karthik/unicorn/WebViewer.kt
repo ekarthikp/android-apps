@@ -278,6 +278,7 @@ fun WebViewerScreen(path: String, onBack: () -> Unit) {
                         s.useWideViewPort = !isMarkdown
                         s.domStorageEnabled = false
                         s.setGeolocationEnabled(false)
+                        s.setSafeBrowsingEnabled(false)
                         s.textZoom = textZoom
                         w.setBackgroundColor(scheme.background.toArgb())
                         w.webViewClient = OfflineWebClient(

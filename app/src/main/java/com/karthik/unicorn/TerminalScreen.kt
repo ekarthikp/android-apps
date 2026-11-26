@@ -47,7 +47,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -71,6 +70,16 @@ private class TermLine(val text: String, val kind: LineKind)
 
 private const val MAX_LINES = 4000
 private const val CMD_TIMEOUT_MS = 30_000L
+private const val MAX_LINE_CHARS = 2000
+
+/**
+ * Runs cmd in dir through sh, killed by `timeout` after 30 s when the device has a working one.
+ * The leading cd makes a command fail instead of silently running in another folder.
+ */
+private fun termWrap(dir: String, cmd: String): String {
+    val q = shq(cmd)
+    return "cd ${shq(dir)} || exit 1; if timeout 1 true >/dev/null 2>&1; then exec timeout ${CMD_TIMEOUT_MS / 1000} sh -c $q; else exec sh -c $q; fi"
+}
 
 /** Background scope for elevated commands, so a hung command never holds the screen. */
 private val termScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -123,7 +132,10 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
 
     fun add(text: String, kind: LineKind) {
         if (text.isEmpty()) return
-        for (l in text.trimEnd('\n').split('\n')) lines.add(TermLine(l, kind))
+        val parts = text.trimEnd('\n').split('\n')
+        val keep = if (parts.size > MAX_LINES) parts.subList(parts.size - MAX_LINES, parts.size) else parts
+        if (keep.size < parts.size) lines.add(TermLine("(${parts.size - keep.size} earlier lines not shown)", LineKind.INFO))
+        for (l in keep) lines.add(TermLine(if (l.length > MAX_LINE_CHARS) l.take(MAX_LINE_CHARS) + " ..." else l, kind))
         val extra = lines.size - MAX_LINES
         if (extra > 0) lines.removeRange(0, extra)
     }
@@ -131,7 +143,9 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         add("Commands run as this app in " + shortDir(cwd) + ". Type clear to wipe the screen, exit to leave.", LineKind.INFO)
     }
-    LaunchedEffect(lines.size) {
+    LaunchedEffect(Unit) { Access.refresh(ctx) }
+    // Keyed on the last line too: once the scrollback is full its size stops changing.
+    LaunchedEffect(lines.size, lines.lastOrNull()) {
         if (lines.isNotEmpty()) listState.scrollToItem(lines.size - 1)
     }
 
@@ -166,22 +180,22 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
                 running = false
                 return@launch
             }
-            val result: ShellResult? = if (elev) {
-                val d = termScope.async {
-                    try { PrivShell.run("cd ${shq(dirNow)} && $cmd") } catch (t: Throwable) { ShellResult(-1, "", t.message ?: "Shell failed") }
-                }
-                withTimeoutOrNull(CMD_TIMEOUT_MS) { d.await() }
-            } else {
-                withContext(Dispatchers.IO) {
-                    try { PrivShell.runLocal(cmd, dirNow, CMD_TIMEOUT_MS) } catch (t: Throwable) { ShellResult(-1, "", t.message ?: "Shell failed") }
-                }
+            // Both shells run in termScope and are awaited with a limit: a child process that keeps the
+            // output pipe open after the shell is killed must never leave the screen stuck on "Running".
+            val wrapped = termWrap(dirNow, cmd)
+            val d = termScope.async {
+                try {
+                    if (elev) PrivShell.run(wrapped) else PrivShell.runLocal(wrapped, dirNow, CMD_TIMEOUT_MS)
+                } catch (t: Throwable) { ShellResult(-1, "", t.message ?: "Shell failed") }
             }
+            val result: ShellResult? = withTimeoutOrNull(CMD_TIMEOUT_MS + 5_000L) { d.await() }
             if (result == null) {
                 add("Stopped waiting after 30 s.", LineKind.ERR)
             } else {
                 add(result.out, LineKind.OUT)
                 add(result.err, LineKind.ERR)
-                if (result.code != 0) add("exit code ${result.code}", LineKind.ERR)
+                if (result.code == 124) add("Stopped after 30 s (exit code 124)", LineKind.ERR)
+                else if (result.code != 0) add("exit code ${result.code}", LineKind.ERR)
             }
             running = false
         }
@@ -257,7 +271,7 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(enabled = !running, onClick = { submit() }) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Run", tint = if (running) Color.Unspecified else LocalExtra.current.accent)
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Run", tint = if (running) MaterialTheme.colorScheme.onSurfaceVariant else LocalExtra.current.accent)
                     }
                 }
             }
