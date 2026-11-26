@@ -224,6 +224,7 @@ object Agent {
         sb.append("Steps: open_app with the app name, then read_screen, then tap, type_text, scroll or press_key. Every action returns the new screen. Read it before the next action and use the numbers from the latest screen only.\n")
         sb.append("Example. User: message Sam on WhatsApp that I am running late. You: open_app(name=WhatsApp), read_screen(), tap the chat called Sam (or tap Search, type_text(text=Sam), tap Sam), tap the message field, type_text(text=I am running late), tap Send, then tell the user it is sent.\n")
         sb.append("When the user asks you to send a message, write the message yourself from what they said, in their voice, short and natural, and send it. If a needed detail is missing, ask the user for it before you start.\n")
+        sb.append("After every tap, read what the result says was tapped. If it was the wrong thing, correct it. Only say a message was sent after you tapped the Send button and the new screen shows the message in the chat.\n")
         sb.append("Never type passwords, card numbers or codes. Never confirm a payment or a purchase and never delete anything unless the user asked for exactly that.\n")
         if (!control) {
             sb.append("App control is OFF right now, so read_screen, tap, type_text, scroll and press_key will fail. If a task needs them, tell the user to turn on Control other apps in the Settings tab and then ask again.\n")
