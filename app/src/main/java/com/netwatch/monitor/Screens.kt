@@ -353,7 +353,7 @@ fun DomainDialog(vm: MainViewModel, info: DomainInfo, onDismiss: () -> Unit) {
     }
     val effective = VpnState.ruleFor(d)
     val verdict = Trackers.classify(d)
-    val firstParty = verdict != null && Trackers.isFirstParty(info.pkg, verdict.company)
+    val firstParty = verdict != null && Trackers.exempt(verdict, info.pkg)
     val parent = parentDomain(d)
     val viaParent = if (exact == null && effective != null) " (from a rule for a parent address)" else ""
 

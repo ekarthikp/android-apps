@@ -383,7 +383,7 @@ class MonitorVpnService : VpnService() {
     private fun decide(q: Packets.DnsQuestion?, pkg: String?): Pair<Boolean, Boolean> {
         if (q == null) return false to false
         val verdict = Trackers.classify(q.name)
-        val firstParty = verdict != null && Trackers.isFirstParty(pkg, verdict.company)
+        val firstParty = verdict != null && Trackers.exempt(verdict, pkg)
         val rule = VpnState.ruleFor(q.name)
         val tracker = (verdict != null && !firstParty) || rule == Rule.BLOCK
         val block = when (rule) {

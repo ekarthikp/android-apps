@@ -170,8 +170,12 @@ object Packets {
     }
 }
 
-/** Why a domain was flagged. [autoBlock] is false for heuristic guesses (flag only). */
-class Verdict(val company: String, val autoBlock: Boolean)
+/**
+ * Why a domain was flagged. [autoBlock] is false for guesses and for services whose blocking can break
+ * logins or payments (flag only). [telemetry] marks pure data collection: it's flagged even inside the
+ * company's own apps, because blocking it doesn't break them.
+ */
+class Verdict(val company: String, val autoBlock: Boolean, val telemetry: Boolean = false)
 
 object Trackers {
     const val LIKELY = "Likely analytics"
@@ -191,7 +195,10 @@ object Trackers {
             "Meta (Facebook)", "connect.facebook.net", "an.facebook.com", "pixel.facebook.com",
             "graph.facebook.com", "graph.instagram.com",
         )
-        add("Microsoft", "clarity.ms", "events.data.microsoft.com", "vortex.data.microsoft.com", "appcenter.ms", "browser.events.data.msn.com")
+        add(
+            "Microsoft", "clarity.ms", "events.data.microsoft.com", "vortex.data.microsoft.com", "appcenter.ms",
+            "browser.events.data.msn.com", "pipe.aria.microsoft.com",
+        )
         add("AppsFlyer", "appsflyer.com", "appsflyersdk.com")
         add("Adjust", "adjust.com", "adjust.io", "adjust.net.in")
         add("Branch", "branch.io")
@@ -202,9 +209,26 @@ object Trackers {
         add("Segment", "segment.io")
         add("Braze", "braze.com", "appboy.com")
         add("OneSignal", "onesignal.com")
-        add("Datadog", "datadoghq.com", "datadoghq.eu", "browser-intake-datadoghq.com")
+        add(
+            "Datadog", "datadoghq.com", "datadoghq.eu", "browser-intake-datadoghq.com",
+            "browser-intake-us3-datadoghq.com", "browser-intake-us5-datadoghq.com",
+            "browser-intake-ap1-datadoghq.com", "datadoghq-browser-agent.com",
+        )
         add("Sentry", "sentry.io")
         add("Sift (fraud detection)", "siftscience.com", "sift.com")
+        add("Riskified (fraud detection)", "riskified.com")
+        add("Umeng (Alibaba)", "umeng.com", "umengcloud.com", "umeng.co")
+        add("Qihoo 360", "s.360.cn")
+        add("Tencent Bugly", "bugly.qq.com")
+        add("Beizi Ads", "beizi.biz")
+        add("DO Global", "stat.doglobal.net")
+        add("MoEngage", "moengage.com")
+        add("Iterable", "iterable.com")
+        add("Nord Security analytics", "napps-1.com")
+        add("Mozilla telemetry", "incoming.telemetry.mozilla.org")
+        add("Samsung diagnostics", "dqa.samsung.com")
+        add("Raptive (AdThrive)", "adthrive.com", "rapt-c-0.net", "rapt-c-1.net")
+        add("Google", "adtrafficquality.google")
         add("Yahoo / Flurry", "flurry.com", "analytics.yahoo.com")
         add("Bugsnag", "bugsnag.com")
         add("New Relic", "newrelic.com", "nr-data.net")
@@ -247,8 +271,23 @@ object Trackers {
         add("Smaato", "smaato.net")
     }
 
+    /** Flagged but not blocked automatically (blocking can break logins, payments or the system). */
+    private val flagOnly = setOf(
+        "Sift (fraud detection)", "Riskified (fraud detection)", "Samsung diagnostics",
+    )
+
+    /** Pure data collection: flagged even in the company's own apps (blocking doesn't break them). */
+    private val telemetryDomains = setOf(
+        "firebaselogging.googleapis.com", "firebaselogging-pa.googleapis.com", "app-measurement.com",
+        "app-analytics-services.com", "google-analytics.com", "crashlytics.com", "firebase-measurement.googleapis.com",
+        "events.data.microsoft.com", "vortex.data.microsoft.com", "pipe.aria.microsoft.com", "appcenter.ms",
+        "browser.events.data.msn.com", "analytics.twitter.com", "analytics.tiktok.com", "mc.yandex.ru",
+        "appmetrica.yandex.net", "incoming.telemetry.mozilla.org", "napps-1.com",
+    )
+
     /** First labels that usually mean analytics collection. Flagged, never auto-blocked. */
     private val likelyLabels = setOf(
+        "otel", "rum", "applytics",
         "collect", "collector", "telemetry", "analytics", "metrics", "stats", "tracking", "track",
         "beacon", "pixel", "log", "logs", "logging", "events", "event", "insight", "insights",
     )
@@ -275,13 +314,32 @@ object Trackers {
         }
     }
 
+    private fun matchesSuffix(domain: String, set: Set<String>): Boolean {
+        var d = domain
+        while (true) {
+            if (d in set) return true
+            val dot = d.indexOf('.')
+            if (dot < 0 || dot == d.length - 1) return false
+            d = d.substring(dot + 1)
+        }
+    }
+
     fun classify(domain: String): Verdict? {
-        ownerOf(domain)?.let { return Verdict(it, true) }
+        // Meta's "netseer" probes tie your different IP addresses together (e.g. your VPN IP and home IP).
+        if (domain.contains("-netseer-ipaddr-assoc.") && domain.endsWith(".fbcdn.net")) {
+            return Verdict("Meta (Facebook)", autoBlock = true, telemetry = true)
+        }
+        ownerOf(domain)?.let {
+            return Verdict(it, autoBlock = it !in flagOnly, telemetry = matchesSuffix(domain, telemetryDomains))
+        }
         val first = domain.substringBefore('.')
         val parts = domain.count { it == '.' }
         if (parts >= 2 && first in likelyLabels) return Verdict(LIKELY, false)
         return null
     }
+
+    /** True when [verdict] shouldn't count against [pkg]: the app's own company, and not pure telemetry. */
+    fun exempt(verdict: Verdict, pkg: String?): Boolean = !verdict.telemetry && isFirstParty(pkg, verdict.company)
 
     fun isFirstParty(pkg: String?, company: String): Boolean {
         if (pkg == null) return false
