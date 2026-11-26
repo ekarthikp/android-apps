@@ -50,7 +50,10 @@ public final class WgTunnel {
     private final byte[] mac1Key;
     private final byte[] cookieKey;
     private final byte[] staticShared;
-    private final InetSocketAddress endpoint;
+    private final InetSocketAddress[] endpoints;
+    private volatile int endpointIndex;
+    private volatile InetSocketAddress endpoint;
+    private volatile boolean awaitingReply;
     private final int keepaliveMs;
     private final Listener listener;
     private final SecureRandom rng = new SecureRandom();
@@ -92,7 +95,7 @@ public final class WgTunnel {
     public final AtomicInteger rejectedReceived = new AtomicInteger();
     public volatile long lastReceivedAny;
     public volatile String lastError = "";
-    public final String endpointText;
+    public volatile String repliedFrom = "";
 
     private static final class Keypair {
         final byte[] sendKey;
@@ -151,17 +154,21 @@ public final class WgTunnel {
 
     public WgTunnel(byte[] privateKey, byte[] peerPublicKey, byte[] presharedKey, InetSocketAddress endpoint,
                     int persistentKeepaliveSec, Listener listener) {
+        this(privateKey, peerPublicKey, presharedKey, new InetSocketAddress[]{endpoint}, persistentKeepaliveSec, listener);
+    }
+
+    /** Several candidate addresses (e.g. all IPs behind a hostname): tried in turn until one answers. */
+    public WgTunnel(byte[] privateKey, byte[] peerPublicKey, byte[] presharedKey, InetSocketAddress[] endpoints,
+                    int persistentKeepaliveSec, Listener listener) {
         this.staticPriv = privateKey.clone();
         this.staticPub = WgCrypto.publicKey(staticPriv);
         this.peerPub = peerPublicKey.clone();
         this.psk = presharedKey == null ? new byte[32] : presharedKey.clone();
         this.mac1Key = WgCrypto.hash(LABEL_MAC1, peerPub);
         this.cookieKey = WgCrypto.hash(LABEL_COOKIE, peerPub);
-        this.endpointText = endpoint.getAddress() != null
-            ? endpoint.getAddress().getHostAddress() + ":" + endpoint.getPort()
-            : endpoint.toString();
         this.staticShared = WgCrypto.x25519(staticPriv, peerPub);
-        this.endpoint = endpoint;
+        this.endpoints = endpoints.clone();
+        this.endpoint = endpoints[0];
         this.keepaliveMs = Math.max(0, persistentKeepaliveSec) * 1000;
         this.listener = listener;
     }
@@ -185,6 +192,20 @@ public final class WgTunnel {
         if (timerThread != null) timerThread.interrupt();
         current = null;
         previous = null;
+    }
+
+    private static String text(InetSocketAddress a) {
+        return a.getAddress() != null ? a.getAddress().getHostAddress() + ":" + a.getPort() : a.toString();
+    }
+
+    /** The address currently in use. */
+    public String endpointText() {
+        return text(endpoint);
+    }
+
+    /** How many candidate addresses there are. */
+    public int endpointCount() {
+        return endpoints.length;
     }
 
     public boolean isConnected() {
@@ -266,6 +287,12 @@ public final class WgTunnel {
         synchronized (hsLock) {
             long now = System.currentTimeMillis();
             if (now - hsSentAt < REKEY_TIMEOUT_MS && hsEphPriv != null) return;
+            // The previous attempt got no answer: try the next candidate address.
+            if (awaitingReply && current == null && endpoints.length > 1) {
+                endpointIndex = (endpointIndex + 1) % endpoints.length;
+                endpoint = endpoints[endpointIndex];
+            }
+            awaitingReply = true;
             byte[] c = WgCrypto.hash(CONSTRUCTION);
             byte[] h = WgCrypto.hash(c, IDENTIFIER);
             h = WgCrypto.hash(h, peerPub);
@@ -403,6 +430,18 @@ public final class WgTunnel {
             int n = dp.getLength();
             if (n < 4) continue;
             lastReceivedAny = System.currentTimeMillis();
+            awaitingReply = false;
+            if (dp.getSocketAddress() instanceof InetSocketAddress) {
+                InetSocketAddress from = (InetSocketAddress) dp.getSocketAddress();
+                repliedFrom = text(from);
+                // Stick to the address that answered.
+                for (int i = 0; i < endpoints.length; i++) {
+                    if (endpoints[i].equals(from)) {
+                        endpointIndex = i;
+                        endpoint = endpoints[i];
+                    }
+                }
+            }
             int type = buf[0] & 0xff;
             try {
                 if (type == 4 && n >= 32) {

@@ -83,6 +83,9 @@ object VpnState {
     @Volatile
     var activeTunnel: com.netwatch.monitor.wg.WgTunnel? = null
 
+    /** Our own connection packets that came back into the VPN (would mean they couldn't leave the phone). */
+    val loopedPackets = java.util.concurrent.atomic.AtomicInteger()
+
     @Volatile
     var blockTrackers = true
 

@@ -547,6 +547,7 @@ fun ConnectionDetailsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
     val verdict = when {
         d == null -> "The connection isn't running."
         d.connected -> "Connected. Last handshake ${fmtAgo(d.lastHandshake)}."
+        d.looped > 0 -> "NetWatch's connection packets couldn't leave your phone (${d.looped} came back). Please send me this report."
         d.error.isNotEmpty() -> "Your phone couldn't send to the server: ${d.error}. Check your internet connection."
         d.rejected > 0 && d.responses == 0 ->
             "The server answered, but its replies didn't match this file. The file may belong to a different server. " +
@@ -563,7 +564,9 @@ fun ConnectionDetailsDialog(vm: MainViewModel, onDismiss: () -> Unit) {
         appendLine("NetWatch connection details")
         appendLine(summary)
         if (d != null) {
-            appendLine("Endpoint used: ${d.endpoint}")
+            appendLine("Endpoint used: ${d.endpoint} (${d.candidates} address${if (d.candidates == 1) "" else "es"} to try)")
+            appendLine("Replied from: ${d.repliedFrom.ifEmpty { "nobody yet" }}")
+            appendLine("Packets stuck on phone: ${d.looped}")
             appendLine("Handshake attempts: ${d.attempts}")
             appendLine("Handshake replies: ${d.responses} · busy replies: ${d.cookies} · rejected: ${d.rejected}")
             appendLine("Data packets received: ${d.data}")

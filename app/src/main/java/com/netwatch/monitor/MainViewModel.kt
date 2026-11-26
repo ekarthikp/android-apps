@@ -88,6 +88,9 @@ data class TunnelDiag(
     val rx: Long,
     val error: String,
     val connected: Boolean,
+    val candidates: Int,
+    val repliedFrom: String,
+    val looped: Int,
 )
 
 data class IpInfo(val ip: String, val city: String, val country: String, val org: String)
@@ -232,7 +235,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val t = VpnState.activeTunnel
         _diag.value = t?.let {
             TunnelDiag(
-                endpoint = it.endpointText,
+                endpoint = it.endpointText(),
                 attempts = it.initiationsSent.get(),
                 responses = it.responsesReceived.get(),
                 cookies = it.cookiesReceived.get(),
@@ -244,6 +247,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 rx = it.rxBytes.get(),
                 error = it.lastError ?: "",
                 connected = it.isConnected,
+                candidates = it.endpointCount(),
+                repliedFrom = it.repliedFrom ?: "",
+                looped = VpnState.loopedPackets.get(),
             )
         }
     }

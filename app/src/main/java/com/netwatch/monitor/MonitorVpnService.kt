@@ -60,6 +60,7 @@ class MonitorVpnService : VpnService() {
     @Volatile private var tunnel: WgTunnel? = null
     @Volatile private var tunnelDns: ByteArray? = null
     @Volatile private var routeLabel: String? = null
+    @Volatile private var endpointAddrs: Array<InetSocketAddress> = emptyArray()
 
     private lateinit var db: LookupDb
     private lateinit var cm: ConnectivityManager
@@ -115,14 +116,14 @@ class MonitorVpnService : VpnService() {
         val builder = Builder().setSession("NetWatch").addDnsServer(DNS_ADDR).setBlocking(true)
         if (Build.VERSION.SDK_INT >= 29) builder.setMetered(false)
 
-        var endpoint: InetSocketAddress? = null
+        var endpoints: Array<InetSocketAddress>? = null
         if (route != null) {
             VpnState.tunnelStatus.value = "Connecting to ${route.label}…"
-            endpoint = try {
-                // Prefer IPv4: Nord's WireGuard servers may not answer on IPv6.
+            endpoints = try {
+                // Every address behind the name, IPv4 first (Nord's WireGuard servers may not answer on IPv6).
                 val all = InetAddress.getAllByName(route.endpointHost)
-                val addr = all.firstOrNull { it is Inet4Address } ?: all.first()
-                InetSocketAddress(addr, route.endpointPort)
+                    .sortedBy { if (it is Inet4Address) 0 else 1 }
+                all.map { InetSocketAddress(it, route.endpointPort) }.toTypedArray()
             } catch (e: Exception) {
                 VpnState.tunnelStatus.value = "Couldn't find ${route.endpointHost}. Check your internet."
                 VpnState.running.value = false
@@ -169,9 +170,11 @@ class MonitorVpnService : VpnService() {
         val executor = Executors.newFixedThreadPool(8)
         pool = executor
 
-        if (route != null && endpoint != null) {
+        VpnState.loopedPackets.set(0)
+        endpointAddrs = endpoints ?: emptyArray()
+        if (route != null && endpoints != null && endpoints.isNotEmpty()) {
             val t = WgTunnel(
-                route.privateKey, route.peerKey, route.psk, endpoint,
+                route.privateKey, route.peerKey, route.psk, endpoints,
                 if (route.keepalive > 0) route.keepalive else 25,
                 object : WgTunnel.Listener {
                     override fun onPacket(buf: ByteArray, off: Int, len: Int) = onTunnelPacket(buf, off, len)
@@ -251,6 +254,11 @@ class MonitorVpnService : VpnService() {
             if (n == 0) continue
             val t = tunnel
             if (t != null) {
+                if (isToEndpoint(buf, n)) {
+                    // Our own connection packet came back into the VPN: it couldn't leave the phone.
+                    VpnState.loopedPackets.incrementAndGet()
+                    continue
+                }
                 if (isDnsToFake(buf, n)) {
                     val copy = buf.copyOf(n)
                     if (!submit { handleTunnelQuery(copy) }) break
@@ -284,6 +292,17 @@ class MonitorVpnService : VpnService() {
                 // tunnel closed
             }
         }
+    }
+
+    private fun isToEndpoint(b: ByteArray, n: Int): Boolean {
+        if (n < 28 || (b[0].toInt() and 0xF0) != 0x40 || (b[9].toInt() and 0xFF) != 17) return false
+        val ihl = (b[0].toInt() and 0x0F) * 4
+        val port = Packets.u16(b, ihl + 2)
+        for (ep in endpointAddrs) {
+            val a = ep.address.address
+            if (a.size == 4 && ep.port == port && b[16] == a[0] && b[17] == a[1] && b[18] == a[2] && b[19] == a[3]) return true
+        }
+        return false
     }
 
     private fun isDnsToFake(b: ByteArray, n: Int): Boolean {
