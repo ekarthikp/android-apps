@@ -65,6 +65,7 @@ private val suggestions = listOf(
     "Make a small tip calculator web page and save it as tip.html",
     "Set an alarm for 7:00 tomorrow called Gym",
     "Message Sam on WhatsApp saying I will be 10 minutes late",
+    "Send a message to Sam in WhatsApp tomorrow at 7 am - \"book the doctor\"",
     "Open YouTube and search for lo-fi music",
 )
 
@@ -81,6 +82,8 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
         if (items.isNotEmpty()) listState.scrollToItem(items.size)
     }
     LaunchedEffect(Unit) { Agent.refreshStatus() }
+    val scheduled by Scheduler.items.collectAsStateWithLifecycle()
+    val waiting = scheduled.filter { it.status == Scheduler.PENDING }.sortedBy { it.at }
 
     // Android can switch the app-control service off behind the app's back, so keep checking.
     var controlOn by remember { mutableStateOf(ControlService.isOn) }
@@ -116,6 +119,27 @@ fun ChatScreen(onOpenSettings: () -> Unit) {
             }
             IconButton(onClick = { Agent.newChat() }, enabled = !status.busy && items.isNotEmpty()) {
                 Icon(Icons.Filled.Add, contentDescription = "New chat")
+            }
+        }
+
+        if (waiting.isNotEmpty()) {
+            val next = waiting.first()
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onOpenSettings() },
+            ) {
+                Text(
+                    (if (waiting.size == 1) "1 scheduled message" else waiting.size.toString() + " scheduled messages") +
+                        ". Next: " + Scheduler.formatTime(next.at) + " to " + next.contact + ". Tap to see or cancel.",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
             }
         }
 

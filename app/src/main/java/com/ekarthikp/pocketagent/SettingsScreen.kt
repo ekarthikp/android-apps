@@ -48,6 +48,7 @@ fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     val models by ModelStore.states.collectAsStateWithLifecycle()
     val status by Agent.status.collectAsStateWithLifecycle()
+    val scheduled by Scheduler.items.collectAsStateWithLifecycle()
 
     var selected by remember { mutableStateOf(Prefs.selectedModel(context)) }
     var useGpu by remember { mutableStateOf(Prefs.useGpu(context)) }
@@ -61,6 +62,8 @@ fun SettingsScreen() {
     val largeOk = remember { ModelStore.canRunLargeModel(context) }
 
     // Keep download progress, the loaded-model state and the app-control switch up to date.
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Scheduler.load(context) } }
+
     LaunchedEffect(Unit) {
         while (true) {
             withContext(Dispatchers.IO) { ModelStore.refresh(context) }
@@ -96,6 +99,52 @@ fun SettingsScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Settings", style = MaterialTheme.typography.titleLarge)
+
+        // ---- Scheduled messages ----
+        if (scheduled.isNotEmpty()) {
+            Section("Scheduled messages") {
+                Text(
+                    "A message goes out at its time if the phone is unlocked. If the phone is locked with a PIN or fingerprint, it goes out the moment you next unlock it. Tip: with Samsung's Extend Unlock set to keep the phone unlocked at home, the app can wake the phone, send on time and lock it again.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                for (m in scheduled.sortedByDescending { it.at }) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                "To " + m.contact + " in " + m.app + " - " + Scheduler.formatTime(m.at),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text("\"" + m.message + "\"", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                when (m.status) {
+                                    Scheduler.PENDING -> if (m.at <= System.currentTimeMillis()) "Due. Waiting for the phone to be unlocked." else "Waiting for its time."
+                                    Scheduler.SENDING -> "Sending now."
+                                    Scheduler.SENT -> "Sent. " + m.note
+                                    Scheduler.MISSED -> "Skipped. " + m.note
+                                    else -> "Not sent. " + m.note
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (m.status == Scheduler.FAILED || m.status == Scheduler.MISSED) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (m.status == Scheduler.PENDING) {
+                                    OutlinedButton(onClick = { Scheduler.sendNow(context, m.id) }) { Text("Send now") }
+                                    TextButton(onClick = { Scheduler.remove(context, m.id) }) { Text("Cancel") }
+                                } else if (m.status != Scheduler.SENDING) {
+                                    TextButton(onClick = { Scheduler.remove(context, m.id) }) { Text("Clear") }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         // ---- Model ----
         Section("Model") {
@@ -274,7 +323,7 @@ fun SettingsScreen() {
             Text(
                 "Code: writes files into its workspace (see the Files tab), runs JavaScript and shell scripts, and previews web pages. Python cannot run on the phone.\n\n" +
                     "Phone: alarms, timers, calendar events, flashlight, opening apps and web pages, reading a web page.\n\n" +
-                    "Other apps: with app control on, it can send a message for you (WhatsApp and similar apps) and open an app and tap, type and scroll in it.\n\n" +
+                    "Other apps: with app control on, it can send a message for you now or at a time you set (WhatsApp and similar apps), and open an app and tap, type and scroll in it.\n\n" +
                     "Limits: it is a small on-device model, far less capable than cloud assistants. It works best on short, clear tasks, and stops after 16 steps per request.",
                 style = MaterialTheme.typography.bodyMedium,
             )

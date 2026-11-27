@@ -86,9 +86,37 @@ class ControlService : AccessibilityService() {
 
     private var last: ScreenSnapshot? = null
 
+    /** Hears when the user unlocks the phone, so a waiting scheduled message can go out. */
+    private val unlockReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: android.content.Intent?) {
+            Scheduler.runDue(applicationContext)
+        }
+    }
+    private var unlockRegistered = false
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        try {
+            androidx.core.content.ContextCompat.registerReceiver(
+                this,
+                unlockReceiver,
+                android.content.IntentFilter(android.content.Intent.ACTION_USER_PRESENT),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
+            unlockRegistered = true
+        } catch (_: Exception) {
+        }
+        // Catch up on anything that came due while the service was not running.
+        Scheduler.runDue(applicationContext)
+    }
+
+    /** Locks the phone again after this app woke it for a scheduled message. */
+    fun lockScreen() {
+        try {
+            performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+        } catch (_: Exception) {
+        }
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
@@ -98,6 +126,13 @@ class ControlService : AccessibilityService() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        if (unlockRegistered) {
+            unlockRegistered = false
+            try {
+                unregisterReceiver(unlockReceiver)
+            } catch (_: Exception) {
+            }
+        }
         super.onDestroy()
     }
 

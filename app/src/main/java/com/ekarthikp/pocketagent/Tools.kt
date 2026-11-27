@@ -101,7 +101,14 @@ object Tools {
         ToolSpec("fetch_url", "Download a web page and return its text. Needs an internet connection.", listOf(
             Param("url", "string", "Full web address starting with https://"),
         )),
-        ToolSpec("send_message", "Send a chat message to a person in a messaging app such as WhatsApp. Does the whole job by itself: opens the app, finds the person, types the message, presses Send and checks it. Always use this to message someone.", listOf(
+        ToolSpec("schedule_message", "Schedule a chat message to be sent LATER, at a day and time the user gives (for example tomorrow at 7 am). Use this whenever the user names a future time.", listOf(
+            Param("app", "string", "The messaging app, for example WhatsApp"),
+            Param("contact", "string", "The person's name as it appears in the app"),
+            Param("message", "string", "The exact text to send"),
+            Param("day", "string", "today, tomorrow, a weekday like monday, or a date like 2026-12-31", required = false),
+            Param("time", "string", "Time of day, like 7 am or 18:30"),
+        )),
+        ToolSpec("send_message", "Send a chat message NOW to a person in a messaging app such as WhatsApp. Does the whole job by itself: opens the app, finds the person, types the message, presses Send and checks it. Always use this to message someone right away.", listOf(
             Param("app", "string", "The messaging app, for example WhatsApp"),
             Param("contact", "string", "The person's name as it appears in the app"),
             Param("message", "string", "The exact text to send"),
@@ -317,6 +324,9 @@ object Tools {
                 "open_app" -> openApp(app, args.str("name"))
                 "open_url" -> openUrl(app, args.str("url"))
                 "fetch_url" -> fetchUrl(args.str("url"))
+                "schedule_message" -> scheduleMessage(
+                    app, args.str("app"), args.str("contact"), args.rawStr("message").trim(), args.str("day"), args.str("time"),
+                )
                 "send_message" -> Macros.sendMessage(
                     ownPackage = app.packageName,
                     app = args.str("app"),
@@ -487,6 +497,34 @@ object Tools {
         manager.setTorchMode(id, on)
         return if (on) "Flashlight is on." else "Flashlight is off."
     }
+
+    private fun scheduleMessage(
+        context: Context,
+        app: String,
+        contact: String,
+        message: String,
+        day: String,
+        time: String,
+    ): String {
+        val now = System.currentTimeMillis()
+        val at = Scheduler.parseWhen(day, time, now)
+            ?: return "Could not understand the time \"$day $time\". Give day as today, tomorrow, a weekday or YYYY-MM-DD, and time like 7 am or 18:30. Nothing was scheduled."
+        if (at <= now) return "That time (${Scheduler.formatTime(at)}) has already passed. Nothing was scheduled. Ask the user for a time in the future."
+        if (at - now > 366L * 24 * 60 * 60 * 1000) return "That is more than a year away. Nothing was scheduled."
+        val appName = app.ifBlank { "WhatsApp" }
+        val item = Scheduler.add(context, appName, contact, message, at)
+        val sb = StringBuilder()
+        sb.append("Scheduled. The message \"").append(item.message).append("\" will be sent to ").append(item.contact)
+            .append(" in ").append(appName).append(" on ").append(Scheduler.formatTime(at)).append(". ")
+        sb.append("It goes out at that time if the phone is unlocked, otherwise as soon as the phone is next unlocked. The user can see or cancel it in the Settings tab.")
+        if (!ControlService.isOn) {
+            sb.append(" Warning: app control is off right now. It must be on at that time, so tell the user to turn on Control other apps in the Settings tab.")
+        }
+        return sb.toString()
+    }
+
+    /** Opens an installed app by its name. Used by the scheduled-message sender too. */
+    fun openAppByName(context: Context, name: String): String = openApp(context, name)
 
     private fun openApp(context: Context, name: String): String {
         if (name.isEmpty()) return "An app name is needed."

@@ -86,6 +86,9 @@ object Agent {
             }
             ModelStore.refresh(app)
             refreshStatus()
+            // Alarms are dropped when the phone restarts or the app is updated; set them again.
+            Scheduler.rearm(app)
+            Scheduler.runDue(app)
         }
     }
 
@@ -99,6 +102,13 @@ object Agent {
 
     private fun addInfo(text: String) {
         add(ChatItem(nextId(), Roles.INFO, text))
+    }
+
+    /** Adds a note to the chat from outside a task, for example when a scheduled message goes out. */
+    fun note(context: Context, text: String) {
+        init(context)
+        addInfo(text)
+        scope.launch(Dispatchers.IO) { save() }
     }
 
     private fun change(id: Long, transform: (ChatItem) -> ChatItem) {
@@ -220,7 +230,9 @@ object Agent {
         sb.append("Only JavaScript, HTML, CSS and shell scripts can run on this phone. Python and other languages cannot run here, but you can still write them to a file. ")
         sb.append("Put short code in your reply inside ``` fences. Save longer code to a file and tell the user the file name.\n\n")
         sb.append("Phone tasks: use set_alarm, set_timer, add_calendar_event, flashlight, open_app, open_url and fetch_url. Use device_status when you need the time or date.\n\n")
-        sb.append("Messaging: to message someone, call send_message(app, contact, message). It opens the app, finds the person, types, presses Send and checks. ")
+        sb.append("Messaging later: if the user names a future time (tomorrow at 7 am, tonight at 9, on monday), call schedule_message(app, contact, message, day, time) and do NOT call send_message. Copy the day and time words from the user. If the user puts the message in quotes, use exactly those words. ")
+        sb.append("Example. User: send a message to Sam in whatsapp tomorrow at 7 am - \"call the bank\". You: schedule_message(app=WhatsApp, contact=Sam, message=call the bank, day=tomorrow, time=7 am). Then tell the user what the result says.\n")
+        sb.append("Messaging now: to message someone right away, call send_message(app, contact, message). It opens the app, finds the person, types, presses Send and checks. ")
         sb.append("Write the message yourself from what the user said, in the user's own voice, short and natural. If a needed detail is missing (for example the reason they mention), ask the user first. ")
         sb.append("Example. User: message Sam on WhatsApp that I am running late. You: send_message(app=WhatsApp, contact=Sam, message=I am running late). Then tell the user exactly what the result says, and never send the same message twice.\n")
         sb.append("Other apps: you CAN use any app on this phone by working its screen the way a person does. Never say you have no access to an app. ")
