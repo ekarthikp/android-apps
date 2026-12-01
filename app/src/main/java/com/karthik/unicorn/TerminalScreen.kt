@@ -4,6 +4,7 @@ package com.karthik.unicorn
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
@@ -213,13 +214,16 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
         },
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad).imePadding()) {
-            SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
+            // Each line is selectable on its own: a selection spanning lazy rows crashes Compose
+            // when a selected row scrolls away. "Copy all" in the top bar copies everything.
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest),
                     contentPadding = PaddingValues(12.dp),
                 ) {
                     itemsIndexed(lines) { _, l ->
+                        SelectionContainer {
                         Text(
                             l.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 17.sp,
                             color = when (l.kind) {
@@ -229,6 +233,7 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
                                 LineKind.INFO -> MaterialTheme.colorScheme.onSurfaceVariant
                             },
                         )
+                        }
                     }
                 }
             }

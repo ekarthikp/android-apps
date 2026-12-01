@@ -287,18 +287,20 @@ private fun ParagraphView(blocks: List<String>, q: String, hit: Hit?) {
     val bg = LocalExtra.current.accent.copy(alpha = 0.3f)
     val strong = LocalExtra.current.accent.copy(alpha = 0.7f)
     LaunchedEffect(hit) { if (hit != null) try { state.animateScrollToItem((hit.block - 1).coerceAtLeast(0)) } catch (t: Throwable) { } }
-    SelectionContainer {
+    // Each paragraph is selectable on its own: a selection spanning lazy rows crashes Compose
+    // when a selected row scrolls away.
+    run {
         LazyColumn(state = state, modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             item { Spacer(Modifier.height(12.dp)) }
             items(blocks.size) { i ->
                 val p = blocks[i]
                 if (p.isBlank()) Spacer(Modifier.height(10.dp))
-                else Text(
+                else SelectionContainer { Text(
                     marked(p, q, i, hit, bg, strong),
                     fontSize = 16.sp, lineHeight = 26.sp,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                )
+                ) }
             }
             item { Spacer(Modifier.height(32.dp)) }
         }

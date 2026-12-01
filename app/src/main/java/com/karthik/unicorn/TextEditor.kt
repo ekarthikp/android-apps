@@ -88,6 +88,8 @@ import java.security.MessageDigest
 
 private const val MAX_LOAD = 2 * 1024 * 1024
 private const val MAX_EDIT = 300 * 1024
+/** Largest text shown in "Select text" mode and copied by "Copy all" (bigger texts are slow to lay out and too big for the clipboard). */
+private const val MAX_SELECT = 512 * 1024
 private const val KEEP_VERSIONS = 10
 private const val CHUNK = 4000
 private const val MAX_MATCHES = 10000
@@ -201,6 +203,10 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
     var lossy by remember { mutableStateOf(false) }   // not valid UTF-8: saving would replace the bad bytes
     var editing by remember { mutableStateOf(false) }
     var field: TextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+    // "Select text" mode: the whole text in one read-only field, so a selection can span many lines.
+    // (Selecting across the rows of the scrolling list crashes Compose once a selected row scrolls away.)
+    var selecting by remember { mutableStateOf(false) }
+    var selField: TextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
     var saving by remember { mutableStateOf(false) }
 
     var wrap by remember { mutableStateOf(true) }
@@ -280,6 +286,8 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
         val off = matches[k]
         if (editing) {
             field = field.copy(selection = TextRange(off, (off + query.length).coerceAtMost(field.text.length)))
+        } else if (selecting) {
+            selField = selField.copy(selection = TextRange(off, (off + query.length).coerceAtMost(selField.text.length)))
         } else {
             val row = rowOfOffset(off)
             scope.launch { try { listState.animateScrollToItem((row - 3).coerceAtLeast(0)) } catch (t: Throwable) { } }
@@ -310,8 +318,12 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
 
     fun leave(action: () -> Unit) { if (dirty) pendingLeave = action else action() }
 
-    BackHandler(enabled = dirty || findOpen) {
-        if (findOpen && !dirty) { findOpen = false; query = "" } else pendingLeave = onBack
+    BackHandler(enabled = dirty || findOpen || selecting) {
+        when {
+            findOpen && !dirty -> { findOpen = false; query = "" }
+            selecting -> selecting = false
+            else -> pendingLeave = onBack
+        }
     }
 
     Scaffold(topBar = {
@@ -321,15 +333,18 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
             subtitle = when {
                 loading -> "Loading"
                 editing -> if (dirty) "Edited" else "Editing"
+                selecting -> "Long-press, then drag the handles"
                 else -> "${lines.lineStarts.size} lines  ·  ${formatSize(fileSize)}"
             },
         ) {
             IconButton(onClick = { findOpen = !findOpen; if (!findOpen) query = "" }) { Icon(Icons.Default.Search, contentDescription = "Find") }
-            if (editing) {
+            if (selecting) {
+                IconButton(onClick = { selecting = false }) { Icon(Icons.Default.Check, contentDescription = "Done selecting") }
+            } else if (editing) {
                 IconButton(onClick = { doSave {} }, enabled = dirty && !saving) { Icon(Ic.Save, contentDescription = "Save") }
                 IconButton(onClick = { leave { editing = false; field = TextFieldValue(text) } }) { Icon(Icons.Default.Check, contentDescription = "Stop editing") }
             } else if (canEdit) {
-                IconButton(onClick = { field = TextFieldValue(text); editing = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit") }
+                IconButton(onClick = { selecting = false; field = TextFieldValue(text); editing = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit") }
             }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
@@ -349,6 +364,21 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
                     }
                     DropdownMenuItem(text = { Text("Larger text") }, onClick = { fontSize = (fontSize + 1f).coerceAtMost(28f) })
                     DropdownMenuItem(text = { Text("Smaller text") }, onClick = { fontSize = (fontSize - 1f).coerceAtLeast(8f) })
+                    if (!editing && !selecting && !loading && loadError == null) {
+                        DropdownMenuItem(text = { Text("Select text") }, onClick = {
+                            menu = false
+                            if (text.length > MAX_SELECT) toast(ctx, "This file is too large to select all at once. Long-press a line to copy from it.")
+                            else { selField = TextFieldValue(text); selecting = true }
+                        })
+                    }
+                    if (!loading && loadError == null) {
+                        DropdownMenuItem(text = { Text("Copy all") }, onClick = {
+                            menu = false
+                            val all = if (editing) field.text else text
+                            if (all.length > MAX_SELECT) toast(ctx, "Too large to copy. Use Share instead.")
+                            else { copyText(ctx, nameOf(path), all); toast(ctx, "Copied") }
+                        })
+                    }
                     DropdownMenuItem(text = { Text("Go to line") }, onClick = { menu = false; gotoOpen = true })
                     DropdownMenuItem(text = { Text("Version history") }, onClick = { menu = false; historyOpen = true })
                     DropdownMenuItem(text = { Text("Share") }, onClick = {
@@ -391,6 +421,17 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
                     modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
                 )
+                selecting -> BasicTextField(
+                    value = selField,
+                    onValueChange = { v -> if (v.text == selField.text) selField = v },
+                    readOnly = true,
+                    textStyle = TextStyle(
+                        fontFamily = FontFamily.Monospace, fontSize = fontSize.sp, lineHeight = (fontSize * 1.45f).sp,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
+                )
                 else -> {
                     val rows = lines.rows
                     val numWidth = (rows.size.toString().length * fontSize * 0.62f + 14f).dp
@@ -400,7 +441,9 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
                     val currentBg = LocalExtra.current.accent.copy(alpha = 0.75f)
                     val numColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                     val textColor = MaterialTheme.colorScheme.onBackground
-                    SelectionContainer {
+                    // No SelectionContainer around the list: one that spans lazy rows crashes when a selected
+                    // row scrolls out of view. Each line is selectable on its own; "Select text" spans lines.
+                    run {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize().let { if (wrap) it else it.horizontalScroll(hScroll) },
@@ -417,13 +460,16 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
                                         textAlign = TextAlign.End,
                                         modifier = Modifier.width(numWidth).padding(end = 10.dp),
                                     )
-                                    Text(
-                                        styled,
-                                        fontFamily = FontFamily.Monospace, fontSize = fontSize.sp,
-                                        lineHeight = (fontSize * 1.45f).sp, color = textColor,
-                                        softWrap = wrap,
-                                        modifier = if (wrap) Modifier.weight(1f).padding(end = 12.dp) else Modifier.padding(end = 24.dp),
-                                    )
+                                    Box(if (wrap) Modifier.weight(1f).padding(end = 12.dp) else Modifier.padding(end = 24.dp)) {
+                                        SelectionContainer {
+                                            Text(
+                                                styled,
+                                                fontFamily = FontFamily.Monospace, fontSize = fontSize.sp,
+                                                lineHeight = (fontSize * 1.45f).sp, color = textColor,
+                                                softWrap = wrap,
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
