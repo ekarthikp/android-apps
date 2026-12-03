@@ -71,6 +71,23 @@ try_root() {
   ROOT=no
   [ "$(adb shell id -u 2>/dev/null | tr -d '\r')" = "0" ] && ROOT=yes
   log "adb root: $ROOT"
+  # A failed adb root can leave the device offline: reconnect before going on.
+  if ! adb shell true >/dev/null 2>&1; then
+    log "device unreachable after adb root; reconnecting"
+    adb reconnect offline >/dev/null 2>&1 || true
+    adb reconnect >/dev/null 2>&1 || true
+    wait_boot
+  fi
+}
+
+install_apk() {
+  for attempt in 1 2 3; do
+    adb install -r -t -g "$1" >>"$LOG" 2>&1 && return 0
+    log "install of $1 failed (attempt $attempt); reconnecting"
+    adb reconnect offline >/dev/null 2>&1 || true
+    wait_boot
+  done
+  return 1
 }
 
 device_setup() {
@@ -147,9 +164,9 @@ device_setup
 APP_OK=no
 TEST_OK=no
 log "installing $APP_APK"
-if [ -f "$APP_APK" ] && adb install -r -t -g "$APP_APK" >>"$LOG" 2>&1; then APP_OK=yes; fi
+if [ -f "$APP_APK" ] && install_apk "$APP_APK"; then APP_OK=yes; fi
 log "installing $TEST_APK"
-if [ -f "$TEST_APK" ] && adb install -r -t -g "$TEST_APK" >>"$LOG" 2>&1; then TEST_OK=yes; fi
+if [ -f "$TEST_APK" ] && install_apk "$TEST_APK"; then TEST_OK=yes; fi
 log "app installed: $APP_OK, test apk installed: $TEST_OK"
 [ "$APP_OK" = yes ] && grant
 

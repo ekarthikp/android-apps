@@ -23,3 +23,8 @@ Gotchas and their fixes. Added with `log.py issue`.
 - **Seen:** 2026-12-03
 - **What happens:** Section titles render uppercase (SectionTitle uses text.uppercase()); tests must match the rendered text
 - **Fix or workaround:** match 'LIBRARY', or match case-insensitively
+
+### Screen tests: toast after withContext(IO) threw
+- **Seen:** 2026-12-03
+- **What happens:** Compose UI tests resume coroutines on the background thread; toast() there threw and stopped the screen's coroutines (vault spinner forever, editor stuck on Edited)
+- **Fix or workaround:** toast() posts to the main thread when called off it
