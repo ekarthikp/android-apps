@@ -73,8 +73,12 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
+/** Safe from any thread: a toast made off the main thread would throw, so it is posted to the main thread. */
 fun toast(ctx: Context, msg: String) {
-    Toast.makeText(ctx.applicationContext, msg, Toast.LENGTH_SHORT).show()
+    val app = ctx.applicationContext ?: ctx
+    val show = Runnable { try { Toast.makeText(app, msg, Toast.LENGTH_SHORT).show() } catch (t: Throwable) { } }
+    val main = android.os.Looper.getMainLooper()
+    if (android.os.Looper.myLooper() == main) show.run() else android.os.Handler(main).post(show)
 }
 
 /** Colours every TopAppBar in the app must use, so the bar matches the theme. */

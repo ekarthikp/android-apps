@@ -203,6 +203,9 @@ jobs:
               crash = read(os.path.join(emu, "screen/logcat-crash-buffer.txt"))
               if crash.strip():
                   put("screen/logcat-crash-buffer.txt", crash)
+              lc = read(os.path.join(emu, "screen/logcat.txt"))
+              if lc.strip():
+                  put("screen/logcat.txt", lc)
           else:
               summary.append("screen tests: failed - not run (%s)" % not_run)
 

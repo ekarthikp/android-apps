@@ -81,10 +81,13 @@ abstract class ScreenTestBase {
         return false
     }
 
+    /** The last exception fetching nodes threw (an exception from the app is rethrown there), for reports. */
+    private var lastFetchError: Throwable? = null
+
     /** Index (in onAllNodes(m)) of the first match that is on screen, or -1. */
     protected fun visibleIndex(m: SemanticsMatcher): Int {
         val all = rule.onAllNodes(m)
-        val nodes: List<SemanticsNode> = try { all.fetchSemanticsNodes() } catch (t: Throwable) { emptyList() }
+        val nodes: List<SemanticsNode> = try { all.fetchSemanticsNodes() } catch (t: Throwable) { lastFetchError = t; emptyList() }
         for (i in nodes.indices) {
             val ok = try { onScreen(nodes[i]) } catch (t: Throwable) { false }
             if (!ok) continue
@@ -136,11 +139,18 @@ abstract class ScreenTestBase {
      * unmerged semantics trees, so a CI log shows exactly what was on screen. The report also goes to logcat.
      */
     protected fun waitOrExplain(what: String, timeoutMs: Long, m: SemanticsMatcher?, condition: () -> Boolean) {
+        var lastError: Throwable? = null
+        lastFetchError = null
         try {
-            rule.waitUntil(timeoutMs) { condition() }
+            rule.waitUntil(timeoutMs) {
+                try { condition() } catch (t: Throwable) { lastError = t; false }
+            }
         } catch (e: ComposeTimeoutException) {
             val report = StringBuilder()
             report.append("Timed out after ").append(timeoutMs).append(" ms waiting for ").append(what).append('\n')
+            val le = lastError ?: lastFetchError
+            if (le != null) report.append("Last error while checking (often an exception thrown in the app):\n")
+                .append(Log.getStackTraceString(le)).append('\n')
             if (m != null) report.append(describeMatches(m))
             report.append(screenDump())
             report.append(threadDump())

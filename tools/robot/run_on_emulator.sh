@@ -174,10 +174,12 @@ fi
 # ---------------------------------------------------------------- screen tests
 if [ "$APP_OK" = yes ] && [ "$TEST_OK" = yes ]; then
   log "screen tests: am instrument"
+  adb logcat -G 16M >/dev/null 2>&1
   adb logcat -b all -c >/dev/null 2>&1
   timeout 1200 adb shell am instrument -w -r "$TEST_PKG/$RUNNER" 2>&1 | tr -d '\r' > "$OUT/screen/instrument.txt"
   RC=${PIPESTATUS[0]}
   adb logcat -d -b crash > "$OUT/screen/logcat-crash-buffer.txt" 2>&1
+  adb logcat -d -v threadtime UnicornScreenTest:V AndroidRuntime:V System.err:W "*:E" 2>&1 | tr -d '\r' | tail -n 4000 > "$OUT/screen/logcat.txt"
   S="$OUT/screen/instrument.txt"
   if [ "$RC" -eq 124 ]; then
     echo "TIMEOUT: am instrument did not finish in 1200 s" >> "$S"
