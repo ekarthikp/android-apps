@@ -16,7 +16,7 @@ android {
         targetSdk = 36
         versionCode = 3
         versionName = "1.1.1"
-        ndk { abiFilters += listOf("arm64-v8a") }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -32,9 +32,12 @@ android {
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("app")
+            ndk { abiFilters += listOf("arm64-v8a") }
         }
         debug {
             signingConfig = signingConfigs.getByName("app")
+            // x86_64 too, so the CI emulator can run the debug build (crash robot and screen tests)
+            ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         }
     }
 
@@ -45,6 +48,12 @@ android {
     buildFeatures {
         compose = true
         aidl = true
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+        animationsDisabled = true
     }
     lint {
         checkReleaseBuilds = false
@@ -77,6 +86,23 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // ---- Tests (see docs/stability-plan.md) ----
+    // JVM tests with Robolectric: app/src/test (run on JDK 21, Robolectric SDK 35)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core:1.7.0")
+    testImplementation("androidx.test.ext:junit:1.3.0")
+    testImplementation(platform("androidx.compose:compose-bom:2025.08.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    // Screen tests on the CI emulator: app/src/androidTest
+    androidTestImplementation(platform("androidx.compose:compose-bom:2025.08.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test:core:1.7.0")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test:rules:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     // Elevated access (Android/data, /data/data) without root
     implementation("dev.rikka.shizuku:api:13.1.5")

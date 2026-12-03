@@ -12,6 +12,7 @@ A name that is a member of an implicit Android/Compose receiver (for example ins
 explicit receiver (`val p = Paint(); p.color = ...`) or add a comment line to that file:
     // check:allow color strokeWidth
 Usage: python3 tools/check.py --all            check every source file
+       add  --src app/src/test/java/com/karthik/unicorn  to also check (and compile with) test sources
        python3 tools/check.py FILE.kt ...      report only on these files
        add  --has "File.kt::text"  to require that a file contains some text
 Last line printed is PASS or FAIL; exit code is 0 on PASS.
@@ -62,14 +63,22 @@ def main():
     has = []
     while "--has" in args:
         i = args.index("--has"); has.append(args[i + 1]); del args[i:i + 2]
-    all_files = sorted(glob.glob(os.path.join(SRC, "**/*.kt"), recursive=True))
+    extra_roots = []
+    while "--src" in args:
+        i = args.index("--src"); extra_roots.append(os.path.join(ROOT, args[i + 1])); del args[i:i + 2]
+    main_files = sorted(glob.glob(os.path.join(SRC, "**/*.kt"), recursive=True))
+    extra_files = sorted(f for r in extra_roots for f in glob.glob(os.path.join(r, "**/*.kt"), recursive=True))
+    all_files = main_files + extra_files
     if "--all" in args or not args:
         targets = set(all_files)
     else:
         targets = set()
         for a in args:
             cand = a if os.path.isabs(a) else os.path.join(ROOT, a)
-            if not os.path.exists(cand) and os.sep not in a: cand = os.path.join(SRC, a)
+            if not os.path.exists(cand) and os.sep not in a:
+                cand = os.path.join(SRC, a)
+                for r in extra_roots:
+                    if os.path.exists(os.path.join(r, a)): cand = os.path.join(r, a)
             targets.add(os.path.abspath(cand))
     fails, review = [], []
     for t in sorted(targets):

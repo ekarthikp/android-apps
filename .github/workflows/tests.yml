@@ -1,0 +1,253 @@
+name: Tests
+# Unit tests (Robolectric), screen tests and the monkey crash robot on an emulator.
+# Results go to the branch test-results-<branch> (read by tools/ci_tests.sh).
+on:
+  push:
+    branches-ignore: ["apk-builds-*", "test-results-*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      APP_APK: app/build/outputs/apk/debug/app-debug.apk
+      TEST_APK: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.13"
+      - name: Prepare output folder
+        run: mkdir -p ci-out
+
+      - name: 1. Unit tests
+        id: unit
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :app:testDebugUnitTest 2>&1 | tee ci-out/unit-log.txt
+
+      - name: 2. Build debug and test APKs
+        id: build
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee ci-out/build-log.txt
+          test -f "$APP_APK" && test -f "$TEST_APK"
+
+      - name: 3. Seed files
+        id: seed
+        continue-on-error: true
+        run: python3 tools/robot/make_seed.py ci-out/seed
+
+      - name: Enable KVM
+        if: steps.build.outcome == 'success'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: 4. Screen tests and crash robot on the emulator
+        id: emulator
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 55
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 4096M
+          heap-size: 512M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          # Each line of script runs on its own, so the whole run is one bash script.
+          script: bash tools/robot/run_on_emulator.sh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ci-out/seed ci-out/emulator
+
+      - name: 5. Publish test-results branch
+        id: publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UNIT_OUTCOME: ${{ steps.unit.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          SEED_OUTCOME: ${{ steps.seed.outcome }}
+          EMULATOR_OUTCOME: ${{ steps.emulator.outcome }}
+        run: |
+          OUT_BRANCH="test-results-$(echo "$GITHUB_REF_NAME" | tr '/' '-')"
+          OUT_DIR="$(mktemp -d)"
+          export OUT_DIR
+          python3 - <<'PY'
+          import glob, os, shutil
+          import xml.etree.ElementTree as ET
+
+          out = os.environ["OUT_DIR"]
+          emu = "ci-out/emulator"
+          MAX_BYTES = 300_000
+
+          def read(path):
+              try:
+                  with open(path, encoding="utf-8", errors="replace") as f:
+                      return f.read()
+              except OSError:
+                  return ""
+
+          def trimmed(text, max_bytes=MAX_BYTES, head_lines=60):
+              data = text.encode("utf-8", "replace")
+              if len(data) <= max_bytes:
+                  return text
+              lines = text.splitlines()
+              head = lines[:head_lines]
+              tail, size = [], 0
+              for line in reversed(lines[head_lines:]):
+                  size += len(line.encode("utf-8", "replace")) + 1
+                  if size > max_bytes - 20_000:
+                      break
+                  tail.append(line)
+              tail.reverse()
+              cut = len(lines) - len(head) - len(tail)
+              return "\n".join(head + ["", "... (%d lines cut) ..." % cut, ""] + tail) + "\n"
+
+          def put(rel, text, max_bytes=MAX_BYTES):
+              path = os.path.join(out, rel)
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, "w", encoding="utf-8") as f:
+                  f.write(trimmed(text, max_bytes))
+
+          def status_file(name):
+              return "ok" if read(os.path.join(emu, name)).strip() == "ok" else "failed"
+
+          unit_ok = os.environ.get("UNIT_OUTCOME") == "success"
+          build_ok = os.environ.get("BUILD_OUTCOME") == "success"
+          seed_ok = os.environ.get("SEED_OUTCOME") == "success"
+          emu_outcome = os.environ.get("EMULATOR_OUTCOME") or "skipped"
+          emu_ran = os.path.isfile(os.path.join(emu, "run.log"))
+          if not build_ok:
+              not_run = "build failed"
+          else:
+              not_run = "the emulator step produced no results (step %s)" % emu_outcome
+          summary = []
+
+          # ---- unit tests (JUnit XML)
+          tests = failed = skipped = 0
+          failures = []
+          for xml in sorted(glob.glob("app/build/test-results/testDebugUnitTest/**/*.xml", recursive=True)):
+              try:
+                  root = ET.parse(xml).getroot()
+              except Exception as e:
+                  failures.append("%s: unreadable XML (%s)" % (xml, e))
+                  continue
+              for case in root.iter("testcase"):
+                  tests += 1
+                  if case.find("skipped") is not None:
+                      skipped += 1
+                      continue
+                  bad = case.find("failure")
+                  if bad is None:
+                      bad = case.find("error")
+                  if bad is not None:
+                      failed += 1
+                      body = (bad.get("message") or "") + "\n" + (bad.text or "")
+                      first = [l for l in body.strip().splitlines() if l.strip()][:15]
+                      failures.append("FAILED %s.%s\n    %s" % (case.get("classname"), case.get("name"), "\n    ".join(first)))
+          passed = tests - failed - skipped
+          if failed or not unit_ok:
+              unit_ok = False
+          note = "" if tests else " (no test results found)"
+          summary.append("unit tests: %s - passed %d, failed %d, skipped %d%s"
+                         % ("ok" if unit_ok else "failed", passed, failed, skipped, note))
+          if failures:
+              put("unit/failures.txt", "\n\n".join(failures) + "\n")
+          if not unit_ok:
+              log = read("ci-out/unit-log.txt")
+              errs = [l for l in log.splitlines() if l.startswith("e: ") or "What went wrong" in l
+                      or "FAILED" in l or "error:" in l]
+              put("unit/gradle-errors.txt", "\n".join(errs[:300]) + "\n")
+              put("unit/gradle-log-tail.txt", "\n".join(log.splitlines()[-300:]) + "\n")
+
+          # ---- build
+          summary.append("build: %s" % ("ok" if build_ok else "failed"))
+          if not build_ok:
+              log = read("ci-out/build-log.txt")
+              errs = [l for l in log.splitlines() if l.startswith("e: ") or "What went wrong" in l
+                      or "FAILED" in l or "error:" in l or "Could not" in l]
+              put("build/errors.txt", "\n".join(errs[:300]) + "\n")
+              put("build/build-log-tail.txt", "\n".join(log.splitlines()[-300:]) + "\n")
+
+          # ---- seed files
+          summary.append("seed files: %s" % ("ok" if seed_ok else "failed"))
+
+          # ---- screen tests
+          screen_ok = emu_ran and status_file("screen.status") == "ok"
+          if emu_ran:
+              instr = read(os.path.join(emu, "screen/instrument.txt"))
+              codes = [l.split(":", 1)[1].strip() for l in instr.splitlines() if l.startswith("INSTRUMENTATION_STATUS_CODE:")]
+              s_pass = codes.count("0")
+              s_fail = codes.count("-2") + codes.count("-1")
+              s_skip = codes.count("-3") + codes.count("-4")
+              summary.append("screen tests: %s - passed %d, failed %d, skipped %d"
+                             % ("ok" if screen_ok else "failed", s_pass, s_fail, s_skip))
+              put("screen/instrument.txt", instr or "(no output)\n")
+              crash = read(os.path.join(emu, "screen/logcat-crash-buffer.txt"))
+              if crash.strip():
+                  put("screen/logcat-crash-buffer.txt", crash)
+          else:
+              summary.append("screen tests: failed - not run (%s)" % not_run)
+
+          # ---- robot
+          robot_ok = emu_ran and status_file("robot.status") == "ok"
+          if emu_ran:
+              seeds = [l.strip() for l in read(os.path.join(emu, "robot/summary.txt")).splitlines() if l.strip()]
+              summary.append("robot: %s - %s" % ("ok" if robot_ok else "failed", "; ".join(seeds) or "no results"))
+              for src in sorted(glob.glob(os.path.join(emu, "robot", "**", "*"), recursive=True)):
+                  if not os.path.isfile(src):
+                      continue
+                  rel = os.path.relpath(src, emu)
+                  text = read(src)
+                  if not text.strip() and not rel.endswith("summary.txt"):
+                      continue
+                  limit = 200_000 if os.path.basename(src) == "monkey.txt" else 150_000
+                  put(rel, text, limit)
+              put("robot/run.log", read(os.path.join(emu, "run.log")), 100_000)
+          else:
+              summary.append("robot: failed - not run (%s)" % not_run)
+
+          all_ok = unit_ok and build_ok and seed_ok and screen_ok and robot_ok
+          with open(os.path.join(out, "summary.txt"), "w", encoding="utf-8") as f:
+              f.write("\n".join(summary) + "\n")
+          with open(os.path.join(out, "STATUS"), "w") as f:
+              f.write("ok\n" if all_ok else "failed\n")
+          print("\n".join(summary))
+          PY
+          [ -f "$OUT_DIR/STATUS" ] || echo failed > "$OUT_DIR/STATUS"
+          echo "$GITHUB_SHA" > "$OUT_DIR/SOURCE_SHA"
+          STATUS="$(cat "$OUT_DIR/STATUS")"
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+          echo "STATUS: $STATUS"
+          cd "$OUT_DIR"
+          git init -q -b "$OUT_BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Test results for $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$OUT_BRANCH"
+
+      - name: 6. Fail when any stage failed
+        if: always()
+        run: |
+          if [ "${{ steps.publish.outputs.status }}" != "ok" ]; then
+            echo "Test status: ${{ steps.publish.outputs.status || 'unknown' }} (see the test-results branch)"
+            exit 1
+          fi

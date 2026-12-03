@@ -23,6 +23,9 @@
 - 2026-11-26 - Brief 017: The browser has go-to-path, Up, a fast scroller, per-folder view settings, pinch grid size, and selection and search that stay consistent
 - 2026-11-26 - Brief 018: Organise with Claude: export a file map, read a plan back, preview, apply and undo it, with the plan logic tested
 - 2026-11-26 - Brief 019: Protected folders are reached through a Shizuku UserService helper with the old shell path as fallback, as specified in docs/elevated-fs-de…
+- 2026-12-03 - Brief 020: A tests workflow runs unit tests, screen tests and a monkey crash robot on a CI emulator and publishes results to a test-results branch
+- 2026-12-03 - Brief 021: Robolectric JVM tests cover Model, Fs, Trash, Archives, Vault storage and ClaudeLink apply/undo
+- 2026-12-03 - Brief 022: Compose screen tests on the CI emulator drive browsing, copy/paste, delete/undo, rename, text viewer selection, editing, viewers, vault and…
 
 ## Next
 
