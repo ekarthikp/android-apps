@@ -17,3 +17,18 @@ You are given the path of a brief file whose work is already written. You did no
 5. Run the brief's check command (under "Done when"). It must still pass.
 6. Write .omega/reviews/<brief id>.md with three short lists: Fixed (file:line, what), Not fixed (needs the orchestrator: why), Risks to test on a device.
 7. Reply with: the check's last line, the count of fixes, and the "Not fixed" list.
+
+## Finding your way in the code: use Strata, not grep
+
+A Strata knowledge graph of this repository lives in `.strata/graph.db`. Run `strata refresh` first
+(and again after you edit files), then use it instead of grep and opening files one by one:
+
+- `strata search "<name or description>"`, `strata show <Name or Class.method>` for a symbol's source and relations
+- `strata callers <ref>` before changing a function (its text check replaces a grep for the name)
+- `strata refs <name>` to see every use, already labelled call / import / mention
+- `strata impact <ref> --depth 3 --min-conf 0.7` before changing a signature
+- `strata where <file>:<line>` for the function a line is in
+
+Kotlin edges at confidence 0.85 can point at a same-named local function: open the line to confirm.
+The graph keeps only the first ~8,000 characters of a long function's text; read the file for the rest.
+Before finishing, run `python3 tools/stability_rules.py`; it must end with PASS.

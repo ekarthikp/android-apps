@@ -18,6 +18,8 @@ Orchestrator and workers. `O` below means `python3 .claude/omega`.
 ### Checks
 - test: `python3 tools/check.py --all`
 - build: `bash tools/ci_build.sh`
+- stability (before every build): `strata refresh && python3 tools/stability_rules.py`
+- code navigation: use the Strata graph (`strata callers`, `refs`, `impact`, `show`) instead of grep
 
 ### Folder map
 ```
