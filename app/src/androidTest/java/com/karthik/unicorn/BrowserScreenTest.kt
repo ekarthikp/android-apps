@@ -22,12 +22,12 @@ class BrowserScreenTest : ScreenTestBase() {
     @Test
     fun homeShowsStorageLibraryToolsAndDrawerOpens() {
         waitShown(text("Internal storage"), longWait)
-        waitShown(text("Library"))
+        waitShown(text("LIBRARY")) // SectionTitle shows titles in capitals
         for (tile in listOf("Images", "Videos", "Music", "Documents")) waitShown(clickableText(tile))
 
         // The Tools tiles sit below the Library tiles; on a small screen they need a scroll.
         rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(clickableText("Recycle bin"))
-        waitShown(text("Tools"))
+        waitShown(text("TOOLS"))
         for (tile in listOf("Vault", "Recycle bin", "Ask Claude")) waitShown(clickableText(tile))
 
         tapButton("Menu")
@@ -74,7 +74,7 @@ class BrowserScreenTest : ScreenTestBase() {
         waitShown(text("This folder is empty"))
         tap(clickableText("Paste here") and isEnabled())
 
-        waitFor { files.file("to/copy-me.txt").isFile }
+        waitFor("to/copy-me.txt on disk") { files.file("to/copy-me.txt").isFile }
         waitRow("copy-me.txt")
         assertEquals(body, files.read("to/copy-me.txt"))
         assertTrue("the original must stay where it was", files.file("from/copy-me.txt").isFile)
@@ -92,20 +92,20 @@ class BrowserScreenTest : ScreenTestBase() {
 
         // Delete to the recycle bin, then Undo from the snackbar.
         deleteRow("trash-me.txt")
-        waitFor { !victim.exists() }
+        waitFor("trash-me.txt gone from the folder") { !victim.exists() }
         tap(clickableText("Undo"))
-        waitFor { victim.isFile }
+        waitFor("trash-me.txt back in the folder") { victim.isFile }
         waitRow("trash-me.txt")
 
         // Delete again and restore it from the Recycle bin screen.
         deleteRow("trash-me.txt")
-        waitFor { !victim.exists() }
+        waitFor("trash-me.txt gone from the folder") { !victim.exists() }
         tapButton("Menu")
         tap(clickableText("Recycle bin"))
         waitShown(text("Recycle bin"))
         tap(row("trash-me.txt"))
         tapMenuItem("Restore")
-        waitFor { victim.isFile }
+        waitFor("trash-me.txt back in the folder") { victim.isFile }
         assertEquals("throw me away\n", files.read("trash-me.txt"))
         assertTrue(files.file("keep-me.txt").isFile)
     }
@@ -121,7 +121,7 @@ class BrowserScreenTest : ScreenTestBase() {
         shown(inDialog(hasSetTextAction())).performTextReplacement("new-name.txt")
         tap(inDialog(clickableText("Rename")) and isEnabled())
 
-        waitFor { files.file("new-name.txt").isFile }
+        waitFor("new-name.txt on disk") { files.file("new-name.txt").isFile }
         assertFalse(files.file("old-name.txt").exists())
         assertEquals("rename me\n", files.read("new-name.txt"))
         waitRow("new-name.txt")

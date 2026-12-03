@@ -418,10 +418,16 @@ object Archives {
     }
 
     private fun walkZip(f: File, password: CharArray?, onEntry: (Raw, (OutputStream) -> Unit) -> Boolean) {
+        if (!f.isFile) throw IOException("The file is missing")
+        if (f.length() == 0L) throw IOException("The file is empty")
         val zf = ZipFile(f, password)
         zf.use {
+            // zip4j lists no entries (and throws nothing) for a file that is not a zip at all,
+            // so a damaged archive would open as an empty one. Say it is damaged instead.
+            val valid = try { zf.isValidZipFile } catch (t: Throwable) { false }
+            if (!valid) throw IOException("This archive is damaged or is not a zip file")
             val headers = try { zf.fileHeaders } catch (e: ZipException) {
-                throw IOException(if (f.length() == 0L) "The file is empty" else "Not a valid zip file", e)
+                throw IOException("Not a valid zip file", e)
             }
             for (h in headers) {
                 val r = raw(h.fileName, h.isDirectory, h.uncompressedSize, h.lastModifiedTimeEpoch, zipIsLink(h), h.isEncrypted)

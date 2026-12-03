@@ -209,8 +209,11 @@ jobs:
           # ---- robot
           robot_ok = emu_ran and status_file("robot.status") == "ok"
           if emu_ran:
-              seeds = [l.strip() for l in read(os.path.join(emu, "robot/summary.txt")).splitlines() if l.strip()]
+              lines = [l.strip() for l in read(os.path.join(emu, "robot/summary.txt")).splitlines() if l.strip()]
+              seeds = [l for l in lines if not l.startswith("warning:")]
+              warns = [l[len("warning:"):].strip() for l in lines if l.startswith("warning:")]
               summary.append("robot: %s - %s" % ("ok" if robot_ok else "failed", "; ".join(seeds) or "no results"))
+              summary.extend("robot warning: " + w for w in warns)
               for src in sorted(glob.glob(os.path.join(emu, "robot", "**", "*"), recursive=True)):
                   if not os.path.isfile(src):
                       continue

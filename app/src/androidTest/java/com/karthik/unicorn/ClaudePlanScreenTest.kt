@@ -61,7 +61,7 @@ class ClaudePlanScreenTest : ScreenTestBase() {
         tapDialogButton("Apply")
 
         waitShown(text("Plan applied"), longWait)
-        waitFor { files.file("Sorted/plan-a.txt").isFile }
+        waitFor("Sorted/plan-a.txt on disk") { files.file("Sorted/plan-a.txt").isFile }
         assertFalse("plan-a.txt must have moved", files.file("plan-a.txt").exists())
         assertEquals("move me\n", files.read("Sorted/plan-a.txt"))
         assertTrue(files.file("stays.txt").isFile)
@@ -72,7 +72,7 @@ class ClaudePlanScreenTest : ScreenTestBase() {
         waitShown(text("Undo finished"), longWait)
         tapDialogButton("OK")
 
-        waitFor { files.file("plan-a.txt").isFile }
+        waitFor("plan-a.txt back at the top of the folder") { files.file("plan-a.txt").isFile }
         assertFalse("the moved file must be back", files.file("Sorted/plan-a.txt").exists())
         assertFalse("the empty new folder must be removed", files.file("Sorted").exists())
         assertEquals("move me\n", files.read("plan-a.txt"))

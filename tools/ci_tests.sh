@@ -41,7 +41,7 @@ for i in $(seq 1 160); do
     show screen/instrument.txt | tail -n 80
     echo "---- robot crash logs ----"
     git ls-tree -r --name-only FETCH_HEAD -- robot/ 2>/dev/null \
-      | grep -E "summary\.txt|crash|/anr/" | while IFS= read -r f; do
+      | grep -E "summary\.txt|crash|/anr/|anr-analysis" | while IFS= read -r f; do
         BODY=$(show "$f")
         [ -n "$BODY" ] || continue
         echo "== $f"; printf '%s\n' "$BODY" | head -n 120

@@ -2,7 +2,13 @@ package com.karthik.unicorn
 
 // check:allow width height down moveBy moveTo up viewConfiguration eventPeriodMillis
 
+import android.util.Log
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -13,6 +19,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
@@ -20,6 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.printToString
 import org.junit.Rule
 import java.io.File
 
@@ -29,6 +37,10 @@ import java.io.File
  * actually displayed (the navigation drawer keeps its items composed off screen while it is closed).
  */
 abstract class ScreenTestBase {
+    companion object {
+        const val LOG_TAG = "UnicornScreenTest"
+    }
+
     @get:Rule(order = 0)
     val files = UiTestFiles()
 
@@ -40,11 +52,42 @@ abstract class ScreenTestBase {
 
     // ---------------------------------------------------------------- finding
 
-    /** Index (in onAllNodes(m)) of the first match that is displayed, or -1. */
+    /**
+     * True when the node is really on screen: placed, with its centre inside the display, not inside the closed
+     * navigation drawer (whose items stay composed while it is shut), and passing assertIsDisplayed.
+     */
+    private fun onScreen(node: SemanticsNode): Boolean {
+        if (!node.layoutInfo.isPlaced) return false
+        val b: Rect = node.boundsInWindow
+        if (b.width <= 0f || b.height <= 0f) return false
+        val dm = files.ctx.resources.displayMetrics
+        val cx = b.center.x
+        val cy = b.center.y
+        if (cx < 0f || cy < 0f || cx > dm.widthPixels.toFloat() || cy > dm.heightPixels.toFloat()) return false
+        return !inClosedDrawer(node)
+    }
+
+    /** The drawer pane carries a pane title and gets a Dismiss action only while it is open. */
+    private fun inClosedDrawer(node: SemanticsNode): Boolean {
+        var p: SemanticsNode? = node
+        while (p != null) {
+            val c = p.config
+            if (SemanticsProperties.PaneTitle in c && SemanticsProperties.IsDialog !in c) {
+                val title: String = c[SemanticsProperties.PaneTitle]
+                if (title.contains("Navigation", ignoreCase = true) && SemanticsActions.Dismiss !in c) return true
+            }
+            p = p.parent
+        }
+        return false
+    }
+
+    /** Index (in onAllNodes(m)) of the first match that is on screen, or -1. */
     protected fun visibleIndex(m: SemanticsMatcher): Int {
         val all = rule.onAllNodes(m)
-        val n = try { all.fetchSemanticsNodes().size } catch (t: Throwable) { 0 }
-        for (i in 0 until n) {
+        val nodes: List<SemanticsNode> = try { all.fetchSemanticsNodes() } catch (t: Throwable) { emptyList() }
+        for (i in nodes.indices) {
+            val ok = try { onScreen(nodes[i]) } catch (t: Throwable) { false }
+            if (!ok) continue
             val shown = try {
                 all[i].assertIsDisplayed()
                 true
@@ -62,16 +105,20 @@ abstract class ScreenTestBase {
         try { rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() } catch (t: Throwable) { false }
 
     protected fun waitShown(m: SemanticsMatcher, timeoutMs: Long = shortWait) {
-        rule.waitUntil(timeoutMs) { isShown(m) }
+        waitOrExplain("on screen: " + m.description, timeoutMs, m) { isShown(m) }
     }
 
     protected fun waitGone(m: SemanticsMatcher, timeoutMs: Long = shortWait) {
-        rule.waitUntil(timeoutMs) { !isShown(m) }
+        waitOrExplain("gone from screen: " + m.description, timeoutMs, m) { !isShown(m) }
+    }
+
+    protected fun waitExists(m: SemanticsMatcher, timeoutMs: Long = shortWait) {
+        waitOrExplain("in the semantics tree: " + m.description, timeoutMs, m) { exists(m) }
     }
 
     /** Waits until something on disk (or anywhere) is true; the compose clock keeps running meanwhile. */
-    protected fun waitFor(timeoutMs: Long = shortWait, condition: () -> Boolean) {
-        rule.waitUntil(timeoutMs) { try { condition() } catch (t: Throwable) { false } }
+    protected fun waitFor(what: String, timeoutMs: Long = shortWait, condition: () -> Boolean) {
+        waitOrExplain(what, timeoutMs, null) { try { condition() } catch (t: Throwable) { false } }
     }
 
     /** The displayed node matching m (waits for it). */
@@ -79,6 +126,62 @@ abstract class ScreenTestBase {
         waitShown(m, timeoutMs)
         val i = visibleIndex(m)
         return rule.onAllNodes(m)[if (i >= 0) i else 0]
+    }
+
+    // ---------------------------------------------------------------- failure reports
+
+    /**
+     * rule.waitUntil, but a timeout fails with an AssertionError that says what was awaited, lists every node
+     * matching the matcher (with bounds and why it does not count as on screen) and dumps the merged and the
+     * unmerged semantics trees, so a CI log shows exactly what was on screen. The report also goes to logcat.
+     */
+    protected fun waitOrExplain(what: String, timeoutMs: Long, m: SemanticsMatcher?, condition: () -> Boolean) {
+        try {
+            rule.waitUntil(timeoutMs) { condition() }
+        } catch (e: ComposeTimeoutException) {
+            val report = StringBuilder()
+            report.append("Timed out after ").append(timeoutMs).append(" ms waiting for ").append(what).append('\n')
+            if (m != null) report.append(describeMatches(m))
+            report.append(screenDump())
+            val text = report.toString()
+            logLong(text)
+            throw AssertionError(text, e)
+        }
+    }
+
+    private fun describeMatches(m: SemanticsMatcher): String {
+        val sb = StringBuilder()
+        val nodes: List<SemanticsNode> = try { rule.onAllNodes(m).fetchSemanticsNodes() } catch (t: Throwable) { emptyList() }
+        sb.append("Nodes matching it: ").append(nodes.size).append('\n')
+        for (n in nodes) {
+            val b = try { n.boundsInWindow.toString() } catch (t: Throwable) { "?" }
+            val placed = try { n.layoutInfo.isPlaced } catch (t: Throwable) { false }
+            val drawer = try { inClosedDrawer(n) } catch (t: Throwable) { false }
+            val on = try { onScreen(n) } catch (t: Throwable) { false }
+            sb.append("  id=").append(n.id).append(" boundsInWindow=").append(b).append(" placed=").append(placed)
+                .append(" inClosedDrawer=").append(drawer).append(" onScreen=").append(on).append('\n')
+        }
+        return sb.toString()
+    }
+
+    private fun screenDump(): String {
+        val sb = StringBuilder()
+        sb.append("---- merged semantics tree ----\n")
+        sb.append(try { rule.onAllNodes(isRoot()).printToString(maxDepth = 25) } catch (t: Throwable) { "(could not print: $t)" })
+        sb.append("\n---- unmerged semantics tree ----\n")
+        sb.append(try { rule.onAllNodes(isRoot(), useUnmergedTree = true).printToString(maxDepth = 25) } catch (t: Throwable) { "(could not print: $t)" })
+        sb.append('\n')
+        return sb.toString()
+    }
+
+    /** logcat cuts long lines: log the report in pieces. */
+    private fun logLong(text: String) {
+        var i = 0
+        while (i < text.length) {
+            val end = minOf(text.length, i + 3000)
+            Log.e(LOG_TAG, text.substring(i, end))
+            i = end
+        }
     }
 
     protected fun text(t: String): SemanticsMatcher = hasText(t)
@@ -94,7 +197,9 @@ abstract class ScreenTestBase {
     // ---------------------------------------------------------------- acting
 
     protected fun tap(m: SemanticsMatcher, timeoutMs: Long = shortWait) {
-        shown(m, timeoutMs).performClick()
+        val node = shown(m, timeoutMs)
+        Log.i(LOG_TAG, "tap " + m.description)
+        node.performClick()
         rule.waitForIdle()
     }
 
@@ -110,20 +215,24 @@ abstract class ScreenTestBase {
 
     /** A unique node that may sit below the fold of a scrolling column (scrolled into view first). */
     protected fun tapScrolling(m: SemanticsMatcher) {
-        rule.waitUntil(shortWait) { exists(m) }
+        waitExists(m)
         val node = rule.onAllNodes(m).onFirst()
         try { node.performScrollTo() } catch (e: Throwable) { }
+        Log.i(LOG_TAG, "tap (scrolled into view) " + m.description)
         node.performClick()
         rule.waitForIdle()
     }
 
     protected fun longPress(m: SemanticsMatcher) {
-        shown(m).performTouchInput { longClick() }
+        val node = shown(m)
+        Log.i(LOG_TAG, "long-press " + m.description)
+        node.performTouchInput { longClick() }
         rule.waitForIdle()
     }
 
     /** System back, as the back gesture would send it. */
     protected fun pressBack() {
+        Log.i(LOG_TAG, "back")
         val activity = rule.activity // read off the main thread: the getter goes through ActivityScenario
         rule.runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
@@ -155,7 +264,9 @@ abstract class ScreenTestBase {
 
     /** From the home screen: open Internal storage, then "Go to path" to `path`. Waits for the folder to load. */
     protected fun openBrowserAt(path: String) {
-        tap(clickableText("Internal storage"), longWait)
+        // "Browse" on the Internal storage card: the drawer has an "Internal storage" item too, "Browse" is home-only.
+        waitShown(text("Internal storage"), longWait)
+        tap(clickableText("Browse"))
         waitShown(button("More options"))
         goToPath(path)
     }

@@ -13,3 +13,13 @@ Gotchas and their fixes. Added with `log.py issue`.
 - **Seen:** 2026-12-03
 - **What happens:** Strata stores only the first ~8,000 characters of a function's text, so rules that read f.code miss the end of long screens (the 1.1 crash line was past it)
 - **Fix or workaround:** take path/start_line/end_line from the graph and read the span from disk, as tools/stability_rules.py does
+
+### CI emulator robot
+- **Seen:** 2026-12-03
+- **What happens:** Monkey at 25 ms on the software-rendered CI emulator wedges system_server/systemui and produces ANRs that are not the app's (main thread idle)
+- **Fix or workaround:** tools/robot/run_on_emulator.sh classifies ANRs by the app's main-thread stack, recovers system UI and retries; throttle 60 ms
+
+### Screen tests
+- **Seen:** 2026-12-03
+- **What happens:** Section titles render uppercase (SectionTitle uses text.uppercase()); tests must match the rendered text
+- **Fix or workaround:** match 'LIBRARY', or match case-insensitively

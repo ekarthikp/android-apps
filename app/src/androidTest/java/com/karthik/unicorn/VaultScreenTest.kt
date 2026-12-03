@@ -12,6 +12,8 @@ import org.junit.runner.RunWith
 /** The vault: create a PIN on the PIN pad, lock, unlock, and a wrong PIN shows an error. */
 @RunWith(AndroidJUnit4::class)
 class VaultScreenTest : ScreenTestBase() {
+    /** Creating and opening the vault derive a key from the PIN (600,000 PBKDF2 rounds, slow on purpose). */
+    private val keyWait = 120_000L
 
     @Test
     fun vaultSetUpLockUnlockAndWrongPin() {
@@ -24,19 +26,18 @@ class VaultScreenTest : ScreenTestBase() {
         enterPin("1357")
         waitShown(text("Enter the PIN again"))
         enterPin("1357")
-        // Creating the vault derives a key from the PIN (slow on purpose).
-        waitShown(text("The vault is empty"), longWait)
+        waitShown(text("The vault is empty"), keyWait)
         assertTrue(Vault.isUnlocked)
 
         tapText("Lock")
         waitShown(text("Vault is locked"))
         enterPin("1357")
-        waitShown(text("The vault is empty"), longWait)
+        waitShown(text("The vault is empty"), keyWait)
 
         tapText("Lock")
         waitShown(text("Vault is locked"))
         enterPin("2468")
-        waitShown(text("Wrong PIN"), longWait)
+        waitShown(text("Wrong PIN"), keyWait)
         waitShown(text("Vault is locked"))
         assertTrue("a wrong PIN must not open the vault", !Vault.isUnlocked)
     }

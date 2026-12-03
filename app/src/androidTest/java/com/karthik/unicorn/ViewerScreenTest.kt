@@ -48,7 +48,7 @@ class ViewerScreenTest : ScreenTestBase() {
         tapButton("More")
         tapMenuItem("Copy all")
         val cm = files.ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        waitFor {
+        waitFor("the whole file on the clipboard") {
             val clip: String = rule.runOnUiThread { cm.primaryClip?.getItemAt(0)?.text?.toString() ?: "" }
             clip.startsWith("Line 00001 of 2000") && clip.contains("Line 02000 of 2000")
         }
@@ -72,7 +72,7 @@ class ViewerScreenTest : ScreenTestBase() {
         waitShown(text("Edited"))
         tap(button("Save") and isEnabled())
 
-        waitFor { files.read("edit-me.txt").contains("Typed by the screen test.") }
+        waitFor("the typed text saved in edit-me.txt") { files.read("edit-me.txt").contains("Typed by the screen test.") }
         val saved = files.read("edit-me.txt")
         assertTrue("the old text must still be there: $saved", saved.contains("First line of the note"))
         waitShown(text("Editing"))
