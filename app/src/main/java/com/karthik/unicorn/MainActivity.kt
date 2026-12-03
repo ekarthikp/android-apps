@@ -155,6 +155,7 @@ fun AppRoot(vm: ExplorerViewModel) {
     val snack = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val drawer = rememberDrawerState(DrawerValue.Closed)
+    val ctxForDrawer = LocalContext.current
 
     LaunchedEffect(Unit) {
         vm.messages.collect { m ->
@@ -171,7 +172,7 @@ fun AppRoot(vm: ExplorerViewModel) {
     }
 
     BackHandler(enabled = drawer.isOpen || vm.stack.size > 1) {
-        if (drawer.isOpen) scope.launch { drawer.close() } else vm.back()
+        if (drawer.isOpen) scope.launch { moveDrawer(drawer, ctxForDrawer, open = false) } else vm.back()
     }
 
     val d = vm.dest
@@ -183,14 +184,14 @@ fun AppRoot(vm: ExplorerViewModel) {
     }
     val music by MusicPlayer.state.collectAsStateWithLifecycle()
     val showMini = music.queue.isNotEmpty() && (d is Dest.Home || d is Dest.Browser)
-    val openDrawer: () -> Unit = { scope.launch { drawer.open() } }
+    val openDrawer: () -> Unit = { scope.launch { moveDrawer(drawer, ctxForDrawer, open = true) } }
     val back: () -> Unit = { vm.closeScreen() }
     val drawerAllowed = d is Dest.Home || (d is Dest.Browser && !Store.settings.swipeActions)
 
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = drawer.isOpen || drawerAllowed,
-        drawerContent = { DrawerContent(vm) { scope.launch { drawer.close() } } },
+        drawerContent = { DrawerContent(vm) { scope.launch { moveDrawer(drawer, ctxForDrawer, open = false) } } },
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
             Column(Modifier.fillMaxSize()) {
@@ -433,4 +434,24 @@ private fun DrawerItem(icon: ImageVector, label: String, detail: String? = null,
 @Composable
 fun TagDot(index: Int, size: Int = 12) {
     Box(Modifier.size(size.dp).clip(CircleShape).background(TagColors[index.coerceIn(0, TagColors.lastIndex)]))
+}
+
+/** True when the phone's "Remove animations" / animator scale 0 is on. */
+private fun animationsOff(ctx: android.content.Context): Boolean = try {
+    Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+} catch (t: Throwable) { false }
+
+/**
+ * Opens or closes the drawer. With animations turned off the drawer is snapped instead of animated, so the
+ * Menu button still works for people who use "Remove animations".
+ */
+private suspend fun moveDrawer(drawer: androidx.compose.material3.DrawerState, ctx: android.content.Context, open: Boolean) {
+    val target = if (open) DrawerValue.Open else DrawerValue.Closed
+    try {
+        if (animationsOff(ctx)) drawer.snapTo(target) else if (open) drawer.open() else drawer.close()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (t: Throwable) {
+        try { drawer.snapTo(target) } catch (t2: Throwable) { }
+    }
 }

@@ -1,14 +1,13 @@
 package com.karthik.unicorn
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,9 +46,10 @@ class ClaudePlanScreenTest : ScreenTestBase() {
         tap(hasText("Apply a plan", substring = true) and hasClickAction())
         waitShown(clickableText("Paste from clipboard"))
 
-        val cm = files.ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        rule.runOnUiThread { cm.setPrimaryClip(ClipData.newPlainText("plan", plan)) }
-        tapText("Paste from clipboard")
+        // The paste button only copies the clipboard into this field; typing it in tests the same plan path
+        // without depending on the emulator clipboard.
+        shown(hasSetTextAction()).performTextReplacement(plan)
+        tap(clickableText("Read plan") and isEnabled())
 
         // The plan is read and checked against the files in the background.
         waitShown(text("Apply 2 changes"), longWait)

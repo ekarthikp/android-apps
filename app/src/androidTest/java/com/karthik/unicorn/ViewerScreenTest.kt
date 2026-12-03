@@ -44,13 +44,16 @@ class ViewerScreenTest : ScreenTestBase() {
         waitShown(text("big-2000.txt"))
         waitShown(text("Long-press, then drag the handles"))
 
-        // "Copy all" puts the whole file on the clipboard.
+        // "Copy all" puts the whole file on the clipboard (checked only where the device clipboard reads back).
+        val canCheck = clipboardWorks()
         tapButton("More")
         tapMenuItem("Copy all")
-        val cm = files.ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        waitFor("the whole file on the clipboard") {
-            val clip: String = rule.runOnUiThread { cm.primaryClip?.getItemAt(0)?.text?.toString() ?: "" }
-            clip.startsWith("Line 00001 of 2000") && clip.contains("Line 02000 of 2000")
+        if (canCheck) {
+            val cm = files.ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            waitFor("the whole file on the clipboard") {
+                val clip: String = rule.runOnUiThread { cm.primaryClip?.getItemAt(0)?.text?.toString() ?: "" }
+                clip.startsWith("Line 00001 of 2000") && clip.contains("Line 02000 of 2000")
+            }
         }
 
         tapButton("Done selecting")

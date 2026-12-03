@@ -143,6 +143,7 @@ abstract class ScreenTestBase {
             report.append("Timed out after ").append(timeoutMs).append(" ms waiting for ").append(what).append('\n')
             if (m != null) report.append(describeMatches(m))
             report.append(screenDump())
+            report.append(threadDump())
             val text = report.toString()
             logLong(text)
             throw AssertionError(text, e)
@@ -175,6 +176,42 @@ abstract class ScreenTestBase {
     }
 
     /** logcat cuts long lines: log the report in pieces. */
+    /**
+     * Stacks of the main thread and of every thread that is running app code or is blocked, so a screen stuck
+     * on a spinner shows which thread is waiting and on what.
+     */
+    private fun threadDump(): String {
+        val sb = StringBuilder("---- threads ----\n")
+        val all: Map<Thread, Array<StackTraceElement>> = try { Thread.getAllStackTraces() } catch (t: Throwable) { emptyMap() }
+        for ((th, st) in all) {
+            val app = st.any { it.className.startsWith("com.karthik.unicorn") && !it.className.contains("ScreenTest") && !it.className.contains("UiTestFiles") }
+            val main = th.name == "main"
+            val blocked = th.state == Thread.State.BLOCKED
+            if (!main && !app && !blocked) continue
+            sb.append('"').append(th.name).append("\" ").append(th.state).append('\n')
+            for (f in st.take(25)) sb.append("    at ").append(f).append('\n')
+        }
+        return sb.toString()
+    }
+
+    /**
+     * True when this device's clipboard gives back what was put on it. Headless CI emulators sometimes return
+     * nothing (the host clipboard bridge), so a clipboard check is only meaningful when this passes.
+     */
+    protected fun clipboardWorks(): Boolean {
+        val cm = files.ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val probe = "unicorn-probe-" + System.nanoTime()
+        val back: String = try {
+            rule.runOnUiThread {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("probe", probe))
+                cm.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
+            }
+        } catch (t: Throwable) { "" }
+        val ok = back == probe
+        Log.w(LOG_TAG, "clipboard round trip: " + (if (ok) "works" else "returned nothing"))
+        return ok
+    }
+
     private fun logLong(text: String) {
         var i = 0
         while (i < text.length) {
