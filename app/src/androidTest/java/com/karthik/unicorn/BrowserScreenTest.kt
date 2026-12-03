@@ -31,11 +31,11 @@ class BrowserScreenTest : ScreenTestBase() {
         for (tile in listOf("Vault", "Recycle bin", "Ask Claude")) waitShown(clickableText(tile))
 
         tapButton("Menu")
-        waitShown(clickableText("Organise with Claude"))
-        waitShown(clickableText("Device root"))
+        showDrawerItem("Device root")
+        showDrawerItem("Organise with Claude")
 
         pressBack()
-        waitGone(clickableText("Device root"))
+        waitGone(drawerItem("Device root"))
         waitShown(text("Unicorn Explorer"))
     }
 
@@ -101,7 +101,7 @@ class BrowserScreenTest : ScreenTestBase() {
         deleteRow("trash-me.txt")
         waitFor("trash-me.txt gone from the folder") { !victim.exists() }
         tapButton("Menu")
-        tap(clickableText("Recycle bin"))
+        tapDrawerItem("Recycle bin")
         waitShown(text("Recycle bin"))
         tap(row("trash-me.txt"))
         tapMenuItem("Restore")

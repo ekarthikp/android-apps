@@ -257,6 +257,23 @@ abstract class ScreenTestBase {
     /** A button inside an AlertDialog (the screen behind may show the same word). */
     protected fun tapDialogButton(t: String, timeoutMs: Long = shortWait) = tap(inDialog(clickableText(t)), timeoutMs)
 
+    /** An item inside the open navigation drawer (its pane carries a pane title). */
+    protected fun drawerItem(t: String): SemanticsMatcher =
+        clickableText(t) and hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+
+    /** Scrolls the open drawer to the item (the drawer list is taller than the screen) and waits for it. */
+    protected fun showDrawerItem(t: String) {
+        waitExists(drawerItem(t))
+        rule.onAllNodes(drawerItem(t)).onFirst().performScrollTo()
+        waitShown(drawerItem(t))
+    }
+
+    /** Opens the drawer item: scrolls to it and taps it. */
+    protected fun tapDrawerItem(t: String) {
+        showDrawerItem(t)
+        tap(drawerItem(t))
+    }
+
     /** An item of an open dropdown menu; long menus scroll on small screens. */
     protected fun tapMenuItem(t: String) = tapScrolling(clickableText(t) and hasAnyAncestor(isPopup()))
 
