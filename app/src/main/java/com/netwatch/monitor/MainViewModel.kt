@@ -260,6 +260,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return buildString {
             appendLine("Location: ${r.flag} ${r.label} (${r.name})")
             appendLine("Server: ${r.endpointHost}:${r.endpointPort}")
+            appendLine("Exact server tried first: ${r.serverHost ?: "(none found in file name)"}")
             appendLine("Address: ${r.address}/${r.prefix}")
             appendLine("DNS: " + r.dns.joinToString(", ") { it.hostAddress ?: "" }.ifEmpty { "(none, using Nord 103.86.96.100)" })
             appendLine("MTU: ${r.mtu} · Keepalive: ${r.keepalive}s · Preshared key: ${if (r.psk != null) "yes" else "no"}")

@@ -24,8 +24,19 @@ class WgConfig(
 ) {
     val flag: String get() = Routes.flag(country)
     val label: String get() = country?.let { Routes.countryName(it) } ?: name
+    /** Nord server id such as "us6946", from the endpoint or the file name. */
+    val serverId: String?
+        get() = Regex("(?i)^([a-z]{2}\\d{1,5})\\.nordvpn\\.com$").find(endpointHost)?.groupValues?.get(1)?.lowercase(Locale.US)
+            ?: Regex("(?i)(?:^|[^a-z0-9])([a-z]{2}\\d{1,5})(?=[^0-9]|$)").find(name)?.groupValues?.get(1)?.lowercase(Locale.US)
+
+    /**
+     * The exact server the file's key belongs to (e.g. us6946.nordvpn.com). Nord's files point at a city name
+     * (new-york.us.wg.nordhold.net) that rotates between servers with different keys, so connect here first.
+     */
+    val serverHost: String? get() = serverId?.let { "$it.nordvpn.com" }?.takeIf { !it.equals(endpointHost, true) }
+
     /** e.g. "us1234" from us1234.nordvpn.com, or the file name. */
-    val serverTag: String get() = Regex("(?i)^([a-z]{2}\\d+)\\.").find(endpointHost)?.groupValues?.get(1) ?: name
+    val serverTag: String get() = serverId ?: name
 }
 
 object Routes {

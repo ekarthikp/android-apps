@@ -120,9 +120,17 @@ class MonitorVpnService : VpnService() {
         if (route != null) {
             VpnState.tunnelStatus.value = "Connecting to ${route.label}…"
             endpoints = try {
-                // Every address behind the name, IPv4 first (Nord's WireGuard servers may not answer on IPv6).
-                val all = InetAddress.getAllByName(route.endpointHost)
-                    .sortedBy { if (it is Inet4Address) 0 else 1 }
+                // The exact server the key belongs to first (e.g. us6946.nordvpn.com), then the file's
+                // endpoint. Every address behind each name, IPv4 first.
+                val hosts = listOfNotNull(route.serverHost, route.endpointHost).distinct()
+                val all = hosts.flatMap { h ->
+                    try {
+                        InetAddress.getAllByName(h).sortedBy { if (it is Inet4Address) 0 else 1 }
+                    } catch (e: Exception) {
+                        emptyList()
+                    }
+                }.distinct()
+                if (all.isEmpty()) throw java.net.UnknownHostException(route.endpointHost)
                 all.map { InetSocketAddress(it, route.endpointPort) }.toTypedArray()
             } catch (e: Exception) {
                 VpnState.tunnelStatus.value = "Couldn't find ${route.endpointHost}. Check your internet."
