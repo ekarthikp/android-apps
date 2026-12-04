@@ -12,3 +12,4 @@ What is settled, with the date and why. Added with `log.py decision`.
 | 2026-11-26 | Claude connects through a share-sheet hand-off (file map out, plan in), not a live link | keeps the app without INTERNET; the user controls what is sent; every change is previewed and undoable |
 | 2026-11-26 | Elevated access uses a Shizuku UserService helper with the 1.0 shell path kept as fallback | Shizuku is removing newProcess and shell pipes are slow; fallback means 1.0 behaviour cannot regress |
 | 2026-12-03 | Stability rules run through the Strata graph before every build (tools/stability_rules.py) | the 1.1 crash class (SelectionContainer around a lazy list) is now caught automatically; verified on the 1.1 code |
+| 2026-12-04 | Every push runs tests.yml; results on branch test-results-app-unicorn-explorer, read with tools/ci_tests.sh | a stability gate the orchestrator can check without GitHub UI |

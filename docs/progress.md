@@ -26,6 +26,7 @@
 - 2026-12-03 - Brief 020: A tests workflow runs unit tests, screen tests and a monkey crash robot on a CI emulator and publishes results to a test-results branch
 - 2026-12-03 - Brief 021: Robolectric JVM tests cover Model, Fs, Trash, Archives, Vault storage and ClaudeLink apply/undo
 - 2026-12-03 - Brief 022: Compose screen tests on the CI emulator drive browsing, copy/paste, delete/undo, rename, text viewer selection, editing, viewers, vault and…
+- 2026-12-04 - Stability steps 2-4: CI runs 92 Robolectric tests, 10 Compose screen tests and a 3x6000-event monkey robot on an emulator; all green on e8f409a
 
 ## Next
 
@@ -37,3 +38,4 @@
 - 2026-11-26 - Set up the project structure, worker agents and helper scripts.
 - 2026-11-26 - v1.0 built on CI (commit d2e8512b38f15cfad9f43c9644c7da9a863459e0): 12 briefs accepted, 10 reviewed, contract audit clean. Open: device testing; v2 = network features, background music service, RAR5.
 - 2026-11-26 - v1.1 built on CI (commit 15f8872): briefs 013-019 accepted and reviewed, audit-1.1 clean after 6 fixes. Open: device test of the Shizuku helper, Media3 playback, bundle installs and the Claude hand-off.
+- 2026-12-04 - Stability plan steps 2-4 done and green; fixed toast off main thread, drawer snap with animations off, vault/editor stuck states in tests
