@@ -306,6 +306,8 @@ run_attempt() {
   adb shell am force-stop "$PKG" >>"$LOG" 2>&1
   adb shell run-as "$PKG" rm -rf files/crashes >>"$LOG" 2>&1
   [ "$ROOT" = yes ] && adb shell 'rm -rf /data/anr/*' >>"$LOG" 2>&1
+  # Without root old traces stay in /data/anr: remember them so only this attempt's freezes count.
+  adb shell ls /data/anr 2>/dev/null | tr -d '\r' > "$d/anr-before.txt" || true
   device_setup
   grant
   adb logcat -b all -c >/dev/null 2>&1
@@ -326,6 +328,9 @@ run_attempt() {
   adb logcat -d 2>&1 | tr -d '\r' | grep -E "FATAL EXCEPTION|ANR in |AndroidRuntime" > "$d/logcat-crash-lines.txt"
   if [ "$ROOT" = yes ] || adb shell ls /data/anr >/dev/null 2>&1; then
     adb pull /data/anr "$d/" >>"$LOG" 2>&1 || true
+    if [ -d "$d/anr" ] && [ -s "$d/anr-before.txt" ]; then
+      while IFS= read -r old; do [ -n "$old" ] && rm -f "$d/anr/$old"; done < "$d/anr-before.txt"
+    fi
   fi
   app_crash_files > "$d/app-crash-files.txt"
 
