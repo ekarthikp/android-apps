@@ -1,12 +1,17 @@
 package com.karthik.unicorn
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.pdf.PdfDocument
 import android.os.ParcelFileDescriptor
+import android.view.View
+import android.view.ViewGroup
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
@@ -132,6 +137,17 @@ class UiTestFiles : TestRule {
 
     fun read(rel: String): String = try { file(rel).readText(Charsets.UTF_8) } catch (t: Throwable) { "" }
 
+    /** A file with exactly these bytes. */
+    fun bytes(rel: String, content: ByteArray): File {
+        val f = file(rel)
+        f.parentFile?.mkdirs()
+        f.writeBytes(content)
+        return f
+    }
+
+    /** The file's bytes, or an empty array when it cannot be read. */
+    fun readBytes(rel: String): ByteArray = try { file(rel).readBytes() } catch (t: Throwable) { ByteArray(0) }
+
     /** A text file of `lines` numbered lines ("Line 00001 of 2000: ..."). */
     fun numberedLines(rel: String, lines: Int): File {
         val sb = StringBuilder()
@@ -215,3 +231,20 @@ class UiTestFiles : TestRule {
         ),
     )
 }
+
+/** The first text editor document view (CodeEditText) under `root`, depth first. Main thread. */
+fun findCodeEditText(root: View?): CodeEditText? {
+    if (root == null) return null
+    if (root is CodeEditText) return root
+    if (root is ViewGroup) {
+        for (i in 0 until root.childCount) {
+            val found = findCodeEditText(root.getChildAt(i))
+            if (found != null) return found
+        }
+    }
+    return null
+}
+
+/** The activity in the RESUMED stage (the text editor may run in TextEditActivity). Main thread. */
+fun resumedActivity(): Activity? =
+    ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull()

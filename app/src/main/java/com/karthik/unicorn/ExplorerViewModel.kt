@@ -894,6 +894,8 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     fun open(item: FileItem, siblings: List<FileItem>) {
         if (item.isDir) { browsePath(item.path); return }
         viewModelScope.launch {
+            // The editor reads and saves protected files itself, so it gets the real path, not a copy.
+            if (item.kind == FileKind.TEXT || item.kind == FileKind.CODE) { go(Dest.Text(item.path, isScratch(item.path))); return@launch }
             val path = withContext(Dispatchers.IO) { try { Fs.localCopyForViewing(ctx, item) } catch (t: Throwable) { null } }
             if (path == null) { say("Can't read this file"); return@launch }
             val ro = item.viaShell || isScratch(path)
@@ -948,7 +950,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         if (path.contains("/vault_tmp/")) vaultHold = true
         if (!Opener.openExternal(ctx, path, mime)) {
             vaultHold = false
-            messages.tryEmit(UiMessage("No app can open this file", "Open as text") { go(Dest.Text(path, true)) })
+            messages.tryEmit(UiMessage("No app can open this file", "Open as text") { go(Dest.Text(path, isScratch(path))) })
         }
     }
 
@@ -963,6 +965,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     /** "Open as": force a particular viewer. mode is one of text, hex, web, with (system chooser), ai. */
     fun openAs(item: FileItem, mode: String) {
         viewModelScope.launch {
+            if (mode == "text") { go(Dest.Text(item.path, isScratch(item.path))); return@launch }
             val path = withContext(Dispatchers.IO) { try { Fs.localCopyForViewing(ctx, item) } catch (t: Throwable) { null } }
             if (path == null) { say("Can't read this file"); return@launch }
             when (mode) {

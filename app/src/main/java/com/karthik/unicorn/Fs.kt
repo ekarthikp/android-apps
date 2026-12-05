@@ -941,8 +941,67 @@ object Fs {
         } else null
     } catch (t: Throwable) { null }
 
-    fun writeText(path: String, text: String): Boolean {
-        val bytes = text.toByteArray(Charsets.UTF_8)
+    /**
+     * Blocking. The whole file as bytes, or null when it is missing, unreadable or larger than maxBytes
+     * (callers need whole files, never prefixes). java.io first; then the helper (length checked against stat);
+     * then the shell copies it into our own external cache. Never `head -c`: shell output is text.
+     */
+    fun readBytes(path: String, maxBytes: Int): ByteArray? = try {
+        val f = File(path)
+        val cap = maxBytes.coerceAtLeast(0)
+        if (f.canRead() && f.isFile) {
+            if (f.length() > cap) null
+            else FileInputStream(f).use { input -> readCapped(input, cap) }
+        } else if (PrivShell.available()) {
+            helperReadBytes(path, cap) ?: shellReadBytes(path, cap)
+        } else null
+    } catch (t: Throwable) { null }
+
+    /** Reads at most cap + 1 bytes; null when there were more than cap. */
+    private fun readCapped(input: java.io.InputStream, cap: Int): ByteArray? {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        val limit = cap.toLong() + 1
+        while (out.size() < limit) {
+            val n = input.read(buf, 0, minOf(buf.size.toLong(), limit - out.size()).toInt())
+            if (n < 0) break
+            out.write(buf, 0, n)
+        }
+        return if (out.size() > cap) null else out.toByteArray()
+    }
+
+    private fun helperReadBytes(path: String, cap: Int): ByteArray? {
+        val input = FsClient.openRead(path) ?: return null
+        val bytes = input.use { s -> readCapped(s, cap) } ?: return null
+        // A pipe that stopped early looks like a short file: accept only when the length matches what stat says.
+        val expected = FsClient.stat(path)?.item?.size
+        return if (expected != null && bytes.size.toLong() == expected) bytes else null
+    }
+
+    private fun shellReadBytes(path: String, cap: Int): ByteArray? {
+        val cacheDir = ownExternalCache() ?: return null
+        cacheDir.mkdirs()
+        val tmp = File(cacheDir, "read-" + System.currentTimeMillis() + ".tmp")
+        return try {
+            val t = shq(tmp.absolutePath)
+            val s = shq(path)
+            val r = PrivShell.run("cp -- $s $t && { chmod 0644 $t 2>/dev/null; stat -L -c %s -- $s; }")
+            if (!r.ok || !tmp.isFile) null
+            else {
+                val expected = r.out.trim().lines().lastOrNull()?.trim()?.toLongOrNull()
+                val len = tmp.length()
+                if (len > cap || (expected != null && expected != len)) null
+                else FileInputStream(tmp).use { input -> readCapped(input, cap) }
+            }
+        } finally {
+            try { tmp.delete() } catch (t: Throwable) { }
+        }
+    }
+
+    fun writeText(path: String, text: String): Boolean = writeBytes(path, text.toByteArray(Charsets.UTF_8))
+
+    /** Blocking. Replaces the file with exactly these bytes: temp + fsync + rename, else the helper, else the shell. */
+    fun writeBytes(path: String, bytes: ByteArray): Boolean {
         val f = File(path)
         if (!f.isDirectory && !isRestricted(path)) {
             val parent = f.parentFile
@@ -1001,7 +1060,7 @@ object Fs {
         }
     }
 
-    /** ctx.externalCacheDir on the primary volume, derived from ownPackage (writeText has no Context). */
+    /** ctx.externalCacheDir on the primary volume, derived from ownPackage (writeBytes has no Context). */
     private fun ownExternalCache(): File? {
         val pkg = ownPackage
         if (pkg.isEmpty()) return null

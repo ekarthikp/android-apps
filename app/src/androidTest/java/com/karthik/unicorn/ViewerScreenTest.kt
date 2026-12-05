@@ -4,45 +4,71 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The text viewer (selection across lines, the 1.1 crash), the text editor, and every other built-in viewer. */
+/** The text viewer (paged line selection and the document view, the 1.1 crash), the text editor, and every other built-in viewer. */
 @RunWith(AndroidJUnit4::class)
 class ViewerScreenTest : ScreenTestBase() {
 
+    // ---------------------------------------------------------------- document view helpers
+    // Compose matchers cannot see text inside the AndroidView, so these read the CodeEditText directly.
+
+    private fun docText(): String {
+        val main = rule.activity // read off the main thread: the getter goes through ActivityScenario
+        return rule.runOnUiThread {
+            val v = findCodeEditText(resumedActivity()?.window?.decorView) ?: findCodeEditText(main.window.decorView)
+            v?.text?.toString() ?: ""
+        }
+    }
+
+    private fun waitDocText(part: String, timeoutMs: Long = longWait) =
+        waitFor("document text containing \"$part\"", timeoutMs) { docText().contains(part) }
+
+    /** Inserts at the cursor, like typing. */
+    private fun typeInDoc(s: String) {
+        val main = rule.activity
+        rule.runOnUiThread {
+            val v = findCodeEditText(resumedActivity()?.window?.decorView) ?: findCodeEditText(main.window.decorView)
+            if (v != null) v.text.insert(v.selectionEnd.coerceAtLeast(0), s)
+        }
+        rule.waitForIdle()
+    }
+
     @Test
     fun textViewerSurvivesDragSelectionWhileScrolling() {
-        files.numberedLines("big-2000.txt", 2000)
+        files.numberedLines("big-40000.txt", 40000) // over 2 MB: paged viewer
+        files.numberedLines("big-2000.txt", 2000) // document view
 
         openBrowserAt(files.dir.absolutePath)
-        tap(row("big-2000.txt"))
-        waitShown(textPart("Line 00001 of 2000"), longWait)
-        waitShown(textPart(" lines  ·  "))
 
-        // Scroll the line list half way.
-        rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(1000)
-        waitShown(textPart("Line 01001 of 2000"))
+        // Paged part: scroll half way, then the 1.1 crash gesture on the list of rows.
+        tap(row("big-40000.txt"))
+        waitShown(textPart("Line 00001 of 40000"), longWait)
+        waitShown(textPart(" lines  ·  "), longWait) // indexing finished
+        rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(20000)
+        waitShown(textPart("Line 20001 of 40000"))
 
-        // The 1.1 crash gesture on the scrolling list of lines.
         longPressAndDragPastBottom(rule.onAllNodes(hasScrollToIndexAction()).onFirst())
-        waitShown(text("big-2000.txt"))
-        assertTrue("the viewer must still show the file", isShown(textPart(" of 2000: the quick brown fox")))
+        waitShown(textPart(" selected"))
+        assertTrue("the viewer must still show the file", isShown(textPart(" of 40000: the quick brown fox")))
+        tapButton("Close selection")
+        waitShown(text("big-40000.txt"))
+        backToBrowser()
 
-        // "Select text": the whole file in one field. Same gesture there.
-        tapButton("More")
-        tapMenuItem("Select text")
-        waitShown(text("Long-press, then drag the handles"))
-        longPressAndDragPastBottom(shown(textPart("Line 00001 of 2000")))
+        // Document part: the same gesture on the EditText.
+        tap(row("big-2000.txt"))
+        waitDocText("Line 00001 of 2000")
+        waitShown(textPart(" lines  ·  "))
+        longPressAndDragPastBottom(shown(hasTestTag("text-doc")))
         waitShown(text("big-2000.txt"))
-        waitShown(text("Long-press, then drag the handles"))
+        waitDocText("Line 02000 of 2000")
 
         // "Copy all" puts the whole file on the clipboard (checked only where the device clipboard reads back).
         val canCheck = clipboardWorks()
@@ -55,9 +81,6 @@ class ViewerScreenTest : ScreenTestBase() {
                 clip.startsWith("Line 00001 of 2000") && clip.contains("Line 02000 of 2000")
             }
         }
-
-        tapButton("Done selecting")
-        waitShown(textPart(" lines  ·  "))
         waitShown(text("big-2000.txt"))
     }
 
@@ -67,11 +90,11 @@ class ViewerScreenTest : ScreenTestBase() {
 
         openBrowserAt(files.dir.absolutePath)
         tap(row("edit-me.txt"))
-        waitShown(textPart("First line of the note"), longWait)
+        waitDocText("First line of the note")
 
         tapButton("Edit")
         waitShown(text("Editing"))
-        shown(hasSetTextAction()).performTextInput("Typed by the screen test. ")
+        typeInDoc("Typed by the screen test. ")
         waitShown(text("Edited"))
         tap(button("Save") and isEnabled())
 
@@ -111,7 +134,7 @@ class ViewerScreenTest : ScreenTestBase() {
 
         // Markdown: opens as text, and its preview renders
         tap(row("readme.md"))
-        waitShown(textPart("Markdown body line for the screen test"), longWait)
+        waitDocText("Markdown body line for the screen test")
         tapButton("More")
         tapMenuItem("Preview")
         waitShown(button("Find in page"), longWait)

@@ -410,6 +410,42 @@ class FsTest {
     }
 
     @Test
+    fun readBytes_returnsExactBytes_andNullWhenLarger() {
+        val data = TestFiles.pattern(70_000)
+        val f = TestFiles.bytesFile(src, "data.bin", data)
+        assertArrayEquals(data, Fs.readBytes(f.absolutePath, 70_000))
+        assertArrayEquals(data, Fs.readBytes(f.absolutePath, 1 shl 20))
+        assertNull("never a prefix", Fs.readBytes(f.absolutePath, 69_999))
+        val empty = TestFiles.bytesFile(src, "empty.bin", ByteArray(0))
+        assertArrayEquals(ByteArray(0), Fs.readBytes(empty.absolutePath, 0))
+        assertNull(Fs.readBytes(File(src, "missing.bin").absolutePath, 100))
+        assertNull(Fs.readBytes(src.absolutePath, 100))
+    }
+
+    @Test
+    fun writeBytes_replacesAtomically_keepsNoTempFile() {
+        val f = TestFiles.file(src, "notes.bin", "a much longer original content that must be fully replaced by the new bytes")
+        val bytes = byteArrayOf(0, 1, 2, 0xFF.toByte(), 0xFE.toByte(), 0x0D, 0x0A, 0x7F)
+        assertTrue(Fs.writeBytes(f.absolutePath, bytes))
+        assertArrayEquals(bytes, f.readBytes())
+        assertEquals(listOf("notes.bin"), TestFiles.names(src))
+        assertTrue(TestFiles.noTempFiles(tmp.root))
+        val fresh = File(src, "new.bin")
+        assertTrue(Fs.writeBytes(fresh.absolutePath, bytes))
+        assertArrayEquals(bytes, Fs.readBytes(fresh.absolutePath, 100))
+        assertFalse(Fs.writeBytes(src.absolutePath, bytes))
+    }
+
+    @Test
+    fun writeText_stillUtf8() {
+        val path = File(src, "u.txt").absolutePath
+        val text = "ünïcødé ✓ 😀\r\n"
+        assertTrue(Fs.writeText(path, text))
+        assertArrayEquals(text.toByteArray(Charsets.UTF_8), File(path).readBytes())
+        assertArrayEquals(text.toByteArray(Charsets.UTF_8), Fs.readBytes(path, 1 shl 20))
+    }
+
+    @Test
     fun dirStatsAndTotalSize_countEverythingBelow() {
         TestFiles.file(src, "a.txt", "abc")
         TestFiles.file(src, "sub/b.txt", "hello")

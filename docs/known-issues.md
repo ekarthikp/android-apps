@@ -28,3 +28,8 @@ Gotchas and their fixes. Added with `log.py issue`.
 - **Seen:** 2026-12-03
 - **What happens:** Compose UI tests resume coroutines on the background thread; toast() there threw and stopped the screen's coroutines (vault spinner forever, editor stuck on Edited)
 - **Fix or workaround:** toast() posts to the main thread when called off it
+
+### Undo of delete looked broken in Library views
+- **Seen:** 2026-12-05
+- **What happens:** Library views list from MediaStore; a file moved back out of the .nomedia recycle bin was not re-indexed, so Undo seemed to do nothing
+- **Fix or workaround:** Trash.moveToTrash/restore call MediaSync.scan

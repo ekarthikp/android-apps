@@ -211,7 +211,7 @@ fun AppRoot(vm: ExplorerViewModel) {
                             is Dest.Ai -> AiScreen(filePath = d.file, onBack = back, onRenamed = { old, new -> Store.pathChanged(old, new) })
                             is Dest.Music -> MusicPlayerScreen(onBack = back)
                             is Dest.Image -> ImageViewerScreen(paths = d.paths, startIndex = d.index, onBack = back)
-                            is Dest.Text -> TextEditorScreen(path = d.path, readOnly = d.readOnly, onBack = back, onPreview = { vm.go(Dest.Web(it)) })
+                            is Dest.Text -> TextEditorScreen(path = d.path, readOnly = d.readOnly, onBack = back, onPreview = { vm.go(Dest.Web(it)) }, onOpenHex = { vm.go(Dest.Hex(it)) })
                             is Dest.Hex -> HexEditorScreen(path = d.path, onBack = back)
                             is Dest.Pdf -> PdfViewerScreen(path = d.path, onBack = back)
                             is Dest.Web -> WebViewerScreen(path = d.path, onBack = back)

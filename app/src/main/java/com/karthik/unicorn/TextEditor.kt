@@ -1,32 +1,38 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 
 package com.karthik.unicorn
 
 import android.content.Context
+import android.content.ContextWrapper
+import android.net.Uri
+import android.os.Build
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -36,6 +42,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,17 +52,23 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -65,411 +78,440 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.security.MessageDigest
 
-private const val MAX_LOAD = 2 * 1024 * 1024
-private const val MAX_EDIT = 300 * 1024
-/** Largest text shown in "Select text" mode and copied by "Copy all" (bigger texts are slow to lay out and too big for the clipboard). */
-private const val MAX_SELECT = 512 * 1024
-private const val KEEP_VERSIONS = 10
-private const val CHUNK = 4000
-private const val MAX_MATCHES = 10000
+/*
+ * Unicorn Text Editor 2.0 (docs/text-editor-design.md, section 5). Contract F: the first four parameters stay
+ * in this order; onOpenHex was added at the end with a default, so existing callers still compile.
+ * Per-keystroke state (revision, dirty, cursor) is read only in leaf composables (top-bar actions, status bar,
+ * extra keys), never in this body, so typing does not recompose the screen.
+ */
 
-/** One displayed row: a line, or a piece of a very long line. number = 0 for continuation pieces. */
-private data class DLine(val start: Int, val end: Int, val number: Int)
+private val PREVIEWABLE = setOf("md", "markdown", "html", "htm")
 
-private class LineModel(val rows: List<DLine>, val firstRowOfLine: IntArray, val lineStarts: IntArray)
-
-private fun buildLines(text: String): LineModel {
-    val rows = ArrayList<DLine>()
-    val first = ArrayList<Int>()
-    val starts = ArrayList<Int>()
-    var s = 0
-    var no = 1
-    val n = text.length
-    while (true) {
-        var e = text.indexOf('\n', s)
-        if (e < 0) e = n
-        first.add(rows.size)
-        starts.add(s)
-        var a = s
-        var lineEnd = e
-        if (lineEnd > a && text[lineEnd - 1] == '\r') lineEnd--
-        if (lineEnd == a) rows.add(DLine(a, a, no))
-        var firstPiece = true
-        while (a < lineEnd) {
-            val z = minOf(lineEnd, a + CHUNK)
-            rows.add(DLine(a, z, if (firstPiece) no else 0))
-            firstPiece = false
-            a = z
-        }
-        no++
-        if (e >= n) break
-        s = e + 1
+/** Walks ContextWrapper.baseContext to the activity. */
+private fun findComponentActivity(ctx: Context): ComponentActivity? {
+    var c: Context? = ctx
+    var guard = 0
+    while (c != null && guard < 20) {
+        if (c is ComponentActivity) return c
+        c = if (c is ContextWrapper) c.baseContext else null
+        guard++
     }
-    return LineModel(rows, first.toIntArray(), starts.toIntArray())
+    return null
 }
 
-private fun looksBinary(text: String): Boolean {
-    val head = if (text.length > 8192) text.substring(0, 8192) else text
-    if (head.isEmpty()) return false
-    var nul = 0
-    var bad = 0
-    for (c in head) {
-        if (c == '\u0000') nul++
-        else if (c == '�') bad++
-    }
-    return nul >= 4 || nul * 100 > head.length || bad * 10 > head.length
-}
-
-private fun findAll(text: String, q: String): List<Int> {
-    if (q.isEmpty()) return emptyList()
-    val out = ArrayList<Int>()
-    var i = text.indexOf(q, 0, ignoreCase = true)
-    while (i >= 0 && out.size < MAX_MATCHES) {
-        out.add(i)
-        i = text.indexOf(q, i + q.length.coerceAtLeast(1), ignoreCase = true)
-    }
-    return out
-}
-
-// ---------------------------------------------------------------- version history
-
-/** A saved earlier state of a file. */
-private data class TextVersion(val file: File, val time: Long, val size: Long)
-
-private fun sha1Hex(s: String): String = try {
-    MessageDigest.getInstance("SHA-1").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 0xff) }
-} catch (t: Throwable) { s.hashCode().toString(16) }
-
-private fun versionsDir(ctx: Context, path: String): File = File(ctx.filesDir, "versions/" + sha1Hex(path))
-
-/** Blocking. Stores `content` as a version of `path` and keeps the newest ten. */
-private fun saveVersion(ctx: Context, path: String, content: String): Boolean = try {
-    val dir = versionsDir(ctx, path)
-    dir.mkdirs()
-    var t = System.currentTimeMillis()
-    while (File(dir, "$t.txt").exists()) t++
-    File(dir, "$t.txt").writeText(content, Charsets.UTF_8)
-    val all = listVersions(ctx, path)
-    for (old in all.drop(KEEP_VERSIONS)) try { old.file.delete() } catch (x: Throwable) { }
+/** Clipboard copy that reports whether it worked (a too-large clip throws inside the system). */
+private fun textClip(ctx: Context, label: String, text: String): Boolean = try {
+    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+    cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
     true
 } catch (t: Throwable) { false }
 
-/** Blocking. Newest first. */
-private fun listVersions(ctx: Context, path: String): List<TextVersion> = try {
-    val dir = versionsDir(ctx, path)
-    (dir.listFiles() ?: emptyArray()).mapNotNull { f ->
-        val ms = f.name.removeSuffix(".txt").toLongOrNull()
-        if (ms == null || !f.isFile) null else TextVersion(f, ms, f.length())
-    }.sortedByDescending { it.time }
-} catch (t: Throwable) { emptyList() }
+/** Android 13+ shows its own clipboard confirmation; only older versions get our toast. */
+private fun copiedToast(ctx: Context) {
+    if (Build.VERSION.SDK_INT < 33) toast(ctx, "Copied")
+}
 
-// ---------------------------------------------------------------- screen
+/** The type given to CreateDocument: a specific type, or octet-stream so providers do not append ".txt". */
+private fun saveMimeOf(name: String): String {
+    val m = Opener.mimeOf(name)
+    return if (m == "*/*" || m.endsWith("/*")) "application/octet-stream" else m
+}
+
+private fun bomFor(name: String, current: DocEncoding): Boolean =
+    if (name == current.charset) current.bom else name.startsWith("UTF-16")
+
+private fun canHaveBom(name: String): Boolean = name == "UTF-8" || name == "UTF-16LE" || name == "UTF-16BE"
+
+/** "N" or "N:C" to (line, col); null when it does not parse or is out of range. */
+private fun parseGoto(s: String, total: Int): Pair<Int, Int>? {
+    val parts = s.trim().split(':')
+    val line = parts.getOrNull(0)?.trim()?.toIntOrNull() ?: return null
+    val col = if (parts.size > 1) parts[1].trim().toIntOrNull() ?: return null else 1
+    if (line < 1 || line > maxOf(1, total) || col < 1 || parts.size > 2) return null
+    return Pair(line, col)
+}
+
+private fun countText(query: String, n: Int, cur: Int, capped: Boolean, pct: Int): String = when {
+    query.isEmpty() -> ""
+    pct >= 0 -> "Searching $pct%"
+    n == 0 -> "0"
+    else -> (if (cur >= 0) "${cur + 1}/" else "") + (if (capped) "10,000+" else n.toString())
+}
 
 @Composable
-fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPreview: (String) -> Unit) {
+private fun rememberEditorStyle(): EditorStyle {
+    val cs = MaterialTheme.colorScheme
+    val x = LocalExtra.current
+    val font = TextEditorPrefs.font
+    val wrap = TextEditorPrefs.wrap
+    val numbers = TextEditorPrefs.numbers
+    val mono = TextEditorPrefs.mono
+    val theme = TextEditorPrefs.theme
+    return remember(font, wrap, numbers, mono, theme, x.dark, x.accent, cs.background, cs.onBackground, cs.onSurfaceVariant, cs.surfaceContainerLow) {
+        editorStyleOf(font, wrap, numbers, mono, theme, x.dark, x.accent, cs.background, cs.onBackground, cs.onSurfaceVariant, cs.surfaceContainerLow)
+    }
+}
+
+@Composable
+fun TextEditorScreen(
+    path: String,
+    readOnly: Boolean,
+    onBack: () -> Unit,
+    onPreview: (String) -> Unit,
+    onOpenHex: ((String) -> Unit)? = null,
+) {
     val ctx = LocalContext.current
-    val app = ctx.applicationContext
     val scope = rememberCoroutineScope()
-    val dark = LocalExtra.current.dark
-    val ext = extOf(nameOf(path))
-    val previewable = ext in setOf("md", "markdown", "html", "htm")
+    val vm: TextEditorViewModel = viewModel(key = "unicorn-text-editor")
+    val doc: TextDoc = remember(path) { vm.open(path, readOnly) }
+    val controller: DocController = remember(doc) { DocController(doc, vm) }
+    val activity: ComponentActivity? = remember(ctx) { findComponentActivity(ctx) }
+    DisposableEffect(doc) {
+        onDispose {
+            controller.detach()
+            if (activity?.isChangingConfigurations != true) vm.park(doc)
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { controller.flushDraftNow() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.checkDisk(doc) }
 
-    var loading by remember { mutableStateOf(true) }
-    var loadError: String? by remember { mutableStateOf<String?>(null) }
-    var text: String by remember { mutableStateOf("") }          // content as last loaded / saved
-    var fileSize: Long by remember { mutableStateOf(0L) }
-    var binary by remember { mutableStateOf(false) }
-    var lossy by remember { mutableStateOf(false) }   // not valid UTF-8: saving would replace the bad bytes
-    var editing by remember { mutableStateOf(false) }
-    var field: TextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
-    // "Select text" mode: the whole text in one read-only field, so a selection can span many lines.
-    // (Selecting across the rows of the scrolling list crashes Compose once a selected row scrolls away.)
-    var selecting by remember { mutableStateOf(false) }
-    var selField: TextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
-    var saving by remember { mutableStateOf(false) }
+    val style = rememberEditorStyle()
+    val paged: PagedText? = doc.paged
+    val listState: LazyListState = remember(paged) { LazyListState() }
+    val ext = extOf(doc.title)
 
-    var wrap by remember { mutableStateOf(true) }
-    var fontSize by remember { mutableFloatStateOf(13f) }
-    var menu by remember { mutableStateOf(false) }
-    var findOpen by remember { mutableStateOf(false) }
+    var menu: Boolean by remember { mutableStateOf(false) }
+    var subMenu: Int by remember { mutableIntStateOf(0) }
+    var findOpen: Boolean by remember { mutableStateOf(false) }
+    var replaceOpen: Boolean by remember { mutableStateOf(false) }
     var query: String by remember { mutableStateOf("") }
-    var matches: List<Int> by remember { mutableStateOf<List<Int>>(emptyList()) }
-    var current: Int by remember { mutableIntStateOf(0) }
-    var gotoOpen by remember { mutableStateOf(false) }
-    var historyOpen by remember { mutableStateOf(false) }
+    var opts: FindOptions by remember { mutableStateOf(FindOptions()) }
+    var replacement: String by remember { mutableStateOf("") }
+    var gotoOpen: Boolean by remember { mutableStateOf(false) }
+    var historyOpen: Boolean by remember { mutableStateOf(false) }
+    var encodingOpen: Boolean by remember { mutableStateOf(false) }
     var pendingLeave: (() -> Unit)? by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var reloadKey by remember { mutableIntStateOf(0) }
+    var leaveIsExit: Boolean by remember { mutableStateOf(true) }
+    var changedOnDisk: Boolean by remember { mutableStateOf(false) }
+    var unmappable: SaveResult.Unmappable? by remember { mutableStateOf<SaveResult.Unmappable?>(null) }
+    var saveFailed: String? by remember { mutableStateOf<String?>(null) }
+    var afterSave: (() -> Unit)? by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var confirmReload: Boolean by remember { mutableStateOf(false) }
+    var confirmLossy: Boolean by remember { mutableStateOf(false) }
+    var anchor: Int by remember(doc) { mutableIntStateOf(-1) }
+    var selection: IntRange? by remember(doc) { mutableStateOf<IntRange?>(null) }
+    var pagedMatches: PagedMatches? by remember { mutableStateOf<PagedMatches?>(null) }
+    var pagedCurrent: Int by remember { mutableIntStateOf(-1) }
+    var pagedPct: Int by remember { mutableIntStateOf(-1) }
 
-    val listState = rememberLazyListState()
-    val hScroll = rememberScrollState()
-
-    LaunchedEffect(path, reloadKey) {
-        loading = true
-        val r = withContext(Dispatchers.IO) {
-            val size = try { File(path).length() } catch (t: Throwable) { 0L }
-            Pair(Fs.readText(path, MAX_LOAD), size)
-        }
-        val t = r.first
-        if (t == null) {
-            loadError = "This file could not be read"
-        } else {
-            loadError = null
-            text = t
-            fileSize = r.second
-            binary = withContext(Dispatchers.Default) { looksBinary(t) }
-            lossy = t.indexOf('\uFFFD') >= 0
-            field = TextFieldValue(t)
-        }
-        loading = false
-    }
-
-    val truncated = fileSize > MAX_LOAD
-    val canEdit = !readOnly && !binary && !lossy && !truncated && text.length <= MAX_EDIT && loadError == null
-    val dirty = editing && field.text != text
-    val shown = if (editing) field.text else text
-
-    val lines: LineModel by produceState(initialValue = LineModel(emptyList(), IntArray(0), IntArray(0)), text) {
-        value = withContext(Dispatchers.Default) { buildLines(text) }
-    }
-    val spans: List<HlSpan> by produceState(initialValue = emptyList<HlSpan>(), text, ext) {
-        val lang = Syntax.langOf(ext)
-        value = if (lang == null || text.length > Syntax.MAX_CHARS) emptyList()
-        else withContext(Dispatchers.Default) { Syntax.spans(text, lang) }
-    }
-
-    LaunchedEffect(query, shown, findOpen) {
-        if (!findOpen || query.isEmpty()) { matches = emptyList(); return@LaunchedEffect }
-        delay(200)
-        val q = query
-        val src = shown
-        matches = withContext(Dispatchers.Default) { findAll(src, q) }
-        if (current >= matches.size) current = 0
-    }
-
-    fun rowOfOffset(off: Int): Int {
-        val rows = lines.rows
-        var lo = 0
-        var hi = rows.size - 1
-        var ans = 0
-        while (lo <= hi) {
-            val mid = (lo + hi) ushr 1
-            if (rows[mid].start <= off) { ans = mid; lo = mid + 1 } else hi = mid - 1
-        }
-        return ans
-    }
-
-    fun showMatch(i: Int) {
-        if (matches.isEmpty()) return
-        val k = ((i % matches.size) + matches.size) % matches.size
-        current = k
-        val off = matches[k]
-        if (editing) {
-            field = field.copy(selection = TextRange(off, (off + query.length).coerceAtMost(field.text.length)))
-        } else if (selecting) {
-            selField = selField.copy(selection = TextRange(off, (off + query.length).coerceAtMost(selField.text.length)))
-        } else {
-            val row = rowOfOffset(off)
-            scope.launch { try { listState.animateScrollToItem((row - 3).coerceAtLeast(0)) } catch (t: Throwable) { } }
-        }
-    }
-
-    fun doSave(after: () -> Unit) {
-        if (saving) return
-        val newText = field.text
-        saving = true
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                val previous = Fs.readText(path, MAX_LOAD) ?: text
-                if (previous != newText) saveVersion(app, path, previous)
-                Fs.writeText(path, newText)
+    val saveCopyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(saveMimeOf(doc.title))) { uri: Uri? ->
+        if (uri != null) {
+            val text = if (doc.surface == DocSurface.DOCUMENT) controller.snapshot() else null
+            vm.saveCopy(doc, text, uri) { ok ->
+                val a = afterSave
+                afterSave = null
+                if (ok) a?.invoke()
             }
-            saving = false
-            if (ok) {
-                text = newText
-                fileSize = newText.toByteArray(Charsets.UTF_8).size.toLong()
-                toast(app, "Saved")
-                after()
-            } else {
-                toast(app, "Could not save this file")
+        } else afterSave = null
+    }
+
+    fun saveCopy(after: (() -> Unit)? = null) {
+        afterSave = after
+        try { saveCopyLauncher.launch(doc.title) } catch (t: Throwable) { toast(ctx, "No app can save files here") }
+    }
+
+    fun doSave(force: Boolean, after: (() -> Unit)?) {
+        afterSave = after
+        vm.save(doc, controller.snapshot(), force) { r ->
+            when (r) {
+                is SaveResult.Saved -> {
+                    doc.lineTotal = controller.lineTotal()
+                    val a = afterSave
+                    afterSave = null
+                    a?.invoke()
+                }
+                is SaveResult.ChangedOnDisk -> changedOnDisk = true
+                is SaveResult.Unmappable -> unmappable = r
+                is SaveResult.Failed -> saveFailed = r.message
             }
         }
     }
 
-    fun leave(action: () -> Unit) { if (dirty) pendingLeave = action else action() }
+    fun stopEditing() {
+        doc.lineTotal = controller.lineTotal()
+        doc.editing = false
+    }
 
-    BackHandler(enabled = dirty || findOpen || selecting) {
+    fun leave(exit: Boolean, action: () -> Unit) {
+        if (doc.editing && doc.dirty) {
+            leaveIsExit = exit
+            pendingLeave = action
+        } else action()
+    }
+
+    fun closeFind() {
+        findOpen = false
+        replaceOpen = false
+        query = ""
+        pagedMatches = null
+        pagedCurrent = -1
+        controller.closeFind()
+    }
+
+    fun openFind(replace: Boolean) {
+        findOpen = true
+        if (replace) replaceOpen = true
+    }
+
+    fun showPagedMatch(i: Int) {
+        val r = pagedMatches ?: return
+        if (r.rows.isEmpty()) return
+        val k = ((i % r.rows.size) + r.rows.size) % r.rows.size
+        pagedCurrent = k
+        scope.launch { try { listState.scrollToItem(maxOf(0, r.rows[k] - 3)) } catch (t: Throwable) { } }
+    }
+
+    fun copyAll() {
+        if (doc.surface == DocSurface.DOCUMENT) {
+            val all = controller.snapshot()
+            if (all.length > TextLimits.CLIP_MAX) toast(ctx, "Too much to copy (over 200,000 characters). Use Share instead.")
+            else if (textClip(ctx, doc.title, all)) copiedToast(ctx)
+            else toast(ctx, "Could not copy")
+        } else {
+            val p = doc.paged ?: return
+            vm.copyLines(doc, 0, p.rowCount - 1) { s ->
+                if (s == null) toast(ctx, "Too much to copy (over 200,000 characters). Use Share instead.")
+                else if (textClip(ctx, doc.title, s)) copiedToast(ctx)
+                else toast(ctx, "Could not copy")
+            }
+        }
+    }
+
+    fun preview() {
+        val text = if (doc.editing && doc.dirty) controller.snapshot() else null
+        vm.previewFile(doc, text) { p -> onPreview(p) }
+    }
+
+    fun restoreDraft() {
+        vm.restoreDraft(doc) { t ->
+            if (t != null) {
+                if (doc.surface == DocSurface.DOCUMENT) {
+                    if (!controller.applyRestored(t)) {
+                        doc.text = t
+                        doc.lineStarts = LineStarts.of(t)
+                        doc.editing = true
+                        doc.metaDirty = true
+                        doc.loadGen = doc.loadGen + 1
+                    }
+                } else if (doc.size <= TextLimits.EDIT_MAX) {
+                    doc.pendingRestore = t
+                    doc.editAnyway = true
+                    vm.startEditing(doc)
+                } else toast(ctx, "This file is too large to edit")
+            }
+        }
+    }
+
+    SideEffect {
+        controller.onSaveKey = { if (doc.editing && doc.dirty) doSave(false, null) }
+        controller.onFindKey = { openFind(false) }
+        controller.onGotoKey = { gotoOpen = true }
+    }
+
+    // Paged find: page by page on IO; selects the first match at or after the first visible row.
+    LaunchedEffect(paged, findOpen, query, opts, paged?.done) {
+        if (paged == null || !findOpen || query.isEmpty()) {
+            pagedMatches = null
+            pagedCurrent = -1
+            pagedPct = -1
+            return@LaunchedEffect
+        }
+        delay(250)
+        pagedPct = 0
+        val first = listState.firstVisibleItemIndex
+        val r = paged.search(query, opts) { _, f -> pagedPct = (f * 100f).toInt().coerceIn(0, 99) }
+        pagedPct = -1
+        pagedMatches = r
+        if (r != null && r.rows.isNotEmpty()) {
+            val k = textLowerBound(r.rows, r.rows.size, first)
+            showPagedMatch(if (k >= r.rows.size) 0 else k)
+        } else pagedCurrent = -1
+    }
+
+    EditorBackHandler(doc, controller, findOpen = findOpen, lineSelection = selection != null) {
         when {
-            findOpen && !dirty -> { findOpen = false; query = "" }
-            selecting -> selecting = false
-            else -> pendingLeave = onBack
+            selection != null -> {
+                selection = null
+                anchor = -1
+            }
+            doc.surface == DocSurface.DOCUMENT && controller.hasSelection && !findOpen -> controller.collapseSelection()
+            findOpen -> closeFind()
+            doc.editing && doc.dirty -> leave(true, onBack)
+            else -> onBack()
         }
     }
+
+    val reason = doc.readOnlyReason
+    val liftable = reason == ReadOnlyReason.LOSSY || (reason == ReadOnlyReason.LONG_LINES && doc.size <= TextLimits.EDIT_MAX)
+    val canEdit = doc.phase == DocPhase.READY && (reason == null || (liftable && doc.editAnyway)) &&
+        (doc.surface == DocSurface.DOCUMENT || doc.size <= TextLimits.EDIT_MAX)
+    val isPath = doc.origin is PathOrigin
 
     Scaffold(topBar = {
-        UnicornTopBar(
-            title = nameOf(path),
-            onBack = { leave(onBack) },
-            subtitle = when {
-                loading -> "Loading"
-                editing -> if (dirty) "Edited" else "Editing"
-                selecting -> "Long-press, then drag the handles"
-                else -> "${lines.lineStarts.size} lines  ·  ${formatSize(fileSize)}"
-            },
-        ) {
-            IconButton(onClick = { findOpen = !findOpen; if (!findOpen) query = "" }) { Icon(Icons.Default.Search, contentDescription = "Find") }
-            if (selecting) {
-                IconButton(onClick = { selecting = false }) { Icon(Icons.Default.Check, contentDescription = "Done selecting") }
-            } else if (editing) {
-                IconButton(onClick = { doSave {} }, enabled = dirty && !saving) { Icon(Ic.Save, contentDescription = "Save") }
-                IconButton(onClick = { leave { editing = false; field = TextFieldValue(text) } }) { Icon(Icons.Default.Check, contentDescription = "Stop editing") }
-            } else if (canEdit) {
-                IconButton(onClick = { selecting = false; field = TextFieldValue(text); editing = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit") }
-            }
-            Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    if (previewable) {
-                        DropdownMenuItem(text = { Text("Preview") }, onClick = {
-                            menu = false
-                            if (dirty) doSave { onPreview(path) } else onPreview(path)
-                        })
+        val sel = selection
+        if (sel != null) {
+            LineSelectionBar(
+                count = sel.last - sel.first + 1,
+                onClose = {
+                    selection = null
+                    anchor = -1
+                },
+                onCopy = {
+                    vm.copyLines(doc, sel.first, sel.last) { s ->
+                        if (s == null) toast(ctx, "Too much to copy (over 200,000 characters). Use Share instead.")
+                        else if (textClip(ctx, doc.title, s)) copiedToast(ctx)
+                        else toast(ctx, "Could not copy")
+                        selection = null
+                        anchor = -1
                     }
-                    if (!editing) {
-                        DropdownMenuItem(
-                            text = { Text("Word wrap") },
-                            trailingIcon = { if (wrap) Icon(Icons.Default.Check, contentDescription = null) },
-                            onClick = { menu = false; wrap = !wrap },
-                        )
-                    }
-                    DropdownMenuItem(text = { Text("Larger text") }, onClick = { fontSize = (fontSize + 1f).coerceAtMost(28f) })
-                    DropdownMenuItem(text = { Text("Smaller text") }, onClick = { fontSize = (fontSize - 1f).coerceAtLeast(8f) })
-                    if (!editing && !selecting && !loading && loadError == null) {
-                        DropdownMenuItem(text = { Text("Select text") }, onClick = {
-                            menu = false
-                            if (text.length > MAX_SELECT) toast(ctx, "This file is too large to select all at once. Long-press a line to copy from it.")
-                            else { selField = TextFieldValue(text); selecting = true }
-                        })
-                    }
-                    if (!loading && loadError == null) {
-                        DropdownMenuItem(text = { Text("Copy all") }, onClick = {
-                            menu = false
-                            val all = if (editing) field.text else text
-                            if (all.length > MAX_SELECT) toast(ctx, "Too large to copy. Use Share instead.")
-                            else { copyText(ctx, nameOf(path), all); toast(ctx, "Copied") }
-                        })
-                    }
-                    DropdownMenuItem(text = { Text("Go to line") }, onClick = { menu = false; gotoOpen = true })
-                    DropdownMenuItem(text = { Text("Version history") }, onClick = { menu = false; historyOpen = true })
-                    DropdownMenuItem(text = { Text("Share") }, onClick = {
-                        menu = false
-                        if (!Opener.share(ctx, listOf(path))) toast(ctx, "Could not share this file")
-                    })
+                },
+                onShare = {
+                    vm.shareLines(doc, sel.first, sel.last)
+                    selection = null
+                    anchor = -1
+                },
+            )
+        } else {
+            TextTopBar(doc, onBack = { leave(true, onBack) }) {
+                IconButton(onClick = { if (findOpen) closeFind() else openFind(false) }) {
+                    Icon(Icons.Default.Search, contentDescription = "Find")
                 }
-            }
-        }
-    }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).background(MaterialTheme.colorScheme.background)) {
-            if (findOpen) {
-                FindBar(
-                    query = query,
-                    onQuery = { query = it; current = 0 },
-                    count = matches.size,
-                    current = current,
-                    onNext = { showMatch(current + 1) },
-                    onPrev = { showMatch(current - 1) },
-                    onSubmit = { showMatch(current) },
-                    onClose = { findOpen = false; query = "" },
-                )
-            }
-            if (binary) Banner("This looks like a binary file. It is shown read-only.")
-            else if (truncated) Banner("Showing the first 2 MB of " + formatSize(fileSize) + ". Read-only.")
-            else if (lossy && !readOnly) Banner("This file is not plain UTF-8 text, so it opens read-only to keep its bytes intact.")
-            else if (!readOnly && text.length > MAX_EDIT && !editing && loadError == null && !loading) Banner("Files over 300 KB open read-only.")
-
-            when {
-                loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                loadError != null -> EmptyState(Ic.Doc, loadError ?: "", "Check that the file still exists and can be read.")
-                editing -> BasicTextField(
-                    value = field,
-                    onValueChange = { field = it },
-                    textStyle = TextStyle(
-                        fontFamily = FontFamily.Monospace, fontSize = fontSize.sp, lineHeight = (fontSize * 1.45f).sp,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-                selecting -> BasicTextField(
-                    value = selField,
-                    onValueChange = { v -> if (v.text == selField.text) selField = v },
-                    readOnly = true,
-                    textStyle = TextStyle(
-                        fontFamily = FontFamily.Monospace, fontSize = fontSize.sp, lineHeight = (fontSize * 1.45f).sp,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-                else -> {
-                    val rows = lines.rows
-                    val numWidth = (rows.size.toString().length * fontSize * 0.62f + 14f).dp
-                    val q = if (findOpen) query else ""
-                    val currentOff = if (matches.isNotEmpty() && current < matches.size) matches[current] else -1
-                    val matchBg = LocalExtra.current.accent.copy(alpha = 0.35f)
-                    val currentBg = LocalExtra.current.accent.copy(alpha = 0.75f)
-                    val numColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    val textColor = MaterialTheme.colorScheme.onBackground
-                    // No SelectionContainer around the list: one that spans lazy rows crashes when a selected
-                    // row scrolls out of view. Each line is selectable on its own; "Select text" spans lines.
-                    run {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize().let { if (wrap) it else it.horizontalScroll(hScroll) },
-                        ) {
-                            items(rows.size) { i ->
-                                val r = rows[i]
-                                val styled = remember(r, spans, text, q, matches, currentOff, dark) {
-                                    lineText(text, r, spans, dark, q, matches, currentOff, matchBg, currentBg)
+                if (doc.editing) {
+                    SaveAction(doc) { doSave(false, null) }
+                    IconButton(onClick = { leave(false) { stopEditing() } }) {
+                        Icon(Icons.Default.Check, contentDescription = "Stop editing")
+                    }
+                } else if (canEdit) {
+                    IconButton(onClick = { vm.startEditing(doc) }) { Icon(Icons.Default.Edit, contentDescription = "Edit") }
+                }
+                Box {
+                    IconButton(onClick = {
+                        subMenu = 0
+                        menu = true
+                    }) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        val ready = doc.phase == DocPhase.READY
+                        fun close() { menu = false }
+                        when {
+                            subMenu == 1 -> {
+                                for (t in ReadingTheme.values()) {
+                                    val label = when (t) {
+                                        ReadingTheme.DEFAULT -> "Default"
+                                        ReadingTheme.SEPIA -> "Sepia"
+                                        ReadingTheme.HIGH_CONTRAST -> "High contrast"
+                                    }
+                                    TxtMenuItem(label, checked = TextEditorPrefs.theme == t) {
+                                        TextEditorPrefs.setTheme(t)
+                                        doc.paged?.clearStyles()
+                                        close()
+                                    }
                                 }
-                                Row(Modifier.padding(vertical = 1.dp)) {
-                                    Text(
-                                        if (r.number > 0) r.number.toString() else "",
-                                        fontFamily = FontFamily.Monospace, fontSize = fontSize.sp, color = numColor,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.width(numWidth).padding(end = 10.dp),
-                                    )
-                                    Box(if (wrap) Modifier.weight(1f).padding(end = 12.dp) else Modifier.padding(end = 24.dp)) {
-                                        SelectionContainer {
-                                            Text(
-                                                styled,
-                                                fontFamily = FontFamily.Monospace, fontSize = fontSize.sp,
-                                                lineHeight = (fontSize * 1.45f).sp, color = textColor,
-                                                softWrap = wrap,
-                                            )
+                            }
+                            subMenu == 2 -> {
+                                for (e in LineEnding.values()) {
+                                    TxtMenuItem(e.label, checked = doc.ending == e && !doc.mixed) {
+                                        vm.setEnding(doc, e)
+                                        close()
+                                    }
+                                }
+                            }
+                            doc.editing -> {
+                                TxtMenuItem("Replace") { close(); openFind(true) }
+                                TxtMenuItem("Go to line") { close(); gotoOpen = true }
+                                TxtMenuItem("Word wrap", checked = TextEditorPrefs.wrap) { close(); TextEditorPrefs.setWrap(!TextEditorPrefs.wrap) }
+                                TxtMenuItem("Line numbers", checked = TextEditorPrefs.numbers) { close(); TextEditorPrefs.setNumbers(!TextEditorPrefs.numbers) }
+                                TxtMenuItem("Larger text") { TextEditorPrefs.setFont(TextEditorPrefs.font + 1f) }
+                                TxtMenuItem("Smaller text") { TextEditorPrefs.setFont(TextEditorPrefs.font - 1f) }
+                                TxtMenuItem("Line endings  ▸") { subMenu = 2 }
+                                TxtMenuItem("Save as…") { close(); saveCopy() }
+                                if (ext in PREVIEWABLE) TxtMenuItem("Preview") { close(); preview() }
+                                TxtMenuItem("Version history") { close(); historyOpen = true }
+                            }
+                            else -> {
+                                if (ready) {
+                                    TxtMenuItem("Go to line") { close(); gotoOpen = true }
+                                    TxtMenuItem("Go to top") {
+                                        close()
+                                        if (doc.surface == DocSurface.DOCUMENT) controller.goTop()
+                                        else scope.launch { try { listState.scrollToItem(0) } catch (t: Throwable) { } }
+                                    }
+                                    TxtMenuItem("Go to end") {
+                                        close()
+                                        if (doc.surface == DocSurface.DOCUMENT) controller.goEnd()
+                                        else {
+                                            val n = doc.paged?.rowCount ?: 0
+                                            scope.launch { try { listState.scrollToItem(maxOf(0, n - 1)) } catch (t: Throwable) { } }
                                         }
                                     }
+                                }
+                                TxtMenuItem("Word wrap", checked = TextEditorPrefs.wrap) { close(); TextEditorPrefs.setWrap(!TextEditorPrefs.wrap) }
+                                TxtMenuItem("Line numbers", checked = TextEditorPrefs.numbers) { close(); TextEditorPrefs.setNumbers(!TextEditorPrefs.numbers) }
+                                TxtMenuItem("Monospace font", checked = TextEditorPrefs.mono) { close(); TextEditorPrefs.setMono(!TextEditorPrefs.mono) }
+                                TxtMenuItem("Larger text") { TextEditorPrefs.setFont(TextEditorPrefs.font + 1f) }
+                                TxtMenuItem("Smaller text") { TextEditorPrefs.setFont(TextEditorPrefs.font - 1f) }
+                                TxtMenuItem("Reading theme  ▸") { subMenu = 1 }
+                                if (ready) {
+                                    if (doc.surface == DocSurface.DOCUMENT) {
+                                        TxtMenuItem("Select all") { close(); controller.selectAll() }
+                                    } else {
+                                        TxtMenuItem("Select lines") {
+                                            close()
+                                            val f = listState.firstVisibleItemIndex
+                                            anchor = f
+                                            selection = f..f
+                                        }
+                                    }
+                                    TxtMenuItem("Copy all") { close(); copyAll() }
+                                    TxtMenuItem("Share") {
+                                        close()
+                                        val local = doc.localFile?.absolutePath
+                                        if (local == null || !Opener.share(ctx, listOf(local))) toast(ctx, "Could not share this file")
+                                    }
+                                    if (isPath) {
+                                        TxtMenuItem("Open with") {
+                                            close()
+                                            val local = doc.localFile?.absolutePath
+                                            if (local == null || !Opener.openWith(ctx, local)) toast(ctx, "No app can open this file")
+                                        }
+                                    }
+                                    TxtMenuItem("Reopen with encoding") { close(); encodingOpen = true }
+                                    if (ext in PREVIEWABLE) TxtMenuItem("Preview") { close(); preview() }
+                                    val hex = onOpenHex
+                                    if (hex != null) {
+                                        TxtMenuItem("Open in hex viewer") {
+                                            close()
+                                            doc.localFile?.absolutePath?.let { p -> hex(p) }
+                                        }
+                                    }
+                                    TxtMenuItem("Version history") { close(); historyOpen = true }
                                 }
                             }
                         }
@@ -477,24 +519,124 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
                 }
             }
         }
+    }) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).background(Color(style.bg))) {
+            if (findOpen) {
+                val isDoc = doc.surface == DocSurface.DOCUMENT
+                val fr = controller.findResult
+                val pm = pagedMatches
+                val count = if (isDoc) countText(query, fr?.count ?: 0, controller.currentMatch, fr?.capped == true, -1)
+                else countText(query, pm?.rows?.size ?: 0, pagedCurrent, pm?.capped == true, pagedPct)
+                FindReplaceBar(
+                    query = query,
+                    onQuery = { q ->
+                        query = q
+                        if (isDoc) controller.findRun(q, opts)
+                    },
+                    opts = opts,
+                    onOpts = { o ->
+                        opts = o
+                        if (isDoc) controller.findRun(query, o)
+                    },
+                    count = count,
+                    error = if (isDoc) controller.findError else pm?.error,
+                    showReplace = replaceOpen && doc.editing && isDoc,
+                    replacement = replacement,
+                    onReplacement = { r -> replacement = r },
+                    onPrev = { if (isDoc) controller.nextMatch(-1) else showPagedMatch(pagedCurrent - 1) },
+                    onNext = { if (isDoc) controller.nextMatch(1) else showPagedMatch(pagedCurrent + 1) },
+                    onClose = { closeFind() },
+                    onReplace = { controller.replaceCurrent(replacement) },
+                    onReplaceAll = { controller.replaceAll(replacement) },
+                )
+            }
+            if (doc.phase == DocPhase.READY) {
+                TextBanner(
+                    doc = doc,
+                    hasHex = onOpenHex != null,
+                    onRestoreDraft = { restoreDraft() },
+                    onDiscardDraft = { vm.discardDraft(doc) },
+                    onReload = { confirmReload = true },
+                    onKeepMine = { doc.diskChanged = false },
+                    onHex = { doc.localFile?.absolutePath?.let { p -> onOpenHex?.invoke(p) } },
+                    onSaveCopy = { saveCopy() },
+                    onEditAnyway = {
+                        if (doc.readOnlyReason == ReadOnlyReason.LOSSY) confirmLossy = true
+                        else {
+                            doc.editAnyway = true
+                            vm.startEditing(doc)
+                        }
+                    },
+                    onEncoding = { encodingOpen = true },
+                )
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    doc.phase == DocPhase.ERROR -> EmptyState(Ic.Doc, doc.error ?: "This file could not be read", "Check that the file still exists and can be read.")
+                    doc.phase == DocPhase.LOADING -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    doc.surface == DocSurface.DOCUMENT -> {
+                        CodeEditorHost(doc, controller, style)
+                        TextFastScroller(
+                            fraction = { controller.scrollFraction },
+                            visible = controller.tall,
+                            onDrag = { f -> controller.scrollToFraction(f) },
+                            label = { f -> "Line " + controller.lineAtFraction(f) },
+                            modifier = Modifier.align(Alignment.TopEnd),
+                        )
+                    }
+                    doc.surface == DocSurface.PAGED && paged != null -> PagedTextView(
+                        paged = paged,
+                        style = style,
+                        listState = listState,
+                        matches = pagedMatches,
+                        currentMatch = pagedCurrent,
+                        selection = selection,
+                        onLongPressRow = { i ->
+                            anchor = i
+                            selection = i..i
+                        },
+                        onTapRow = { i -> if (anchor >= 0) selection = minOf(anchor, i)..maxOf(anchor, i) },
+                        onPinch = { z -> TextEditorPrefs.setFont(TextEditorPrefs.font * z) },
+                    )
+                }
+                val busy = doc.busy
+                if (busy != null) BusyOverlay(busy)
+            }
+            if (doc.editing && doc.surface == DocSurface.DOCUMENT) ExtraKeysRow(controller)
+            if (doc.phase == DocPhase.READY) {
+                TextStatusBar(
+                    doc = doc,
+                    controller = controller,
+                    listState = listState,
+                    onGoto = { gotoOpen = true },
+                    onEncoding = { encodingOpen = true },
+                    onEnding = { e -> vm.setEnding(doc, e) },
+                )
+            }
+        }
     }
 
+    // ---------------------------------------------------------------- dialogs
+
     if (gotoOpen) {
-        val total = lines.lineStarts.size
+        val total = if (doc.surface == DocSurface.DOCUMENT) (doc.lineStarts?.lineCount ?: 1) else (doc.paged?.lineCount ?: 1)
         TextInputDialog(
             title = "Go to line",
             label = "Line (1 to $total)",
             confirmLabel = "Go",
-            validate = { s -> val n = s.trim().toIntOrNull(); if (n == null || n < 1 || n > total) "Enter a number from 1 to $total" else null },
+            validate = { s -> if (parseGoto(s, total) == null) "Enter a line from 1 to $total, or line:column" else null },
             onConfirm = { s ->
                 gotoOpen = false
-                val n = (s.trim().toIntOrNull() ?: 1).coerceIn(1, total.coerceAtLeast(1)) - 1
-                if (editing) {
-                    val off = buildLines(field.text).lineStarts.getOrNull(n) ?: 0
-                    field = field.copy(selection = TextRange(off))
-                } else {
-                    val row = lines.firstRowOfLine.getOrNull(n) ?: 0
-                    scope.launch { try { listState.scrollToItem(row) } catch (t: Throwable) { } }
+                val g = parseGoto(s, total)
+                if (g != null) {
+                    if (doc.surface == DocSurface.DOCUMENT) controller.goToLine(g.first, g.second)
+                    else {
+                        val p = doc.paged
+                        if (p != null) scope.launch {
+                            val row = withContext(Dispatchers.IO) { p.rowOfLineBlocking(g.first) }
+                            try { listState.scrollToItem(row) } catch (t: Throwable) { }
+                        }
+                    }
                 }
             },
             onDismiss = { gotoOpen = false },
@@ -506,16 +648,22 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
         AlertDialog(
             onDismissRequest = { pendingLeave = null },
             title = { Text("Save changes?") },
-            text = { Text("You have unsaved changes to " + nameOf(path) + ".") },
+            text = { Text("You have unsaved changes to " + doc.title + ".") },
             confirmButton = {
-                TextButton(onClick = { pendingLeave = null; doSave(leaveAction) }) { Text("Save") }
+                TextButton(onClick = {
+                    pendingLeave = null
+                    doSave(false, leaveAction)
+                }) { Text("Save") }
             },
             dismissButton = {
                 Row {
                     TextButton(onClick = {
                         pendingLeave = null
-                        field = TextFieldValue(text)
-                        leaveAction()
+                        vm.discardDraft(doc)
+                        if (leaveIsExit) {
+                            vm.forget(doc)
+                            leaveAction()
+                        } else vm.revert(doc)
                     }) { Text("Discard", color = MaterialTheme.colorScheme.error) }
                     TextButton(onClick = { pendingLeave = null }) { Text("Cancel") }
                 }
@@ -523,109 +671,486 @@ fun TextEditorScreen(path: String, readOnly: Boolean, onBack: () -> Unit, onPrev
         )
     }
 
-    if (historyOpen) {
-        VersionHistorySheet(
-            path = path,
-            canRestore = !readOnly && !binary && !lossy && !truncated,
-            onDismiss = { historyOpen = false },
-            onRestore = { content ->
-                historyOpen = false
-                val editorText = field.text
-                val wasDirty = dirty
-                scope.launch {
-                    val ok = withContext(Dispatchers.IO) {
-                        val disk = Fs.readText(path, MAX_LOAD) ?: text
-                        saveVersion(app, path, disk)
-                        if (wasDirty && editorText != disk) saveVersion(app, path, editorText)
-                        Fs.writeText(path, content)
-                    }
-                    if (ok) {
-                        text = content
-                        field = TextFieldValue(content)
-                        fileSize = content.toByteArray(Charsets.UTF_8).size.toLong()
-                        toast(app, "Version restored")
-                    } else toast(app, "Could not restore this version")
+    if (changedOnDisk) {
+        AlertDialog(
+            onDismissRequest = { changedOnDisk = false },
+            title = { Text("Changed outside the editor") },
+            text = { Text(doc.title + " was changed by another app since you opened it.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    changedOnDisk = false
+                    doSave(true, afterSave)
+                }) { Text("Overwrite") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        changedOnDisk = false
+                        saveCopy(afterSave)
+                    }) { Text("Save a copy") }
+                    TextButton(onClick = {
+                        changedOnDisk = false
+                        afterSave = null
+                    }) { Text("Cancel") }
                 }
+            },
+        )
+    }
+
+    val um = unmappable
+    if (um != null) {
+        val label = TextCharsets.label(doc.encoding)
+        AlertDialog(
+            onDismissRequest = { unmappable = null },
+            title = { Text("$label can't store ${um.count} characters") },
+            text = { Text("Save as UTF-8 to keep every character, or go to the first one and change it.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    unmappable = null
+                    vm.setSaveEncoding(doc, DocEncoding("UTF-8", false))
+                    doSave(false, afterSave)
+                }) { Text("Save as UTF-8") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        unmappable = null
+                        afterSave = null
+                        controller.goToOffset(um.firstOffset)
+                    }) { Text("Show first") }
+                    TextButton(onClick = {
+                        unmappable = null
+                        afterSave = null
+                    }) { Text("Cancel") }
+                }
+            },
+        )
+    }
+
+    val failMsg = saveFailed
+    if (failMsg != null) {
+        AlertDialog(
+            onDismissRequest = { saveFailed = null },
+            title = { Text("Couldn't save") },
+            text = { Text(failMsg) },
+            confirmButton = {
+                TextButton(onClick = {
+                    saveFailed = null
+                    saveCopy(afterSave)
+                }) { Text("Save a copy") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        saveFailed = null
+                        doSave(false, afterSave)
+                    }) { Text("Retry") }
+                    TextButton(onClick = {
+                        saveFailed = null
+                        afterSave = null
+                    }) { Text("Cancel") }
+                }
+            },
+        )
+    }
+
+    if (confirmReload) {
+        ConfirmDialog(
+            title = "Discard your edits?",
+            text = "The file is read again from disk. Your edits are kept in Version history only if you save them first.",
+            confirmLabel = "Reload",
+            destructive = true,
+            onConfirm = {
+                confirmReload = false
+                vm.discardDraft(doc)
+                vm.revert(doc)
+            },
+            onDismiss = { confirmReload = false },
+        )
+    }
+
+    if (confirmLossy) {
+        val label = TextCharsets.label(doc.encoding)
+        ConfirmDialog(
+            title = "Edit anyway?",
+            text = "Bytes that aren't valid $label become � when you save. The original stays in Version history.",
+            confirmLabel = "Edit anyway",
+            onConfirm = {
+                confirmLossy = false
+                doc.editAnyway = true
+                vm.startEditing(doc)
+            },
+            onDismiss = { confirmLossy = false },
+        )
+    }
+
+    if (encodingOpen) {
+        EncodingSheet(
+            doc = doc,
+            onReopen = { name ->
+                encodingOpen = false
+                vm.load(doc, DocEncoding(name, bomFor(name, doc.encoding)), keepPos = true)
+            },
+            onSaveWith = { e -> vm.setSaveEncoding(doc, e) },
+            onDismiss = { encodingOpen = false },
+        )
+    }
+
+    if (historyOpen) {
+        val r = doc.readOnlyReason
+        VersionHistorySheet(
+            doc = doc,
+            vm = vm,
+            canRestore = r == null || r == ReadOnlyReason.LONG_LINES || r == ReadOnlyReason.LOSSY || r == ReadOnlyReason.TOO_LARGE,
+            onDismiss = { historyOpen = false },
+            onRestore = { v ->
+                historyOpen = false
+                val editorText = if (doc.editing && doc.dirty) controller.snapshot() else null
+                vm.restoreVersion(doc, v, editorText) { }
             },
         )
     }
 }
 
-private fun lineText(
-    text: String, r: DLine, spans: List<HlSpan>, dark: Boolean, q: String, matches: List<Int>, currentOff: Int,
-    matchBg: Color, currentBg: Color,
-): AnnotatedString {
-    val base = if (spans.isNotEmpty()) Syntax.styled(text, r.start, r.end, spans, dark)
-    else AnnotatedString(text.substring(r.start.coerceIn(0, text.length), r.end.coerceIn(0, text.length)))
-    if (q.isEmpty() || matches.isEmpty()) return base
-    // first match that can reach into this row
-    var lo = 0
-    var hi = matches.size
-    val from = r.start - q.length + 1
-    while (lo < hi) {
-        val mid = (lo + hi) ushr 1
-        if (matches[mid] < from) lo = mid + 1 else hi = mid
-    }
-    if (lo >= matches.size || matches[lo] >= r.end) return base
-    val b = AnnotatedString.Builder(base)
-    var i = lo
-    while (i < matches.size && matches[i] < r.end) {
-        val m = matches[i]
-        val a = maxOf(m, r.start) - r.start
-        val z = minOf(m + q.length, r.end) - r.start
-        if (z > a) b.addStyle(SpanStyle(background = if (m == currentOff) currentBg else matchBg), a, z)
-        i++
-    }
-    return b.toAnnotatedString()
+/** Back: close the line selection > collapse the selection > close find > ask to save > leave. */
+@Composable
+private fun EditorBackHandler(doc: TextDoc, controller: DocController, findOpen: Boolean, lineSelection: Boolean, onBack: () -> Unit) {
+    val dirty: Boolean by remember(doc) { derivedStateOf { doc.dirty } }
+    val enabled = lineSelection || findOpen || (doc.surface == DocSurface.DOCUMENT && controller.hasSelection) || (doc.editing && dirty)
+    BackHandler(enabled = enabled) { onBack() }
 }
 
 @Composable
-private fun Banner(msg: String) {
+private fun TextTopBar(doc: TextDoc, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) {
+    val dirty: Boolean by remember(doc) { derivedStateOf { doc.dirty } }
+    val paged = doc.paged
+    val subtitle = when {
+        doc.phase == DocPhase.LOADING -> "Loading"
+        doc.phase == DocPhase.ERROR -> ""
+        doc.editing -> if (dirty) "Edited" else "Editing"
+        paged != null && !paged.done -> "Indexing…  ·  ${formatSize(doc.size)}"
+        else -> "${if (paged != null) paged.lineCount else doc.lineTotal} lines  ·  ${formatSize(doc.size)}"
+    }
+    UnicornTopBar(title = doc.title, onBack = onBack, subtitle = subtitle, actions = actions)
+}
+
+/** Save button: a leaf, so a keystroke recomposes only this. */
+@Composable
+private fun SaveAction(doc: TextDoc, onSave: () -> Unit) {
+    val dirty: Boolean by remember(doc) { derivedStateOf { doc.dirty } }
+    IconButton(onClick = onSave, enabled = dirty && doc.busy == null) { Icon(Ic.Save, contentDescription = "Save") }
+}
+
+@Composable
+private fun LineSelectionBar(count: Int, onClose: () -> Unit, onCopy: () -> Unit, onShare: () -> Unit) {
+    TopAppBar(
+        title = { Text(if (count == 1) "1 line selected" else "$count lines selected", fontSize = 19.sp, fontWeight = FontWeight.SemiBold) },
+        navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Close selection") } },
+        actions = {
+            IconButton(onClick = onCopy) { Icon(Ic.Copy, contentDescription = "Copy lines") }
+            IconButton(onClick = onShare) { Icon(Icons.Default.Share, contentDescription = "Share lines") }
+        },
+        colors = barColors(),
+    )
+}
+
+@Composable
+private fun TxtMenuItem(text: String, checked: Boolean? = null, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(text) },
+        trailingIcon = if (checked == true) ({ Icon(Icons.Default.Check, contentDescription = null) }) else null,
+        onClick = onClick,
+    )
+}
+
+@Composable
+private fun BusyOverlay(text: String) {
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            CircularProgressIndicator()
+            Spacer(Modifier.height(12.dp))
+            Text(text, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+@Composable
+private fun FindReplaceBar(
+    query: String,
+    onQuery: (String) -> Unit,
+    opts: FindOptions,
+    onOpts: (FindOptions) -> Unit,
+    count: String,
+    error: String?,
+    showReplace: Boolean,
+    replacement: String,
+    onReplacement: (String) -> Unit,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onClose: () -> Unit,
+    onReplace: () -> Unit,
+    onReplaceAll: () -> Unit,
+) {
+    val bg = MaterialTheme.colorScheme.surfaceContainerHigh
+    val fieldColors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent)
+    Column(Modifier.fillMaxWidth().background(bg)) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextField(
+                value = query,
+                onValueChange = onQuery,
+                singleLine = true,
+                placeholder = { Text("Find in file") },
+                colors = fieldColors,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
+                keyboardActions = KeyboardActions(onSearch = { onNext() }),
+                modifier = Modifier.weight(1f).testTag("find-field"),
+            )
+            FindToggle("Aa", "Match case", opts.matchCase) { onOpts(opts.copy(matchCase = !opts.matchCase)) }
+            FindToggle("W", "Whole word", opts.wholeWord) { onOpts(opts.copy(wholeWord = !opts.wholeWord)) }
+            FindToggle(".*", "Regular expression", opts.regex) { onOpts(opts.copy(regex = !opts.regex)) }
+            Text(count, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.widthIn(min = 28.dp))
+            IconButton(onClick = onPrev) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous match") }
+            IconButton(onClick = onNext) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next match") }
+            IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Close find") }
+        }
+        if (showReplace) {
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextField(
+                    value = replacement,
+                    onValueChange = onReplacement,
+                    singleLine = true,
+                    placeholder = { Text("Replace with") },
+                    colors = fieldColors,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                    modifier = Modifier.weight(1f).testTag("replace-field"),
+                )
+                TextButton(onClick = onReplace) { Text("Replace") }
+                TextButton(onClick = onReplaceAll) { Text("All") }
+            }
+        }
+        if (!error.isNullOrEmpty()) {
+            Text(error, fontSize = 12.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp))
+        }
+    }
+}
+
+@Composable
+private fun FindToggle(glyph: String, cd: String, on: Boolean, onToggle: () -> Unit) {
+    IconToggleButton(
+        checked = on,
+        onCheckedChange = { onToggle() },
+        modifier = Modifier.width(36.dp).semantics { contentDescription = cd },
+    ) {
+        Text(
+            glyph,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 13.sp,
+            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+            color = if (on) LocalExtra.current.accent else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** At most one banner: draft offer > disk changed > read-only reason. */
+@Composable
+private fun TextBanner(
+    doc: TextDoc,
+    hasHex: Boolean,
+    onRestoreDraft: () -> Unit,
+    onDiscardDraft: () -> Unit,
+    onReload: () -> Unit,
+    onKeepMine: () -> Unit,
+    onHex: () -> Unit,
+    onSaveCopy: () -> Unit,
+    onEditAnyway: () -> Unit,
+    onEncoding: () -> Unit,
+) {
+    val draft = doc.draftOffer
+    val reason = doc.readOnlyReason
+    val lifted = doc.editAnyway && (reason == ReadOnlyReason.LONG_LINES || reason == ReadOnlyReason.LOSSY)
+    when {
+        draft != null -> BannerRow(
+            "Unsaved changes from ${formatDate(draft.savedAt)} were kept." + (if (doc.draftStale) " The file changed since then." else ""),
+        ) {
+            TextButton(onClick = onRestoreDraft) { Text("Restore") }
+            TextButton(onClick = onDiscardDraft) { Text("Discard") }
+        }
+        doc.diskChanged -> BannerRow("This file changed on disk since you opened it.") {
+            TextButton(onClick = onReload) { Text("Reload") }
+            TextButton(onClick = onKeepMine) { Text("Keep mine") }
+        }
+        reason == null || lifted || doc.editing -> { }
+        reason == ReadOnlyReason.BINARY -> BannerRow("This looks like a binary file. It is shown read-only.") {
+            if (hasHex) TextButton(onClick = onHex) { Text("Hex viewer") }
+        }
+        reason == ReadOnlyReason.COPY -> BannerRow("This is a temporary copy. Edits here would be lost.") {
+            TextButton(onClick = onSaveCopy) { Text("Save a copy") }
+        }
+        reason == ReadOnlyReason.URI_READ_ONLY -> BannerRow("The app that shared this file allows reading only.") {
+            TextButton(onClick = onSaveCopy) { Text("Save a copy") }
+        }
+        reason == ReadOnlyReason.TOO_LARGE -> BannerRow("Files over 2 MB open read-only so the phone stays fast.") { }
+        reason == ReadOnlyReason.LONG_LINES -> BannerRow(
+            "Line ${doc.longLineNumber} is ${"%,d".format(doc.longLine)} characters long. Editing it may be slow.",
+        ) {
+            if (doc.size <= TextLimits.EDIT_MAX) TextButton(onClick = onEditAnyway) { Text("Edit anyway") }
+        }
+        reason == ReadOnlyReason.LOSSY -> BannerRow("Some bytes are not valid ${TextCharsets.label(doc.encoding)}. Editing would change them.") {
+            TextButton(onClick = onEncoding) { Text("Encoding") }
+            TextButton(onClick = onEditAnyway) { Text("Edit anyway") }
+        }
+        reason == ReadOnlyReason.NO_WRITE -> BannerRow("Unicorn can't write to this folder.") {
+            TextButton(onClick = onSaveCopy) { Text("Save a copy") }
+        }
+    }
+}
+
+@Composable
+private fun BannerRow(text: String, buttons: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Default.Warning, contentDescription = null, tint = LocalExtra.current.accent)
         Spacer(Modifier.width(10.dp))
-        Text(msg, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+        Text(text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f).padding(vertical = 4.dp))
+        buttons()
     }
 }
 
+/** Ln/Col (or first visible line), encoding, line ending, size, state. A leaf: reads the cursor and `dirty`. */
 @Composable
-private fun FindBar(
-    query: String, onQuery: (String) -> Unit, count: Int, current: Int,
-    onNext: () -> Unit, onPrev: () -> Unit, onSubmit: () -> Unit, onClose: () -> Unit,
+private fun TextStatusBar(
+    doc: TextDoc,
+    controller: DocController,
+    listState: LazyListState,
+    onGoto: () -> Unit,
+    onEncoding: () -> Unit,
+    onEnding: (LineEnding) -> Unit,
 ) {
+    val dirty: Boolean by remember(doc) { derivedStateOf { doc.dirty } }
+    var endingMenu: Boolean by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(start = 8.dp, end = 4.dp),
+        Modifier
+            .fillMaxWidth()
+            .height(28.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextField(
-            value = query, onValueChange = onQuery, singleLine = true,
-            placeholder = { Text("Find in file") },
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-            ),
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            if (query.isEmpty()) "" else if (count == 0) "0" else "${current + 1}/$count",
-            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.widthIn(min = 36.dp).clickable { onSubmit() },
-        )
-        IconButton(onClick = onPrev, enabled = count > 0) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous match") }
-        IconButton(onClick = onNext, enabled = count > 0) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next match") }
-        IconButton(onClick = onClose) { Icon(Icons.Default.Close, contentDescription = "Close find") }
+        val paged = doc.paged
+        if (doc.surface == DocSurface.DOCUMENT) {
+            val sel = controller.selectedChars
+            StatusChip("Ln ${doc.lineOfCursor}, Col ${doc.colOfCursor}" + (if (sel > 0) " ($sel selected)" else ""), onGoto)
+        } else if (paged != null) {
+            val first: Int by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex } }
+            val line = paged.lineOfRow(first)
+            StatusChip("Line ${if (line > 0) line.toString() else "…"} of ${paged.lineCount}", onGoto)
+        }
+        StatusChip(TextCharsets.label(doc.encoding), onEncoding)
+        Box {
+            StatusChip(doc.ending.label + (if (doc.mixed) " (mixed)" else ""), if (doc.editing) ({ endingMenu = true }) else null)
+            DropdownMenu(expanded = endingMenu, onDismissRequest = { endingMenu = false }) {
+                for (e in LineEnding.values()) {
+                    TxtMenuItem(e.label, checked = doc.ending == e && !doc.mixed) {
+                        endingMenu = false
+                        onEnding(e)
+                    }
+                }
+            }
+        }
+        StatusChip(formatSize(doc.size), null)
+        val reason = doc.readOnlyReason
+        val state = when {
+            doc.editing && dirty -> "Edited"
+            doc.editing -> "Saved"
+            reason != null && !doc.editAnyway -> "Read-only"
+            else -> "Saved"
+        }
+        StatusChip(state, null)
+        if (paged != null && !paged.done) StatusChip("Indexing ${(paged.progress * 100f).toInt()}%", null)
     }
 }
 
 @Composable
-private fun VersionHistorySheet(path: String, canRestore: Boolean, onDismiss: () -> Unit, onRestore: (String) -> Unit) {
-    val app = LocalContext.current.applicationContext
-    val versions by produceState<List<TextVersion>?>(initialValue = null, path) {
-        value = withContext(Dispatchers.IO) { listVersions(app, path) }
+private fun StatusChip(text: String, onClick: (() -> Unit)?) {
+    Text(
+        text,
+        fontSize = 12.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        modifier = if (onClick != null) Modifier.clickable(onClick = onClick).padding(vertical = 4.dp) else Modifier,
+    )
+}
+
+@Composable
+private fun EncodingSheet(doc: TextDoc, onReopen: (String) -> Unit, onSaveWith: (DocEncoding) -> Unit, onDismiss: () -> Unit) {
+    val dirty: Boolean by remember(doc) { derivedStateOf { doc.dirty } }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            Text(
+                "Reopen with", fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            if (dirty) {
+                Text(
+                    "Save or discard your edits first", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+            for (name in TextCharsets.NAMES) {
+                Row(
+                    Modifier.fillMaxWidth().clickable(enabled = !dirty) { onReopen(name) }.padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = doc.encoding.charset == name, onClick = { onReopen(name) }, enabled = !dirty)
+                    Text(TextCharsets.longLabel(name), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (dirty) 0.5f else 1f))
+                }
+            }
+            if (doc.editing) {
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                Text(
+                    "Save with", fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 16.dp),
+                )
+                for (name in TextCharsets.NAMES) {
+                    val pick = { onSaveWith(DocEncoding(name, if (canHaveBom(name)) bomFor(name, doc.encoding) else false)) }
+                    Row(
+                        Modifier.fillMaxWidth().clickable { pick() }.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = doc.encoding.charset == name, onClick = { pick() })
+                        Text(TextCharsets.longLabel(name), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+                if (canHaveBom(doc.encoding.charset)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Byte order mark", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Switch(checked = doc.encoding.bom, onCheckedChange = { b -> onSaveWith(DocEncoding(doc.encoding.charset, b)) })
+                    }
+                }
+            }
+        }
     }
-    var preview by remember { mutableStateOf<TextVersion?>(null) }
+}
+
+@Composable
+private fun VersionHistorySheet(
+    doc: TextDoc,
+    vm: TextEditorViewModel,
+    canRestore: Boolean,
+    onDismiss: () -> Unit,
+    onRestore: (TextVersionInfo) -> Unit,
+) {
+    val versions: List<TextVersionInfo>? by produceState<List<TextVersionInfo>?>(initialValue = null, doc) {
+        value = withContext(Dispatchers.IO) { vm.versions(doc) }
+    }
+    var preview: TextVersionInfo? by remember { mutableStateOf<TextVersionInfo?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
             Text(
@@ -633,7 +1158,7 @@ private fun VersionHistorySheet(path: String, canRestore: Boolean, onDismiss: ()
                 color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 16.dp),
             )
             Text(
-                "Earlier versions are kept each time you save (newest $KEEP_VERSIONS).",
+                "Earlier versions are kept each time you save (newest 10).",
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
@@ -665,8 +1190,8 @@ private fun VersionHistorySheet(path: String, canRestore: Boolean, onDismiss: ()
     }
     val p = preview
     if (p != null) {
-        val content by produceState<String?>(initialValue = null, p) {
-            value = withContext(Dispatchers.IO) { try { p.file.readText(Charsets.UTF_8) } catch (t: Throwable) { null } }
+        val content: String? by produceState<String?>(initialValue = null, p) {
+            value = withContext(Dispatchers.IO) { try { vm.versionText(doc, p) } catch (t: Throwable) { null } }
         }
         AlertDialog(
             onDismissRequest = { preview = null },
@@ -676,8 +1201,7 @@ private fun VersionHistorySheet(path: String, canRestore: Boolean, onDismiss: ()
                 Box(Modifier.heightIn(max = 420.dp)) {
                     if (c == null) CircularProgressIndicator()
                     else Text(
-                        if (c.length > 20000) c.substring(0, 20000) + "\n…" else c,
-                        fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                        c, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                         maxLines = 400, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.verticalScroll(rememberScrollState()),
                     )
@@ -686,9 +1210,8 @@ private fun VersionHistorySheet(path: String, canRestore: Boolean, onDismiss: ()
             confirmButton = {
                 if (canRestore) {
                     TextButton(enabled = content != null, onClick = {
-                        val c = content
                         preview = null
-                        if (c != null) onRestore(c)
+                        onRestore(p)
                     }) { Text("Restore") }
                 }
             },
