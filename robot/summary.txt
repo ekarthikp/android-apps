@@ -1,0 +1,3 @@
+seed 1: ok - 6000 events, 0 crashes, 0 app freezes, 0 emulator problems
+seed 2: ok - 6000 events, 0 crashes, 0 app freezes, 0 emulator problems
+seed 3: ok - 6000 events, 0 crashes, 0 app freezes, 0 emulator problems

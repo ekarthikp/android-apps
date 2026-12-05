@@ -1,0 +1,58 @@
+[robot 14:44:47] waiting for the device
+[robot 14:44:47] sys.boot_completed=1
+restarting adbd as root
+[robot 14:44:53] adb root: yes
+[robot 14:44:56] installing app/build/outputs/apk/debug/app-debug.apk
+Performing Streamed Install
+Success
+[robot 14:45:03] installing app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+Performing Streamed Install
+Success
+[robot 14:45:07] app installed: yes, test apk installed: yes
+[robot 14:45:08] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+[robot 14:45:08] pushing seed files
+ci-out/seed/RobotSeed/: 3066 files pushed, 0 skipped. 0.5 MB/s (21564843 bytes in 40.059s)
+Result: Bundle[{}]
+[robot 14:46:17] on device: 3066 seed files
+[robot 14:46:17] screen tests: am instrument
+[robot 14:51:11] screen tests: OK (21 tests)
+[robot 14:51:14] robot seed 1: preparing (ci-out/emulator/robot/seed-1)
+[robot 14:51:16] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 3609
+WaitTime: 3620
+Complete
+[robot 14:51:23] robot seed 1: monkey, 6000 events, throttle 60 ms
+/data/anr/: 0 files pulled, 0 skipped.
+[robot 14:53:50] robot seed 1: events 6000, crashes 0 (monkey 0, buffer 0, files 0), busy ANRs 0, idle ANRs 0, other ANRs 0, emulator problem no 
+[robot 14:53:50] robot seed 1: ok - 6000 events, 0 crashes, 0 app freezes, 0 emulator problems
+[robot 14:53:50] robot seed 2: preparing (ci-out/emulator/robot/seed-2)
+[robot 14:53:52] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 4442
+WaitTime: 4480
+Complete
+[robot 14:54:00] robot seed 2: monkey, 6000 events, throttle 60 ms
+/data/anr/: 0 files pulled, 0 skipped.
+[robot 14:57:17] robot seed 2: events 6000, crashes 0 (monkey 0, buffer 0, files 0), busy ANRs 0, idle ANRs 0, other ANRs 0, emulator problem no 
+[robot 14:57:17] robot seed 2: ok - 6000 events, 0 crashes, 0 app freezes, 0 emulator problems
+[robot 14:57:17] robot seed 3: preparing (ci-out/emulator/robot/seed-3)
+[robot 14:57:20] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 4431
+WaitTime: 4457
+Complete
+[robot 14:57:28] robot seed 3: monkey, 6000 events, throttle 60 ms
+/data/anr/: 0 files pulled, 0 skipped.
+[robot 15:00:08] robot seed 3: events 6000, crashes 0 (monkey 0, buffer 0, files 0), busy ANRs 0, idle ANRs 0, other ANRs 0, emulator problem no 
+[robot 15:00:08] robot seed 3: ok - 6000 events, 0 crashes, 0 app freezes, 0 emulator problems
+[robot 15:00:08] screen: ok, robot: ok

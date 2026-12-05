@@ -1,0 +1,5 @@
+unit tests: ok - passed 132, failed 0, skipped 0
+build: ok
+seed files: ok
+screen tests: ok - passed 21, failed 0, skipped 0
+robot: ok - seed 1: ok - 6000 events, 0 crashes, 0 app freezes, 0 emulator problems; seed 2: ok - 6000 events, 0 crashes, 0 app freezes, 0 emulator problems; seed 3: ok - 6000 events, 0 crashes, 0 app freezes, 0 emulator problems

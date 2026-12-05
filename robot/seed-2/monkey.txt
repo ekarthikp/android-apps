@@ -1,0 +1,3824 @@
+  bash arg: -p
+  bash arg: com.karthik.unicorn
+  bash arg: -s
+  bash arg: 2
+  bash arg: --throttle
+  bash arg: 60
+  bash arg: --pct-touch
+  bash arg: 40
+  bash arg: --pct-motion
+  bash arg: 30
+  bash arg: --pct-trackball
+  bash arg: 4
+  bash arg: --pct-nav
+  bash arg: 12
+  bash arg: --pct-majornav
+  bash arg: 10
+  bash arg: --pct-pinchzoom
+  bash arg: 4
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --pct-appswitch
+  bash arg: 0
+  bash arg: --ignore-security-exceptions
+  bash arg: --kill-process-after-error
+  bash arg: --monitor-native-crashes
+  bash arg: -v
+  bash arg: -v
+  bash arg: 6000
+args: [-p, com.karthik.unicorn, -s, 2, --throttle, 60, --pct-touch, 40, --pct-motion, 30, --pct-trackball, 4, --pct-nav, 12, --pct-majornav, 10, --pct-pinchzoom, 4, --pct-syskeys, 0, --pct-appswitch, 0, --ignore-security-exceptions, --kill-process-after-error, --monitor-native-crashes, -v, -v, 6000]
+ arg: "-p"
+ arg: "com.karthik.unicorn"
+ arg: "-s"
+ arg: "2"
+ arg: "--throttle"
+ arg: "60"
+ arg: "--pct-touch"
+ arg: "40"
+ arg: "--pct-motion"
+ arg: "30"
+ arg: "--pct-trackball"
+ arg: "4"
+ arg: "--pct-nav"
+ arg: "12"
+ arg: "--pct-majornav"
+ arg: "10"
+ arg: "--pct-pinchzoom"
+ arg: "4"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--pct-appswitch"
+ arg: "0"
+ arg: "--ignore-security-exceptions"
+ arg: "--kill-process-after-error"
+ arg: "--monitor-native-crashes"
+ arg: "-v"
+ arg: "-v"
+ arg: "6000"
+data="com.karthik.unicorn"
+data="2"
+arg="--throttle" mCurArgData="null" mNextArg=5 argwas="--throttle" nextarg="60"
+
+... (3951 lines cut) ...
+
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(696.0,606.0)
+:Sending Touch (ACTION_UP): 0:(680.54004,600.4922)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(396.0,1546.0)
+:Sending Touch (ACTION_MOVE): 0:(407.0078,1542.5498)
+:Sending Touch (ACTION_MOVE): 0:(410.25,1537.623)
+:Sending Touch (ACTION_MOVE): 0:(424.8506,1530.5088)
+:Sending Touch (ACTION_MOVE): 0:(430.91504,1520.1572)
+:Sending Touch (ACTION_MOVE): 0:(436.71875,1513.7314)
+:Sending Touch (ACTION_MOVE): 0:(438.05762,1503.1826)
+:Sending Touch (ACTION_MOVE): 0:(446.30566,1501.5527)
+:Sending Touch (ACTION_MOVE): 0:(457.23828,1495.3984)
+:Sending Touch (ACTION_UP): 0:(462.70605,1493.6035)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(364.0,117.0)
+:Sending Touch (ACTION_MOVE): 0:(366.69824,119.131836)
+:Sending Touch (ACTION_UP): 0:(373.70215,123.086914)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(284.0,2012.0)
+:Sending Touch (ACTION_MOVE): 0:(274.833,2009.4346)
+:Sending Touch (ACTION_UP): 0:(267.81543,1994.5293)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(543.0,1296.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(542.1113,1297.8086) 1:(934.0,239.0)
+:Sending Touch (ACTION_MOVE): 0:(535.2051,1301.6211) 1:(935.53613,237.87207)
+:Sending Touch (ACTION_MOVE): 0:(529.6582,1303.7129) 1:(939.48535,230.14746)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(524.4453,1306.5801) 1:(941.6992,228.94824)
+:Sending Touch (ACTION_UP): 0:(516.68945,1310.9229)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(293.0,834.0)
+    //[calendar_time:2026-12-05 14:55:41.750  system_uptime:709363]
+    // Sending event #3100
+:Sending Touch (ACTION_MOVE): 0:(294.88086,855.56836)
+:Sending Touch (ACTION_MOVE): 0:(299.9453,863.61426)
+:Sending Touch (ACTION_MOVE): 0:(302.10547,882.8174)
+:Sending Touch (ACTION_MOVE): 0:(312.97266,889.0049)
+:Sending Touch (ACTION_MOVE): 0:(314.57812,904.47363)
+:Sending Touch (ACTION_MOVE): 0:(321.16016,917.751)
+:Sending Touch (ACTION_MOVE): 0:(326.50293,939.3545)
+:Sending Touch (ACTION_UP): 0:(335.083,947.0342)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(791.0,354.0)
+:Sending Touch (ACTION_MOVE): 0:(801.88184,353.93164)
+:Sending Touch (ACTION_MOVE): 0:(807.03125,353.917)
+:Sending Touch (ACTION_MOVE): 0:(823.2256,353.66504)
+:Sending Touch (ACTION_MOVE): 0:(835.4863,353.60742)
+:Sending Touch (ACTION_MOVE): 0:(840.60547,353.4004)
+:Sending Touch (ACTION_MOVE): 0:(844.417,353.3369)
+:Sending Touch (ACTION_MOVE): 0:(849.6416,353.24414)
+:Sending Touch (ACTION_MOVE): 0:(864.3076,353.0039)
+:Sending Touch (ACTION_UP): 0:(876.66504,353.00293)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1018.0,825.0)
+:Sending Touch (ACTION_UP): 0:(1011.98926,828.4883)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(763.0,1971.0)
+:Sending Touch (ACTION_MOVE): 0:(760.4131,1973.917)
+:Sending Touch (ACTION_MOVE): 0:(758.63965,1976.4346)
+:Sending Touch (ACTION_MOVE): 0:(754.49414,1981.3174)
+:Sending Touch (ACTION_UP): 0:(742.83984,1987.7783)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(587.0,1290.0)
+:Sending Touch (ACTION_UP): 0:(590.13184,1308.7168)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(559.0,1440.0)
+:Sending Touch (ACTION_MOVE): 0:(562.1963,1456.1816)
+:Sending Touch (ACTION_MOVE): 0:(564.30566,1465.626)
+:Sending Touch (ACTION_UP): 0:(565.6572,1479.8613)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(684.0,503.0)
+:Sending Touch (ACTION_UP): 0:(681.59375,504.83105)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(480.0,1162.0)
+:Sending Touch (ACTION_MOVE): 0:(469.76855,1167.0234)
+:Sending Touch (ACTION_MOVE): 0:(461.08008,1169.1973)
+:Sending Touch (ACTION_MOVE): 0:(446.07617,1169.4756)
+:Sending Touch (ACTION_MOVE): 0:(433.20312,1170.6152)
+:Sending Touch (ACTION_MOVE): 0:(425.37012,1175.293)
+:Sending Touch (ACTION_MOVE): 0:(419.6084,1180.959)
+:Sending Touch (ACTION_MOVE): 0:(413.46094,1183.2148)
+:Sending Touch (ACTION_MOVE): 0:(401.83203,1186.1055)
+:Sending Touch (ACTION_UP): 0:(391.49707,1186.9551)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(840.0,113.0)
+:Sending Touch (ACTION_UP): 0:(852.3955,106.81152)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1058.0,400.0)
+:Sending Touch (ACTION_UP): 0:(1054.5654,395.20215)
+Sleeping for 60 milliseconds
+    // Rejecting start of Intent { act=android.intent.action.CREATE_DOCUMENT typ=application/json cmp=com.google.android.documentsui/com.android.documentsui.picker.PickActivity } in package com.google.android.documentsui
+:Sending Touch (ACTION_DOWN): 0:(152.0,955.0)
+:Sending Touch (ACTION_UP): 0:(158.11523,950.25586)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(224.0,1741.0)
+:Sending Touch (ACTION_UP): 0:(234.00977,1765.2393)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(662.0,750.0)
+:Sending Touch (ACTION_MOVE): 0:(659.9492,753.2998)
+:Sending Touch (ACTION_UP): 0:(656.0879,761.5459)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(146.0,2263.0)
+:Sending Touch (ACTION_UP): 0:(157.76562,2254.7607)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(57.0,996.0)
+:Sending Touch (ACTION_UP): 0:(60.532227,1009.1826)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(280.0,2169.0)
+:Sending Touch (ACTION_MOVE): 0:(264.64355,2170.4834)
+:Sending Touch (ACTION_MOVE): 0:(248.7334,2182.2354)
+:Sending Touch (ACTION_MOVE): 0:(230.77051,2185.8838)
+:Sending Touch (ACTION_MOVE): 0:(226.97754,2192.9844)
+:Sending Touch (ACTION_MOVE): 0:(209.5625,2202.5752)
+:Sending Touch (ACTION_UP): 0:(189.87207,2204.792)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(772.0,2323.0)
+:Sending Touch (ACTION_MOVE): 0:(770.2744,2321.165)
+:Sending Touch (ACTION_MOVE): 0:(764.8115,2320.709)
+:Sending Touch (ACTION_MOVE): 0:(754.83496,2318.0752)
+:Sending Touch (ACTION_UP): 0:(747.96094,2318.0586)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(947.0,1027.0)
+:Sending Touch (ACTION_UP): 0:(953.01074,1023.30664)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(444.0,427.0)
+:Sending Touch (ACTION_UP): 0:(444.4121,428.7168)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(922.0,922.0)
+:Sending Touch (ACTION_UP): 0:(919.4912,924.69434)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(597.0,1861.0)
+:Sending Touch (ACTION_UP): 0:(591.1797,1875.5664)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(874.0,2159.0)
+:Sending Touch (ACTION_UP): 0:(871.19824,2159.2988)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+    //[calendar_time:2026-12-05 14:55:44.082  system_uptime:711695]
+    // Sending event #3200
+:Sending Trackball (ACTION_MOVE): 0:(1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-3.0)
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(225.0,1855.0)
+:Sending Touch (ACTION_UP): 0:(222.9375,1846.7119)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(970.0,640.0)
+:Sending Touch (ACTION_UP): 0:(954.9082,629.5254)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+:Sending Trackball (ACTION_DOWN): 0:(0.0,0.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1074.0,393.0)
+:Sending Touch (ACTION_MOVE): 0:(1053.1582,395.51758)
+:Sending Touch (ACTION_MOVE): 0:(1042.6426,408.8213)
+:Sending Touch (ACTION_MOVE): 0:(1019.05664,411.70117)
+:Sending Touch (ACTION_MOVE): 0:(1003.25,424.6045)
+:Sending Touch (ACTION_UP): 0:(981.8154,443.8877)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(724.0,1044.0)
+:Sending Touch (ACTION_UP): 0:(718.76465,1050.1797)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(208.0,1125.0)
+:Sending Touch (ACTION_UP): 0:(196.81543,1114.0576)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(654.0,324.0)
+:Sending Touch (ACTION_MOVE): 0:(632.5508,330.48047)
+:Sending Touch (ACTION_MOVE): 0:(610.73145,335.91504)
+:Sending Touch (ACTION_MOVE): 0:(591.8164,341.87695)
+:Sending Touch (ACTION_MOVE): 0:(587.5137,346.15137)
+:Sending Touch (ACTION_MOVE): 0:(567.37305,347.71582)
+:Sending Touch (ACTION_UP): 0:(547.6758,350.12988)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(454.0,1619.0)
+:Sending Touch (ACTION_UP): 0:(450.31836,1619.8486)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(892.0,2270.0)
+:Sending Touch (ACTION_UP): 0:(889.6035,2282.665)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(335.0,1742.0)
+:Sending Touch (ACTION_UP): 0:(339.41797,1743.8438)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1056.0,246.0)
+:Sending Touch (ACTION_MOVE): 0:(1043.9082,245.90918)
+:Sending Touch (ACTION_MOVE): 0:(1032.8496,245.47461)
+:Sending Touch (ACTION_MOVE): 0:(1025.7051,244.99902)
+:Sending Touch (ACTION_MOVE): 0:(1017.77734,244.62793)
+:Sending Touch (ACTION_MOVE): 0:(1001.94434,244.33984)
+:Sending Touch (ACTION_UP): 0:(991.2998,243.95117)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(176.0,1042.0)
+:Sending Touch (ACTION_UP): 0:(175.26172,1053.5332)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(346.0,2233.0)
+:Sending Touch (ACTION_UP): 0:(338.32422,2231.3428)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1020.0,1544.0)
+:Sending Touch (ACTION_UP): 0:(1017.28906,1544.7686)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(875.0,527.0)
+:Sending Touch (ACTION_MOVE): 0:(870.7871,512.22266)
+:Sending Touch (ACTION_MOVE): 0:(868.95996,511.8496)
+:Sending Touch (ACTION_MOVE): 0:(864.6045,502.8877)
+:Sending Touch (ACTION_MOVE): 0:(860.70703,489.79395)
+:Sending Touch (ACTION_MOVE): 0:(856.5791,480.23047)
+:Sending Touch (ACTION_MOVE): 0:(851.4756,471.01074)
+:Sending Touch (ACTION_MOVE): 0:(850.2617,468.2793)
+:Sending Touch (ACTION_MOVE): 0:(848.1914,461.1914)
+:Sending Touch (ACTION_UP): 0:(839.5254,450.23633)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(874.0,1770.0)
+:Sending Touch (ACTION_MOVE): 0:(876.33105,1758.2275)
+:Sending Touch (ACTION_MOVE): 0:(883.0381,1753.1045)
+:Sending Touch (ACTION_MOVE): 0:(889.5166,1748.6182)
+:Sending Touch (ACTION_MOVE): 0:(896.2715,1741.3779)
+:Sending Touch (ACTION_MOVE): 0:(896.3213,1733.7969)
+:Sending Touch (ACTION_MOVE): 0:(899.8613,1731.3232)
+:Sending Touch (ACTION_MOVE): 0:(901.7383,1729.0117)
+:Sending Touch (ACTION_UP): 0:(906.0596,1721.8809)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(34.0,1100.0)
+:Sending Touch (ACTION_UP): 0:(19.764648,1092.2715)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(267.0,1489.0)
+:Sending Touch (ACTION_UP): 0:(264.91797,1479.3721)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(485.0,247.0)
+:Sending Touch (ACTION_UP): 0:(465.65527,246.48828)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(601.0,1452.0)
+:Sending Touch (ACTION_MOVE): 0:(602.8096,1451.7393)
+:Sending Touch (ACTION_MOVE): 0:(603.52344,1450.1162)
+:Sending Touch (ACTION_MOVE): 0:(605.1875,1449.1396)
+:Sending Touch (ACTION_MOVE): 0:(608.9678,1447.1777)
+:Sending Touch (ACTION_MOVE): 0:(609.2158,1445.9746)
+:Sending Touch (ACTION_UP): 0:(614.8457,1445.5059)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(55.0,1380.0)
+:Sending Touch (ACTION_UP): 0:(58.648438,1397.6396)
+    //[calendar_time:2026-12-05 14:55:47.094  system_uptime:714707]
+    // Sending event #3300
+Sleeping for 60 milliseconds
+    //[calendar_time:2026-12-05 14:55:47.155  system_uptime:714768]
+    // Sending event #3300
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(1017.0,298.0)
+:Sending Touch (ACTION_MOVE): 0:(997.22363,293.4248)
+:Sending Touch (ACTION_MOVE): 0:(997.1836,285.42383)
+:Sending Touch (ACTION_MOVE): 0:(996.51855,285.0254)
+:Sending Touch (ACTION_UP): 0:(995.88965,279.3828)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(171.0,835.0)
+:Sending Touch (ACTION_UP): 0:(179.17285,831.3467)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(196.0,426.0)
+:Sending Touch (ACTION_MOVE): 0:(193.72656,415.4922)
+:Sending Touch (ACTION_MOVE): 0:(190.49805,408.60352)
+:Sending Touch (ACTION_MOVE): 0:(189.40137,401.6494)
+:Sending Touch (ACTION_MOVE): 0:(189.2461,392.24023)
+:Sending Touch (ACTION_MOVE): 0:(188.11035,389.93555)
+:Sending Touch (ACTION_MOVE): 0:(185.58398,387.33984)
+:Sending Touch (ACTION_UP): 0:(183.9414,379.25977)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1047.0,496.0)
+:Sending Touch (ACTION_MOVE): 0:(1058.9697,493.6914)
+:Sending Touch (ACTION_MOVE): 0:(1067.2188,479.18945)
+:Sending Touch (ACTION_MOVE): 0:(1080.0,461.64062)
+:Sending Touch (ACTION_MOVE): 0:(1080.0,441.708)
+:Sending Touch (ACTION_MOVE): 0:(1080.0,434.65527)
+:Sending Touch (ACTION_UP): 0:(1080.0,431.85352)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(945.0,1012.0)
+:Sending Touch (ACTION_UP): 0:(948.25977,1022.10156)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1060.0,411.0)
+:Sending Touch (ACTION_UP): 0:(1069.7559,410.76953)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(570.0,1983.0)
+:Sending Touch (ACTION_MOVE): 0:(570.91016,1989.0518)
+:Sending Touch (ACTION_MOVE): 0:(572.1338,1989.3906)
+:Sending Touch (ACTION_MOVE): 0:(572.22754,1995.3408)
+:Sending Touch (ACTION_MOVE): 0:(574.9531,2002.5146)
+:Sending Touch (ACTION_MOVE): 0:(576.43164,2018.8623)
+:Sending Touch (ACTION_UP): 0:(576.65137,2028.3145)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(369.0,1528.0)
+:Sending Touch (ACTION_UP): 0:(357.10156,1520.1777)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(497.0,249.0)
+:Sending Touch (ACTION_MOVE): 0:(497.38574,240.1875)
+:Sending Touch (ACTION_MOVE): 0:(507.58496,228.89746)
+:Sending Touch (ACTION_MOVE): 0:(519.35547,215.32422)
+:Sending Touch (ACTION_MOVE): 0:(535.8281,197.27637)
+:Sending Touch (ACTION_UP): 0:(539.1406,191.54102)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(50.0,7.0)
+:Sending Touch (ACTION_MOVE): 0:(50.36621,11.540039)
+:Sending Touch (ACTION_MOVE): 0:(50.625,19.076172)
+:Sending Touch (ACTION_MOVE): 0:(56.942383,28.884766)
+:Sending Touch (ACTION_UP): 0:(72.97363,33.11621)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(138.0,1.0)
+:Sending Touch (ACTION_MOVE): 0:(136.08594,1.328125)
+:Sending Touch (ACTION_MOVE): 0:(124.18164,1.6865234)
+:Sending Touch (ACTION_UP): 0:(112.13086,2.1992188)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(76.0,420.0)
+:Sending Touch (ACTION_UP): 0:(70.06836,420.1787)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(583.0,1520.0)
+:Sending Touch (ACTION_MOVE): 0:(573.6758,1509.083)
+:Sending Touch (ACTION_UP): 0:(569.2803,1501.6582)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(852.0,2072.0)
+:Sending Touch (ACTION_MOVE): 0:(850.8076,2068.7559)
+:Sending Touch (ACTION_MOVE): 0:(845.5459,2065.7402)
+:Sending Touch (ACTION_MOVE): 0:(833.22754,2063.8877)
+:Sending Touch (ACTION_MOVE): 0:(825.77344,2061.6992)
+:Sending Touch (ACTION_MOVE): 0:(816.00195,2061.3975)
+:Sending Touch (ACTION_MOVE): 0:(814.1963,2058.3838)
+:Sending Touch (ACTION_MOVE): 0:(812.3037,2057.1855)
+:Sending Touch (ACTION_MOVE): 0:(802.9873,2055.4502)
+:Sending Touch (ACTION_UP): 0:(790.81836,2054.4355)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(170.0,2282.0)
+    //[calendar_time:2026-12-05 14:55:49.648  system_uptime:717261]
+    // Sending event #3400
+:Sending Touch (ACTION_MOVE): 0:(161.91797,2275.544)
+:Sending Touch (ACTION_MOVE): 0:(153.15137,2273.9287)
+:Sending Touch (ACTION_MOVE): 0:(142.87012,2260.8076)
+:Sending Touch (ACTION_UP): 0:(135.08496,2259.792)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(998.0,2088.0)
+:Sending Touch (ACTION_UP): 0:(980.7959,2080.579)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(782.0,1130.0)
+:Sending Touch (ACTION_MOVE): 0:(784.97363,1134.207)
+:Sending Touch (ACTION_MOVE): 0:(791.3545,1135.5586)
+:Sending Touch (ACTION_MOVE): 0:(800.53613,1143.5264)
+:Sending Touch (ACTION_MOVE): 0:(808.626,1148.1143)
+:Sending Touch (ACTION_UP): 0:(819.2754,1158.623)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(762.0,2082.0)
+:Sending Touch (ACTION_UP): 0:(766.625,2079.9668)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1006.0,411.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(1006.48145,405.37695) 1:(6.0,730.0)
+:Sending Touch (ACTION_MOVE): 0:(1009.7832,405.34668) 1:(0.0,724.3496)
+:Sending Touch (ACTION_MOVE): 0:(1015.5078,399.0078) 1:(0.0,714.875)
+:Sending Touch (ACTION_MOVE): 0:(1021.38574,392.9463) 1:(0.0,708.9834)
+:Sending Touch (ACTION_MOVE): 0:(1024.6309,391.20215) 1:(0.0,701.81055)
+:Sending Touch (ACTION_MOVE): 0:(1031.3369,383.6836) 1:(0.0,693.45215)
+:Sending Touch (ACTION_MOVE): 0:(1033.0156,379.34473) 1:(0.0,685.6299)
+:Sending Touch (ACTION_MOVE): 0:(1033.3516,372.85547) 1:(0.0,676.2383)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(1037.793,371.19727) 1:(0.0,675.6006)
+:Sending Touch (ACTION_UP): 0:(1038.3418,368.9043)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(297.0,1818.0)
+:Sending Touch (ACTION_MOVE): 0:(300.88672,1818.7178)
+:Sending Touch (ACTION_MOVE): 0:(304.6162,1827.9893)
+:Sending Touch (ACTION_MOVE): 0:(311.167,1831.8906)
+:Sending Touch (ACTION_MOVE): 0:(319.208,1842.2568)
+:Sending Touch (ACTION_MOVE): 0:(323.35254,1847.2969)
+:Sending Touch (ACTION_MOVE): 0:(325.21094,1864.3662)
+:Sending Touch (ACTION_MOVE): 0:(332.8789,1864.708)
+:Sending Touch (ACTION_MOVE): 0:(332.9541,1875.5518)
+:Sending Touch (ACTION_UP): 0:(340.32617,1891.7207)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(578.0,2315.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(572.1279,2328.1416) 1:(83.0,1192.0)
+:Sending Touch (ACTION_MOVE): 0:(562.2832,2343.4473) 1:(75.29883,1197.6602)
+:Sending Touch (ACTION_MOVE): 0:(551.17676,2347.999) 1:(74.96094,1204.2998)
+:Sending Touch (ACTION_MOVE): 0:(544.0381,2368.4805) 1:(68.27832,1209.3594)
+:Sending Touch (ACTION_MOVE): 0:(535.50195,2390.3486) 1:(53.384766,1214.5791)
+:Sending Touch (ACTION_MOVE): 0:(522.208,2400.0) 1:(47.341797,1221.7383)
+:Sending Touch (ACTION_MOVE): 0:(513.29297,2400.0) 1:(38.515625,1232.5527)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(499.72168,2400.0) 1:(28.480469,1239.334)
+:Sending Touch (ACTION_UP): 0:(493.39258,2400.0)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(670.0,2083.0)
+:Sending Touch (ACTION_UP): 0:(671.2539,2081.337)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(665.0,1310.0)
+:Sending Touch (ACTION_UP): 0:(663.8428,1317.0322)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(403.0,1418.0)
+:Sending Touch (ACTION_MOVE): 0:(416.4209,1428.1904)
+:Sending Touch (ACTION_MOVE): 0:(419.19434,1438.2275)
+:Sending Touch (ACTION_MOVE): 0:(440.18945,1447.0781)
+:Sending Touch (ACTION_UP): 0:(451.12012,1460.6699)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1010.0,3.0)
+:Sending Touch (ACTION_UP): 0:(1009.16016,17.979492)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(265.0,158.0)
+:Sending Touch (ACTION_MOVE): 0:(279.7871,162.19824)
+:Sending Touch (ACTION_MOVE): 0:(300.7256,175.7998)
+:Sending Touch (ACTION_MOVE): 0:(303.34473,183.75879)
+:Sending Touch (ACTION_MOVE): 0:(317.0078,196.17969)
+:Sending Touch (ACTION_MOVE): 0:(337.76074,210.60156)
+:Sending Touch (ACTION_MOVE): 0:(349.20996,218.43457)
+:Sending Touch (ACTION_MOVE): 0:(368.12305,232.54395)
+:Sending Touch (ACTION_UP): 0:(377.73535,238.77051)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(58.0,2376.0)
+:Sending Touch (ACTION_UP): 0:(68.28027,2376.9248)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(574.0,2077.0)
+:Sending Touch (ACTION_MOVE): 0:(571.8887,2086.586)
+:Sending Touch (ACTION_MOVE): 0:(571.10156,2100.4287)
+:Sending Touch (ACTION_MOVE): 0:(567.2988,2102.0537)
+:Sending Touch (ACTION_MOVE): 0:(564.8584,2104.9453)
+:Sending Touch (ACTION_MOVE): 0:(564.08887,2109.0586)
+:Sending Touch (ACTION_UP): 0:(563.6924,2128.749)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(647.0,1644.0)
+:Sending Touch (ACTION_MOVE): 0:(643.6289,1649.8711)
+:Sending Touch (ACTION_MOVE): 0:(639.96387,1656.8389)
+:Sending Touch (ACTION_MOVE): 0:(634.4199,1661.0693)
+:Sending Touch (ACTION_MOVE): 0:(632.8594,1665.5762)
+:Sending Touch (ACTION_MOVE): 0:(631.60156,1673.2773)
+:Sending Touch (ACTION_UP): 0:(622.0029,1685.9922)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(493.0,92.0)
+:Sending Touch (ACTION_UP): 0:(495.39258,106.40137)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(466.0,70.0)
+:Sending Touch (ACTION_MOVE): 0:(458.8379,68.03223)
+:Sending Touch (ACTION_MOVE): 0:(449.9629,65.91113)
+:Sending Touch (ACTION_MOVE): 0:(434.4668,65.8584)
+:Sending Touch (ACTION_MOVE): 0:(425.87012,62.2666)
+:Sending Touch (ACTION_MOVE): 0:(421.44336,53.89258)
+:Sending Touch (ACTION_MOVE): 0:(413.48047,44.48047)
+:Sending Touch (ACTION_MOVE): 0:(398.7461,40.680664)
+:Sending Touch (ACTION_MOVE): 0:(392.02734,39.654297)
+:Sending Touch (ACTION_MOVE): 0:(389.83594,37.066406)
+:Sending Touch (ACTION_UP): 0:(389.07422,32.25293)
+    //[calendar_time:2026-12-05 14:55:52.158  system_uptime:719771]
+    // Sending event #3500
+Sleeping for 60 milliseconds
+    //[calendar_time:2026-12-05 14:55:52.221  system_uptime:719833]
+    // Sending event #3500
+:Sending Touch (ACTION_DOWN): 0:(597.0,2273.0)
+:Sending Touch (ACTION_MOVE): 0:(574.92676,2276.2803)
+:Sending Touch (ACTION_MOVE): 0:(563.77344,2280.8525)
+:Sending Touch (ACTION_MOVE): 0:(548.61035,2282.0479)
+:Sending Touch (ACTION_MOVE): 0:(539.4238,2290.2441)
+:Sending Touch (ACTION_MOVE): 0:(534.09863,2295.377)
+:Sending Touch (ACTION_MOVE): 0:(523.58594,2300.6729)
+:Sending Touch (ACTION_MOVE): 0:(521.65234,2311.0781)
+:Sending Touch (ACTION_UP): 0:(514.55273,2327.2637)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(209.0,661.0)
+:Sending Touch (ACTION_UP): 0:(214.24219,672.1719)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(477.0,2246.0)
+:Sending Touch (ACTION_MOVE): 0:(483.01953,2248.663)
+:Sending Touch (ACTION_MOVE): 0:(493.15918,2248.9443)
+:Sending Touch (ACTION_MOVE): 0:(493.6416,2250.2246)
+:Sending Touch (ACTION_MOVE): 0:(498.53906,2253.3027)
+:Sending Touch (ACTION_MOVE): 0:(507.4453,2256.162)
+:Sending Touch (ACTION_MOVE): 0:(512.6426,2259.2188)
+:Sending Touch (ACTION_UP): 0:(523.7959,2260.6309)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(437.0,1282.0)
+:Sending Touch (ACTION_MOVE): 0:(432.8379,1268.2217)
+:Sending Touch (ACTION_MOVE): 0:(428.3369,1262.0518)
+:Sending Touch (ACTION_MOVE): 0:(423.9131,1252.3965)
+:Sending Touch (ACTION_MOVE): 0:(421.50488,1244.9873)
+:Sending Touch (ACTION_MOVE): 0:(421.10547,1241.417)
+:Sending Touch (ACTION_MOVE): 0:(416.19727,1235.0322)
+:Sending Touch (ACTION_MOVE): 0:(412.20898,1234.7842)
+:Sending Touch (ACTION_UP): 0:(410.54395,1221.9033)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(278.0,1294.0)
+:Sending Touch (ACTION_UP): 0:(280.29102,1299.8984)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(758.0,160.0)
+:Sending Touch (ACTION_MOVE): 0:(762.99023,161.44043)
+:Sending Touch (ACTION_MOVE): 0:(766.5,162.84766)
+:Sending Touch (ACTION_UP): 0:(771.6719,170.67969)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(654.0,933.0)
+:Sending Touch (ACTION_MOVE): 0:(652.9551,931.02246)
+:Sending Touch (ACTION_UP): 0:(652.4707,929.75586)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(850.0,1465.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(849.7822,1469.7383) 1:(272.0,538.0)
+:Sending Touch (ACTION_MOVE): 0:(849.6338,1479.3965) 1:(266.68066,542.2197)
+:Sending Touch (ACTION_MOVE): 0:(849.3916,1494.5889) 1:(255.70508,545.7471)
+:Sending Touch (ACTION_MOVE): 0:(849.1631,1500.9385) 1:(254.72559,550.88574)
+:Sending Touch (ACTION_MOVE): 0:(848.9707,1518.9365) 1:(246.77734,557.0918)
+:Sending Touch (ACTION_MOVE): 0:(848.69434,1519.2266) 1:(240.86035,567.4238)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(848.5127,1527.665) 1:(231.59766,571.6504)
+:Sending Touch (ACTION_UP): 0:(848.4219,1538.0176)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(852.0,567.0)
+:Sending Touch (ACTION_UP): 0:(854.60547,568.89355)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(349.0,1764.0)
+:Sending Touch (ACTION_UP): 0:(348.89746,1762.7598)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(552.0,454.0)
+:Sending Touch (ACTION_UP): 0:(552.9668,435.2002)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(946.0,836.0)
+:Sending Touch (ACTION_UP): 0:(933.20605,843.46484)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(775.0,1780.0)
+:Sending Touch (ACTION_MOVE): 0:(773.1758,1780.6514)
+:Sending Touch (ACTION_MOVE): 0:(770.8086,1780.7998)
+:Sending Touch (ACTION_MOVE): 0:(767.6963,1781.3125)
+:Sending Touch (ACTION_MOVE): 0:(764.8447,1781.8486)
+:Sending Touch (ACTION_MOVE): 0:(762.50977,1782.3887)
+:Sending Touch (ACTION_MOVE): 0:(758.65625,1782.4785)
+:Sending Touch (ACTION_MOVE): 0:(754.64355,1782.5039)
+:Sending Touch (ACTION_MOVE): 0:(750.0664,1782.6416)
+:Sending Touch (ACTION_MOVE): 0:(749.2715,1782.9307)
+:Sending Touch (ACTION_UP): 0:(748.20996,1783.3926)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(684.0,1378.0)
+:Sending Touch (ACTION_UP): 0:(695.51465,1382.1895)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(331.0,18.0)
+:Sending Touch (ACTION_UP): 0:(325.5752,26.87793)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(22.0,2261.0)
+:Sending Touch (ACTION_MOVE): 0:(15.137695,2260.9502)
+:Sending Touch (ACTION_MOVE): 0:(13.841797,2260.746)
+:Sending Touch (ACTION_MOVE): 0:(11.126953,2259.8027)
+:Sending Touch (ACTION_UP): 0:(5.8125,2259.5254)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1031.0,1005.0)
+:Sending Touch (ACTION_MOVE): 0:(1033.9883,995.11035)
+:Sending Touch (ACTION_MOVE): 0:(1037.4326,976.09766)
+:Sending Touch (ACTION_MOVE): 0:(1040.0029,963.2744)
+:Sending Touch (ACTION_MOVE): 0:(1045.8027,959.11914)
+:Sending Touch (ACTION_MOVE): 0:(1057.5703,945.8955)
+:Sending Touch (ACTION_MOVE): 0:(1064.5928,925.8545)
+:Sending Touch (ACTION_MOVE): 0:(1073.4775,918.05176)
+:Sending Touch (ACTION_UP): 0:(1080.0,913.95215)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(978.0,801.0)
+:Sending Touch (ACTION_UP): 0:(969.3115,790.88477)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(356.0,484.0)
+:Sending Touch (ACTION_MOVE): 0:(365.2119,482.96582)
+:Sending Touch (ACTION_MOVE): 0:(371.66113,482.3545)
+:Sending Touch (ACTION_MOVE): 0:(387.06738,480.93164)
+:Sending Touch (ACTION_MOVE): 0:(401.31445,479.94824)
+    //[calendar_time:2026-12-05 14:55:56.243  system_uptime:723864]
+    // Sending event #3600
+:Sending Touch (ACTION_UP): 0:(410.72363,479.02637)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1078.0,1232.0)
+:Sending Touch (ACTION_UP): 0:(1080.0,1232.2354)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(786.0,1130.0)
+:Sending Touch (ACTION_MOVE): 0:(774.57227,1132.8408)
+:Sending Touch (ACTION_MOVE): 0:(761.2539,1155.2646)
+:Sending Touch (ACTION_MOVE): 0:(749.73926,1171.4912)
+:Sending Touch (ACTION_MOVE): 0:(739.87305,1180.4668)
+:Sending Touch (ACTION_MOVE): 0:(731.3047,1197.6201)
+:Sending Touch (ACTION_MOVE): 0:(719.7451,1205.0615)
+:Sending Touch (ACTION_MOVE): 0:(702.3281,1210.9551)
+:Sending Touch (ACTION_MOVE): 0:(693.53906,1221.6387)
+:Sending Touch (ACTION_MOVE): 0:(674.0762,1221.9043)
+:Sending Touch (ACTION_UP): 0:(664.71875,1235.0625)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(402.0,1089.0)
+:Sending Touch (ACTION_MOVE): 0:(383.3955,1089.0977)
+:Sending Touch (ACTION_MOVE): 0:(380.4414,1090.624)
+:Sending Touch (ACTION_MOVE): 0:(377.46973,1092.0264)
+:Sending Touch (ACTION_MOVE): 0:(377.10156,1092.7559)
+:Sending Touch (ACTION_MOVE): 0:(366.87988,1092.957)
+:Sending Touch (ACTION_UP): 0:(365.08594,1093.4805)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(202.0,1360.0)
+:Sending Touch (ACTION_UP): 0:(208.49121,1366.6279)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(86.0,1121.0)
+:Sending Touch (ACTION_UP): 0:(93.19141,1124.1816)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(226.0,933.0)
+:Sending Touch (ACTION_UP): 0:(240.07812,934.77637)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(119.0,1833.0)
+:Sending Touch (ACTION_UP): 0:(115.131836,1832.6084)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(986.0,434.0)
+:Sending Touch (ACTION_UP): 0:(995.2949,440.4873)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1005.0,855.0)
+:Sending Touch (ACTION_UP): 0:(995.28125,871.4082)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(754.0,893.0)
+:Sending Touch (ACTION_UP): 0:(754.33203,885.94727)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(454.0,2157.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(459.36133,2164.9863) 1:(62.0,2162.0)
+:Sending Touch (ACTION_MOVE): 0:(461.40332,2171.3145) 1:(65.72754,2152.834)
+:Sending Touch (ACTION_MOVE): 0:(463.87598,2176.5312) 1:(74.81348,2143.7363)
+:Sending Touch (ACTION_MOVE): 0:(465.19434,2191.7822) 1:(85.1084,2141.2217)
+:Sending Touch (ACTION_MOVE): 0:(472.98145,2196.0498) 1:(94.58887,2139.671)
+:Sending Touch (ACTION_MOVE): 0:(480.09082,2211.2188) 1:(95.5918,2136.0254)
+:Sending Touch (ACTION_MOVE): 0:(484.34766,2220.3086) 1:(103.59375,2129.4502)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(490.6631,2239.1904) 1:(105.91016,2123.5518)
+:Sending Touch (ACTION_UP): 0:(496.31543,2244.9424)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(989.0,1365.0)
+:Sending Touch (ACTION_UP): 0:(991.2256,1376.4365)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(576.0,1732.0)
+:Sending Touch (ACTION_UP): 0:(572.6846,1739.1895)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(731.0,596.0)
+:Sending Touch (ACTION_UP): 0:(720.84863,594.3955)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(179.0,633.0)
+:Sending Touch (ACTION_UP): 0:(196.29883,638.6377)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1026.0,1593.0)
+    //[calendar_time:2026-12-05 14:56:00.908  system_uptime:728520]
+    // Sending event #3700
+:Sending Touch (ACTION_UP): 0:(1017.00684,1598.5928)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(428.0,1025.0)
+:Sending Touch (ACTION_UP): 0:(423.41016,1017.74414)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(891.0,721.0)
+:Sending Touch (ACTION_MOVE): 0:(891.29004,716.6416)
+:Sending Touch (ACTION_UP): 0:(893.99805,716.6338)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(573.0,209.0)
+:Sending Touch (ACTION_UP): 0:(575.22656,220.76855)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(821.0,962.0)
+:Sending Touch (ACTION_MOVE): 0:(820.44336,978.4971)
+:Sending Touch (ACTION_MOVE): 0:(817.8613,981.5869)
+:Sending Touch (ACTION_MOVE): 0:(817.82324,990.3174)
+:Sending Touch (ACTION_MOVE): 0:(816.5664,991.1338)
+:Sending Touch (ACTION_MOVE): 0:(814.17676,992.0576)
+:Sending Touch (ACTION_MOVE): 0:(813.0,1003.58984)
+:Sending Touch (ACTION_MOVE): 0:(812.04395,1024.3438)
+:Sending Touch (ACTION_UP): 0:(810.9922,1036.8037)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(136.0,664.0)
+:Sending Touch (ACTION_UP): 0:(134.5664,640.81445)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(149.0,1501.0)
+:Sending Touch (ACTION_UP): 0:(141.16602,1499.7891)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(779.0,790.0)
+:Sending Touch (ACTION_UP): 0:(777.83594,795.28906)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(706.0,1323.0)
+:Sending Touch (ACTION_UP): 0:(720.5752,1326.167)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+    // Allowing start of Intent { cmp=com.karthik.unicorn/.MainActivity } in package com.karthik.unicorn
+:Sending Touch (ACTION_DOWN): 0:(6.0,1862.0)
+:Sending Touch (ACTION_UP): 0:(0.0,1873.0771)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+    // Rejecting start of Intent { act=android.intent.action.SHOW_ALARMS cmp=com.google.android.deskclock/com.android.deskclock.HandleApiCalls } in package com.google.android.deskclock
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(234.0,101.0)
+:Sending Touch (ACTION_UP): 0:(237.27441,96.04883)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(926.0,1103.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(924.6904,1098.7793) 1:(570.0,2342.0)
+:Sending Touch (ACTION_MOVE): 0:(920.12695,1095.2969) 1:(578.0039,2350.1533)
+:Sending Touch (ACTION_MOVE): 0:(913.374,1093.6201) 1:(584.4209,2360.8408)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(905.3291,1087.0352) 1:(595.02637,2365.4746)
+:Sending Touch (ACTION_UP): 0:(902.16797,1082.6152)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(155.0,2176.0)
+:Sending Touch (ACTION_UP): 0:(156.25,2163.835)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(207.0,1214.0)
+:Sending Touch (ACTION_UP): 0:(197.79883,1197.0596)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(115.0,136.0)
+:Sending Touch (ACTION_MOVE): 0:(115.44824,127.34863)
+:Sending Touch (ACTION_UP): 0:(115.82031,116.887695)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(235.0,1855.0)
+:Sending Touch (ACTION_UP): 0:(247.7168,1842.6094)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(325.0,1690.0)
+:Sending Touch (ACTION_UP): 0:(327.17383,1697.4463)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(526.0,853.0)
+:Sending Touch (ACTION_UP): 0:(529.6904,860.708)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(753.0,1782.0)
+:Sending Touch (ACTION_UP): 0:(750.1338,1781.7812)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(281.0,1098.0)
+:Sending Touch (ACTION_MOVE): 0:(300.79297,1118.4199)
+:Sending Touch (ACTION_UP): 0:(313.375,1120.7256)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(951.0,142.0)
+:Sending Touch (ACTION_UP): 0:(947.30664,149.55273)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Trackball (ACTION_DOWN): 0:(0.0,0.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(414.0,991.0)
+:Sending Touch (ACTION_UP): 0:(428.9414,971.10547)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(898.0,444.0)
+:Sending Touch (ACTION_MOVE): 0:(898.36426,443.89648)
+:Sending Touch (ACTION_MOVE): 0:(898.6006,443.458)
+:Sending Touch (ACTION_MOVE): 0:(898.80176,442.97266)
+:Sending Touch (ACTION_MOVE): 0:(899.4619,442.85547)
+:Sending Touch (ACTION_MOVE): 0:(899.5508,442.35645)
+:Sending Touch (ACTION_UP): 0:(899.8613,442.18164)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(535.0,2284.0)
+:Sending Touch (ACTION_UP): 0:(530.86816,2287.1455)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(249.0,654.0)
+:Sending Touch (ACTION_MOVE): 0:(249.54492,651.4619)
+:Sending Touch (ACTION_MOVE): 0:(251.22266,650.30273)
+:Sending Touch (ACTION_MOVE): 0:(252.20703,649.292)
+:Sending Touch (ACTION_UP): 0:(252.69531,647.2656)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(203.0,617.0)
+:Sending Touch (ACTION_UP): 0:(212.875,616.3877)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(767.0,2001.0)
+:Sending Touch (ACTION_UP): 0:(764.6006,1978.7363)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1061.0,2239.0)
+    //[calendar_time:2026-12-05 14:56:06.046  system_uptime:733659]
+    // Sending event #3800
+:Sending Touch (ACTION_UP): 0:(1068.2139,2237.6885)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(913.0,489.0)
+:Sending Touch (ACTION_MOVE): 0:(915.17285,484.38867)
+:Sending Touch (ACTION_MOVE): 0:(920.73047,480.36035)
+:Sending Touch (ACTION_UP): 0:(930.249,475.52734)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(176.0,1343.0)
+:Sending Touch (ACTION_MOVE): 0:(176.40527,1335.9639)
+:Sending Touch (ACTION_MOVE): 0:(178.44238,1335.4678)
+:Sending Touch (ACTION_MOVE): 0:(180.81348,1326.4229)
+:Sending Touch (ACTION_MOVE): 0:(182.7793,1326.1162)
+:Sending Touch (ACTION_MOVE): 0:(185.58887,1324.6064)
+:Sending Touch (ACTION_MOVE): 0:(186.66113,1323.252)
+:Sending Touch (ACTION_MOVE): 0:(188.03809,1314.206)
+:Sending Touch (ACTION_MOVE): 0:(188.77441,1304.2812)
+:Sending Touch (ACTION_MOVE): 0:(189.52832,1299.8857)
+:Sending Touch (ACTION_UP): 0:(192.33008,1293.6025)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(296.0,684.0)
+:Sending Touch (ACTION_MOVE): 0:(293.27832,684.16797)
+:Sending Touch (ACTION_MOVE): 0:(292.20605,685.0635)
+:Sending Touch (ACTION_MOVE): 0:(291.98047,687.8174)
+:Sending Touch (ACTION_MOVE): 0:(290.14062,689.46387)
+:Sending Touch (ACTION_MOVE): 0:(287.77344,691.9199)
+:Sending Touch (ACTION_UP): 0:(287.19727,694.22363)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(203.0,454.0)
+:Sending Touch (ACTION_MOVE): 0:(202.47266,450.18262)
+:Sending Touch (ACTION_MOVE): 0:(195.96777,445.87695)
+:Sending Touch (ACTION_UP): 0:(190.49219,442.1836)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(728.0,1946.0)
+:Sending Touch (ACTION_UP): 0:(744.0801,1929.6738)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1056.0,2107.0)
+:Sending Touch (ACTION_MOVE): 0:(1051.544,2102.5)
+:Sending Touch (ACTION_UP): 0:(1045.9551,2084.4883)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(933.0,946.0)
+:Sending Touch (ACTION_MOVE): 0:(936.0713,958.02344)
+:Sending Touch (ACTION_MOVE): 0:(938.5459,968.06445)
+:Sending Touch (ACTION_MOVE): 0:(940.9746,972.69434)
+:Sending Touch (ACTION_MOVE): 0:(941.7041,974.041)
+:Sending Touch (ACTION_MOVE): 0:(948.126,997.5781)
+:Sending Touch (ACTION_MOVE): 0:(952.041,1012.0654)
+:Sending Touch (ACTION_MOVE): 0:(956.5674,1017.9375)
+:Sending Touch (ACTION_UP): 0:(959.1699,1030.5742)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(175.0,1849.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(195.31543,1843.4951) 1:(679.0,959.0)
+:Sending Touch (ACTION_MOVE): 0:(205.69238,1843.3662) 1:(674.68945,960.62305)
+:Sending Touch (ACTION_MOVE): 0:(226.76562,1842.4688) 1:(673.6123,971.9453)
+:Sending Touch (ACTION_MOVE): 0:(234.90918,1842.3242) 1:(668.15137,987.3164)
+:Sending Touch (ACTION_MOVE): 0:(246.80469,1836.8779) 1:(663.05566,991.01953)
+:Sending Touch (ACTION_MOVE): 0:(268.3838,1832.7852) 1:(660.7754,997.2783)
+:Sending Touch (ACTION_MOVE): 0:(271.54883,1830.3174) 1:(657.6416,1000.4717)
+:Sending Touch (ACTION_MOVE): 0:(295.292,1830.0332) 1:(652.91504,1008.8008)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(315.1494,1828.7188) 1:(647.72266,1014.37305)
+:Sending Touch (ACTION_UP): 0:(332.31348,1826.1514)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(116.0,833.0)
+:Sending Touch (ACTION_MOVE): 0:(132.57324,840.4873)
+:Sending Touch (ACTION_MOVE): 0:(137.29688,841.39355)
+:Sending Touch (ACTION_MOVE): 0:(139.9873,843.84863)
+:Sending Touch (ACTION_MOVE): 0:(156.46387,852.2529)
+:Sending Touch (ACTION_MOVE): 0:(163.60938,868.1865)
+:Sending Touch (ACTION_MOVE): 0:(165.03613,875.92676)
+:Sending Touch (ACTION_MOVE): 0:(172.97559,886.3369)
+:Sending Touch (ACTION_UP): 0:(175.7334,888.5283)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(982.0,516.0)
+:Sending Touch (ACTION_UP): 0:(986.24023,527.2539)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(165.0,126.0)
+:Sending Touch (ACTION_UP): 0:(165.42969,127.00781)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(290.0,2263.0)
+:Sending Touch (ACTION_UP): 0:(285.88574,2258.5234)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(444.0,1875.0)
+:Sending Touch (ACTION_UP): 0:(434.1084,1875.582)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1032.0,2088.0)
+:Sending Touch (ACTION_UP): 0:(1030.8779,2089.2568)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+    //[calendar_time:2026-12-05 14:56:09.941  system_uptime:737554]
+    // Sending event #3900
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(648.0,2002.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(645.06934,1988.5762) 1:(895.0,584.0)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(629.38184,1976.3301) 1:(902.51953,578.48145)
+:Sending Touch (ACTION_UP): 0:(611.4951,1970.7695)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(173.0,826.0)
+:Sending Touch (ACTION_UP): 0:(186.52051,814.9785)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1067.0,474.0)
+:Sending Touch (ACTION_MOVE): 0:(1064.9756,470.83984)
+:Sending Touch (ACTION_MOVE): 0:(1064.873,468.12207)
+:Sending Touch (ACTION_UP): 0:(1061.5596,465.86816)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(487.0,1377.0)
+:Sending Touch (ACTION_UP): 0:(487.28906,1381.6631)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(891.0,1707.0)
+:Sending Touch (ACTION_UP): 0:(877.02734,1693.5918)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1022.0,1661.0)
+:Sending Touch (ACTION_UP): 0:(1025.2139,1645.419)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(128.0,1441.0)
+:Sending Touch (ACTION_UP): 0:(122.88281,1434.7021)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(637.0,2230.0)
+:Sending Touch (ACTION_MOVE): 0:(638.73047,2226.749)
+:Sending Touch (ACTION_MOVE): 0:(640.2793,2222.704)
+:Sending Touch (ACTION_MOVE): 0:(640.48047,2221.7744)
+:Sending Touch (ACTION_MOVE): 0:(642.9678,2219.6846)
+:Sending Touch (ACTION_MOVE): 0:(643.4365,2219.502)
+:Sending Touch (ACTION_MOVE): 0:(644.6133,2218.8008)
+:Sending Touch (ACTION_MOVE): 0:(645.78906,2214.7373)
+:Sending Touch (ACTION_UP): 0:(646.21484,2213.1104)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(505.0,2231.0)
+:Sending Touch (ACTION_MOVE): 0:(500.2627,2228.1816)
+:Sending Touch (ACTION_MOVE): 0:(490.06738,2227.3838)
+:Sending Touch (ACTION_UP): 0:(486.3916,2223.6602)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(317.0,715.0)
+:Sending Touch (ACTION_UP): 0:(330.125,713.2529)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(83.0,2127.0)
+:Sending Touch (ACTION_MOVE): 0:(92.06836,2114.8604)
+:Sending Touch (ACTION_MOVE): 0:(109.19336,2108.8027)
+:Sending Touch (ACTION_MOVE): 0:(122.78906,2094.6963)
+:Sending Touch (ACTION_MOVE): 0:(140.9082,2087.002)
+:Sending Touch (ACTION_UP): 0:(155.25195,2074.1572)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(956.0,1433.0)
+:Sending Touch (ACTION_MOVE): 0:(942.6758,1447.4736)
+:Sending Touch (ACTION_MOVE): 0:(930.9424,1454.9756)
+:Sending Touch (ACTION_MOVE): 0:(916.9375,1455.7637)
+:Sending Touch (ACTION_UP): 0:(910.0469,1470.2002)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(756.0,179.0)
+:Sending Touch (ACTION_MOVE): 0:(739.81055,181.65039)
+:Sending Touch (ACTION_UP): 0:(718.3926,183.83789)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(423.0,687.0)
+:Sending Touch (ACTION_MOVE): 0:(409.94043,704.9346)
+:Sending Touch (ACTION_MOVE): 0:(390.22852,721.44727)
+:Sending Touch (ACTION_MOVE): 0:(371.8672,723.8789)
+:Sending Touch (ACTION_MOVE): 0:(366.15332,734.2656)
+:Sending Touch (ACTION_UP): 0:(365.47754,749.68945)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(319.0,217.0)
+:Sending Touch (ACTION_MOVE): 0:(314.14844,217.3291)
+:Sending Touch (ACTION_MOVE): 0:(312.0703,220.25781)
+:Sending Touch (ACTION_UP): 0:(307.70898,223.88574)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(921.0,2376.0)
+:Sending Touch (ACTION_UP): 0:(920.9121,2362.3887)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(220.0,672.0)
+:Sending Touch (ACTION_MOVE): 0:(210.05176,677.8955)
+:Sending Touch (ACTION_MOVE): 0:(206.35938,678.44336)
+:Sending Touch (ACTION_MOVE): 0:(198.30176,682.834)
+:Sending Touch (ACTION_MOVE): 0:(197.52148,686.98535)
+:Sending Touch (ACTION_MOVE): 0:(195.46582,696.9199)
+:Sending Touch (ACTION_MOVE): 0:(182.16992,700.19727)
+:Sending Touch (ACTION_MOVE): 0:(173.40039,707.33105)
+:Sending Touch (ACTION_UP): 0:(163.43945,718.0381)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(183.0,2098.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(177.28516,2097.539) 1:(501.0,2230.0)
+:Sending Touch (ACTION_MOVE): 0:(168.30957,2096.9912) 1:(497.03516,2216.5928)
+:Sending Touch (ACTION_MOVE): 0:(150.71777,2096.9863) 1:(490.48828,2204.0576)
+:Sending Touch (ACTION_MOVE): 0:(132.22754,2096.038) 1:(480.86914,2196.1455)
+:Sending Touch (ACTION_MOVE): 0:(120.82324,2093.8594) 1:(474.16504,2194.0488)
+:Sending Touch (ACTION_MOVE): 0:(104.046875,2092.5469) 1:(472.04297,2185.6328)
+:Sending Touch (ACTION_MOVE): 0:(101.56445,2091.2705) 1:(463.19336,2185.0713)
+:Sending Touch (ACTION_MOVE): 0:(101.16992,2088.6523) 1:(458.59863,2178.0166)
+:Sending Touch (ACTION_MOVE): 0:(100.93652,2087.0723) 1:(446.62305,2172.4355)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(99.458984,2086.6484) 1:(437.90918,2158.6895)
+:Sending Touch (ACTION_UP): 0:(91.70996,2084.1543)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(344.0,1104.0)
+:Sending Touch (ACTION_UP): 0:(345.42676,1100.6289)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(654.0,1172.0)
+:Sending Touch (ACTION_UP): 0:(661.30176,1169.6768)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(813.0,1529.0)
+:Sending Touch (ACTION_UP): 0:(825.1299,1545.458)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(829.0,1234.0)
+:Sending Touch (ACTION_MOVE): 0:(830.416,1220.5566)
+:Sending Touch (ACTION_MOVE): 0:(832.71875,1215.9932)
+:Sending Touch (ACTION_MOVE): 0:(833.11523,1204.0078)
+:Sending Touch (ACTION_MOVE): 0:(833.2549,1193.7295)
+:Sending Touch (ACTION_MOVE): 0:(835.16895,1187.7363)
+:Sending Touch (ACTION_MOVE): 0:(836.9707,1174.4551)
+    //[calendar_time:2026-12-05 14:56:12.523  system_uptime:740136]
+    // Sending event #4000
+:Sending Touch (ACTION_UP): 0:(837.45215,1172.5244)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(425.0,2305.0)
+:Sending Touch (ACTION_MOVE): 0:(429.70117,2300.1191)
+:Sending Touch (ACTION_MOVE): 0:(431.1875,2299.8945)
+:Sending Touch (ACTION_MOVE): 0:(431.26562,2294.252)
+:Sending Touch (ACTION_UP): 0:(435.19922,2292.8184)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(514.0,790.0)
+:Sending Touch (ACTION_MOVE): 0:(513.8301,789.2461)
+:Sending Touch (ACTION_MOVE): 0:(513.69824,783.6201)
+:Sending Touch (ACTION_MOVE): 0:(513.13574,776.6963)
+:Sending Touch (ACTION_MOVE): 0:(512.8506,773.5332)
+:Sending Touch (ACTION_MOVE): 0:(512.7158,767.88477)
+:Sending Touch (ACTION_MOVE): 0:(512.2637,766.5713)
+:Sending Touch (ACTION_MOVE): 0:(512.13965,761.2178)
+:Sending Touch (ACTION_MOVE): 0:(511.64453,758.33887)
+:Sending Touch (ACTION_MOVE): 0:(511.36328,750.2051)
+:Sending Touch (ACTION_UP): 0:(510.81738,746.8457)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(678.0,520.0)
+:Sending Touch (ACTION_UP): 0:(672.6377,520.5078)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(47.0,69.0)
+:Sending Touch (ACTION_UP): 0:(47.351562,72.6084)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(137.0,1320.0)
+:Sending Touch (ACTION_MOVE): 0:(131.84863,1317.0889)
+:Sending Touch (ACTION_UP): 0:(126.12402,1315.417)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(357.0,1416.0)
+:Sending Touch (ACTION_UP): 0:(373.0703,1422.5312)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(299.0,2046.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(298.8203,2040.293) 1:(190.0,464.0)
+:Sending Touch (ACTION_MOVE): 0:(298.24707,2034.8623) 1:(201.4707,450.44824)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(296.35938,2032.7412) 1:(202.69629,445.17773)
+:Sending Touch (ACTION_UP): 0:(295.9619,2029.2656)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(961.0,2058.0)
+:Sending Touch (ACTION_MOVE): 0:(973.69336,2069.0225)
+:Sending Touch (ACTION_MOVE): 0:(984.6504,2088.17)
+:Sending Touch (ACTION_MOVE): 0:(986.7461,2106.3271)
+:Sending Touch (ACTION_MOVE): 0:(1004.3916,2116.6162)
+:Sending Touch (ACTION_MOVE): 0:(1013.3428,2117.2178)
+:Sending Touch (ACTION_MOVE): 0:(1024.8125,2118.9385)
+:Sending Touch (ACTION_MOVE): 0:(1026.6875,2139.085)
+:Sending Touch (ACTION_UP): 0:(1027.2646,2161.755)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(690.0,2135.0)
+:Sending Touch (ACTION_UP): 0:(681.4346,2135.4033)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(229.0,487.0)
+:Sending Touch (ACTION_MOVE): 0:(229.03516,472.3662)
+:Sending Touch (ACTION_MOVE): 0:(229.06836,469.5537)
+:Sending Touch (ACTION_MOVE): 0:(229.1084,463.87598)
+:Sending Touch (ACTION_MOVE): 0:(229.15625,463.08105)
+:Sending Touch (ACTION_UP): 0:(229.17383,458.61914)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(23.0,489.0)
+:Sending Touch (ACTION_UP): 0:(18.433594,474.57812)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(257.0,701.0)
+:Sending Touch (ACTION_UP): 0:(264.69922,690.9668)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(244.0,1341.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(246.68066,1339.4902) 1:(30.0,449.0)
+:Sending Touch (ACTION_MOVE): 0:(254.39453,1337.7822) 1:(43.543945,446.65234)
+:Sending Touch (ACTION_MOVE): 0:(256.31836,1336.9307) 1:(58.70215,441.50684)
+:Sending Touch (ACTION_MOVE): 0:(265.55566,1335.1982) 1:(62.182617,437.19238)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(274.53613,1333.9014) 1:(76.17871,432.16016)
+:Sending Touch (ACTION_UP): 0:(274.84668,1333.4395)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(675.0,2091.0)
+:Sending Touch (ACTION_MOVE): 0:(661.3779,2093.5176)
+:Sending Touch (ACTION_UP): 0:(658.9336,2115.252)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(574.0,66.0)
+:Sending Touch (ACTION_MOVE): 0:(576.23926,66.08984)
+:Sending Touch (ACTION_MOVE): 0:(582.94336,66.115234)
+:Sending Touch (ACTION_MOVE): 0:(591.96387,66.2334)
+:Sending Touch (ACTION_MOVE): 0:(595.14746,66.42578)
+:Sending Touch (ACTION_MOVE): 0:(595.9746,66.46973)
+:Sending Touch (ACTION_MOVE): 0:(603.05273,66.586914)
+:Sending Touch (ACTION_MOVE): 0:(606.18555,66.61914)
+:Sending Touch (ACTION_MOVE): 0:(613.1797,66.66504)
+:Sending Touch (ACTION_MOVE): 0:(614.0537,66.791016)
+:Sending Touch (ACTION_UP): 0:(615.9971,66.958984)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(60.0,44.0)
+:Sending Touch (ACTION_UP): 0:(54.126953,55.43457)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(337.0,401.0)
+:Sending Touch (ACTION_MOVE): 0:(345.37207,405.84277)
+:Sending Touch (ACTION_MOVE): 0:(345.75,406.58398)
+:Sending Touch (ACTION_MOVE): 0:(348.61133,407.12402)
+:Sending Touch (ACTION_MOVE): 0:(358.38965,411.13574)
+    //[calendar_time:2026-12-05 14:56:14.585  system_uptime:742198]
+    // Sending event #4100
+:Sending Touch (ACTION_MOVE): 0:(363.16895,416.0371)
+:Sending Touch (ACTION_MOVE): 0:(369.83887,416.5498)
+:Sending Touch (ACTION_MOVE): 0:(380.1504,416.5586)
+:Sending Touch (ACTION_UP): 0:(389.6211,422.73633)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1061.0,1257.0)
+:Sending Touch (ACTION_UP): 0:(1053.4697,1266.71)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(842.0,1485.0)
+:Sending Touch (ACTION_MOVE): 0:(865.89355,1479.75)
+:Sending Touch (ACTION_MOVE): 0:(886.4502,1478.9941)
+:Sending Touch (ACTION_MOVE): 0:(886.8291,1460.8164)
+:Sending Touch (ACTION_MOVE): 0:(902.6426,1442.2793)
+:Sending Touch (ACTION_MOVE): 0:(917.4873,1433.0898)
+:Sending Touch (ACTION_MOVE): 0:(941.3926,1419.9307)
+:Sending Touch (ACTION_UP): 0:(948.5537,1406.3047)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(671.0,137.0)
+:Sending Touch (ACTION_UP): 0:(656.0322,139.0918)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(835.0,54.0)
+:Sending Touch (ACTION_MOVE): 0:(837.167,43.23633)
+:Sending Touch (ACTION_MOVE): 0:(848.1797,38.43164)
+:Sending Touch (ACTION_MOVE): 0:(853.42285,19.507812)
+:Sending Touch (ACTION_MOVE): 0:(856.2822,0.9902344)
+:Sending Touch (ACTION_MOVE): 0:(865.13477,0.0)
+:Sending Touch (ACTION_MOVE): 0:(865.19336,0.0)
+:Sending Touch (ACTION_MOVE): 0:(866.01953,0.0)
+:Sending Touch (ACTION_MOVE): 0:(867.94434,0.0)
+:Sending Touch (ACTION_UP): 0:(879.6504,0.0)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(134.0,498.0)
+:Sending Touch (ACTION_MOVE): 0:(138.42773,498.00293)
+:Sending Touch (ACTION_MOVE): 0:(142.65332,501.63086)
+:Sending Touch (ACTION_MOVE): 0:(148.6709,501.6543)
+:Sending Touch (ACTION_MOVE): 0:(162.3877,503.38574)
+:Sending Touch (ACTION_MOVE): 0:(179.40137,505.79297)
+:Sending Touch (ACTION_MOVE): 0:(191.3877,506.94824)
+:Sending Touch (ACTION_MOVE): 0:(193.40723,510.58398)
+:Sending Touch (ACTION_MOVE): 0:(200.32324,511.86816)
+:Sending Touch (ACTION_UP): 0:(216.6123,514.2031)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(366.0,1956.0)
+:Sending Touch (ACTION_UP): 0:(357.81055,1945.7568)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(698.0,1751.0)
+:Sending Touch (ACTION_UP): 0:(715.5625,1746.9658)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+    // Rejecting start of Intent { act=android.settings.NOTIFICATION_SETTINGS cmp=com.android.settings/.Settings$ConfigureNotificationSettingsActivity } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(457.0,1055.0)
+:Sending Touch (ACTION_MOVE): 0:(456.82715,1047.832)
+:Sending Touch (ACTION_MOVE): 0:(456.5,1036.8965)
+:Sending Touch (ACTION_MOVE): 0:(456.36035,1027.1758)
+:Sending Touch (ACTION_MOVE): 0:(456.02148,1022.21484)
+:Sending Touch (ACTION_MOVE): 0:(455.93555,1018.749)
+:Sending Touch (ACTION_UP): 0:(455.41113,1009.72754)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(541.0,478.0)
+:Sending Touch (ACTION_UP): 0:(539.4092,483.37207)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(284.0,1419.0)
+:Sending Touch (ACTION_MOVE): 0:(277.86133,1410.3936)
+:Sending Touch (ACTION_MOVE): 0:(274.99316,1397.7041)
+:Sending Touch (ACTION_MOVE): 0:(268.0293,1385.2998)
+:Sending Touch (ACTION_MOVE): 0:(257.05176,1381.3975)
+:Sending Touch (ACTION_MOVE): 0:(250.78809,1374.5049)
+:Sending Touch (ACTION_MOVE): 0:(243.86035,1371.001)
+:Sending Touch (ACTION_MOVE): 0:(239.68555,1353.0576)
+:Sending Touch (ACTION_MOVE): 0:(228.96875,1331.3623)
+:Sending Touch (ACTION_MOVE): 0:(223.05957,1314.0098)
+:Sending Touch (ACTION_UP): 0:(220.70605,1304.8916)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1048.0,819.0)
+:Sending Touch (ACTION_UP): 0:(1052.7441,819.9238)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(672.0,2283.0)
+:Sending Touch (ACTION_MOVE): 0:(678.7178,2285.4336)
+:Sending Touch (ACTION_MOVE): 0:(687.9326,2295.1416)
+:Sending Touch (ACTION_MOVE): 0:(694.3906,2301.707)
+:Sending Touch (ACTION_MOVE): 0:(703.8115,2306.5938)
+:Sending Touch (ACTION_MOVE): 0:(703.97266,2317.127)
+:Sending Touch (ACTION_UP): 0:(712.79004,2320.8623)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(754.0,859.0)
+:Sending Touch (ACTION_UP): 0:(749.376,859.7217)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(234.0,2172.0)
+:Sending Touch (ACTION_MOVE): 0:(221.96191,2163.252)
+:Sending Touch (ACTION_MOVE): 0:(202.00684,2150.6162)
+:Sending Touch (ACTION_MOVE): 0:(198.41113,2147.204)
+:Sending Touch (ACTION_MOVE): 0:(181.22754,2146.1172)
+:Sending Touch (ACTION_MOVE): 0:(165.75488,2136.8037)
+:Sending Touch (ACTION_MOVE): 0:(154.9375,2124.581)
+:Sending Touch (ACTION_UP): 0:(149.15723,2116.1152)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(303.0,2366.0)
+:Sending Touch (ACTION_UP): 0:(317.6631,2365.9756)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(311.0,128.0)
+:Sending Touch (ACTION_MOVE): 0:(312.417,131.87305)
+:Sending Touch (ACTION_MOVE): 0:(314.10547,137.68945)
+:Sending Touch (ACTION_MOVE): 0:(325.5039,139.54297)
+:Sending Touch (ACTION_MOVE): 0:(337.11133,143.08984)
+:Sending Touch (ACTION_UP): 0:(341.5371,148.19043)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(634.0,367.0)
+:Sending Touch (ACTION_UP): 0:(651.5879,365.9834)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(910.0,889.0)
+    //[calendar_time:2026-12-05 14:56:17.881  system_uptime:745496]
+    // Sending event #4200
+:Sending Touch (ACTION_MOVE): 0:(910.6221,896.916)
+:Sending Touch (ACTION_MOVE): 0:(919.5586,901.64453)
+:Sending Touch (ACTION_MOVE): 0:(922.50586,909.8154)
+:Sending Touch (ACTION_MOVE): 0:(929.3828,910.41504)
+:Sending Touch (ACTION_MOVE): 0:(940.56055,915.4756)
+:Sending Touch (ACTION_MOVE): 0:(953.27637,921.1133)
+:Sending Touch (ACTION_UP): 0:(957.8164,922.38965)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(431.0,64.0)
+:Sending Touch (ACTION_UP): 0:(429.7119,68.10547)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(180.0,1287.0)
+:Sending Touch (ACTION_MOVE): 0:(180.58594,1287.9619)
+:Sending Touch (ACTION_MOVE): 0:(180.68555,1288.5088)
+:Sending Touch (ACTION_MOVE): 0:(181.45605,1289.1006)
+:Sending Touch (ACTION_MOVE): 0:(181.66309,1289.9287)
+:Sending Touch (ACTION_MOVE): 0:(182.35352,1291.0977)
+:Sending Touch (ACTION_MOVE): 0:(183.23145,1292.5068)
+:Sending Touch (ACTION_MOVE): 0:(183.45996,1292.8008)
+:Sending Touch (ACTION_UP): 0:(183.85938,1293.0693)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(311.0,1826.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(300.99805,1825.4209) 1:(988.0,1663.0)
+:Sending Touch (ACTION_MOVE): 0:(291.3047,1823.6113) 1:(982.76953,1680.5879)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(276.34082,1821.2871) 1:(981.0381,1690.4775)
+:Sending Touch (ACTION_UP): 0:(264.29785,1819.8652)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(293.0,1596.0)
+:Sending Touch (ACTION_UP): 0:(284.81445,1599.8154)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-3.0)
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(321.0,269.0)
+:Sending Touch (ACTION_MOVE): 0:(330.15918,266.45898)
+:Sending Touch (ACTION_MOVE): 0:(332.0381,265.68066)
+:Sending Touch (ACTION_MOVE): 0:(335.67676,246.83594)
+:Sending Touch (ACTION_MOVE): 0:(336.7998,244.52148)
+:Sending Touch (ACTION_MOVE): 0:(345.08008,242.61914)
+:Sending Touch (ACTION_MOVE): 0:(347.2295,237.7207)
+:Sending Touch (ACTION_MOVE): 0:(353.28223,232.76367)
+:Sending Touch (ACTION_UP): 0:(360.22754,213.51172)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(200.0,711.0)
+    // Allowing start of Intent { cmp=com.karthik.unicorn/.MainActivity } in package com.karthik.unicorn
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(188.78906,705.9404) 1:(292.0,1322.0)
+:Sending Touch (ACTION_MOVE): 0:(175.33789,705.3721) 1:(309.83203,1318.9043)
+:Sending Touch (ACTION_MOVE): 0:(167.17188,704.3535) 1:(328.2588,1318.7197)
+:Sending Touch (ACTION_MOVE): 0:(149.69922,698.7969) 1:(337.42188,1317.9053)
+:Sending Touch (ACTION_MOVE): 0:(139.01172,696.5869) 1:(347.17285,1315.3906)
+:Sending Touch (ACTION_MOVE): 0:(132.66895,692.7539) 1:(371.17578,1311.8613)
+:Sending Touch (ACTION_MOVE): 0:(116.66992,688.0576) 1:(384.6709,1311.4287)
+:Sending Touch (ACTION_MOVE): 0:(99.31348,683.5322) 1:(388.31445,1308.041)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(87.49609,681.4883) 1:(395.7754,1305.0127)
+:Sending Touch (ACTION_UP): 0:(85.27246,678.4717)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(137.0,467.0)
+:Sending Touch (ACTION_UP): 0:(156.66602,468.92578)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(807.0,2297.0)
+:Sending Touch (ACTION_UP): 0:(808.5625,2295.6074)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(330.0,1929.0)
+:Sending Touch (ACTION_MOVE): 0:(327.08203,1945.044)
+:Sending Touch (ACTION_MOVE): 0:(324.79395,1946.6123)
+:Sending Touch (ACTION_MOVE): 0:(323.3379,1947.4023)
+:Sending Touch (ACTION_MOVE): 0:(318.81543,1954.4385)
+:Sending Touch (ACTION_MOVE): 0:(315.59277,1957.957)
+:Sending Touch (ACTION_UP): 0:(313.6416,1966.791)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(131.0,2154.0)
+:Sending Touch (ACTION_UP): 0:(132.14062,2153.9229)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(175.0,1524.0)
+:Sending Touch (ACTION_UP): 0:(162.33691,1505.877)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(834.0,2276.0)
+:Sending Touch (ACTION_UP): 0:(830.21484,2277.1172)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1022.0,1074.0)
+:Sending Touch (ACTION_UP): 0:(1035.0322,1093.9746)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(338.0,2348.0)
+:Sending Touch (ACTION_MOVE): 0:(336.27637,2348.3203)
+:Sending Touch (ACTION_MOVE): 0:(332.97656,2348.9678)
+:Sending Touch (ACTION_UP): 0:(322.2295,2349.7227)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(2.0,2262.0)
+:Sending Touch (ACTION_UP): 0:(3.665039,2253.1982)
+    //[calendar_time:2026-12-05 14:56:21.632  system_uptime:749245]
+    // Sending event #4300
+Sleeping for 60 milliseconds
+    //[calendar_time:2026-12-05 14:56:21.693  system_uptime:749306]
+    // Sending event #4300
+:Sending Touch (ACTION_DOWN): 0:(361.0,411.0)
+:Sending Touch (ACTION_UP): 0:(371.7832,406.37012)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(346.0,1724.0)
+:Sending Touch (ACTION_UP): 0:(343.5957,1721.6875)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(592.0,891.0)
+:Sending Touch (ACTION_MOVE): 0:(587.1963,900.22266)
+:Sending Touch (ACTION_MOVE): 0:(579.3125,900.6455)
+:Sending Touch (ACTION_MOVE): 0:(568.01855,910.24805)
+:Sending Touch (ACTION_MOVE): 0:(559.5615,916.4668)
+:Sending Touch (ACTION_MOVE): 0:(549.86035,929.2666)
+:Sending Touch (ACTION_MOVE): 0:(545.9414,931.26953)
+:Sending Touch (ACTION_UP): 0:(542.2031,932.31055)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(600.0,506.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(605.4414,506.57715) 1:(846.0,36.0)
+:Sending Touch (ACTION_MOVE): 0:(605.5547,513.70703) 1:(854.08105,30.274414)
+:Sending Touch (ACTION_MOVE): 0:(611.49023,523.0713) 1:(854.11914,30.03418)
+:Sending Touch (ACTION_MOVE): 0:(616.9863,523.31055) 1:(854.2842,28.072266)
+:Sending Touch (ACTION_MOVE): 0:(619.52344,531.07324) 1:(859.7295,24.072266)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(625.4238,538.56445) 1:(866.39844,18.65039)
+:Sending Touch (ACTION_UP): 0:(630.5674,540.249)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(415.0,140.0)
+:Sending Touch (ACTION_MOVE): 0:(414.95898,139.99316)
+:Sending Touch (ACTION_MOVE): 0:(414.91602,139.98438)
+:Sending Touch (ACTION_MOVE): 0:(414.50977,139.9834)
+:Sending Touch (ACTION_MOVE): 0:(414.25488,139.97363)
+:Sending Touch (ACTION_MOVE): 0:(413.9756,139.96289)
+:Sending Touch (ACTION_MOVE): 0:(413.79492,139.95215)
+:Sending Touch (ACTION_MOVE): 0:(413.48926,139.94727)
+:Sending Touch (ACTION_UP): 0:(413.3545,139.9375)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(981.0,1473.0)
+:Sending Touch (ACTION_MOVE): 0:(998.7422,1463.3857)
+:Sending Touch (ACTION_MOVE): 0:(1002.9248,1450.1904)
+:Sending Touch (ACTION_MOVE): 0:(1007.95605,1444.5537)
+:Sending Touch (ACTION_MOVE): 0:(1011.54004,1427.8711)
+:Sending Touch (ACTION_MOVE): 0:(1012.0967,1410.3838)
+:Sending Touch (ACTION_MOVE): 0:(1027.4023,1402.5664)
+:Sending Touch (ACTION_MOVE): 0:(1036.417,1381.7539)
+:Sending Touch (ACTION_UP): 0:(1042.7783,1363.0928)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(873.0,1461.0)
+:Sending Touch (ACTION_UP): 0:(865.75586,1469.4746)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(92.0,679.0)
+:Sending Touch (ACTION_MOVE): 0:(104.62988,680.9668)
+:Sending Touch (ACTION_MOVE): 0:(106.98535,690.2217)
+:Sending Touch (ACTION_MOVE): 0:(111.668945,697.48535)
+:Sending Touch (ACTION_MOVE): 0:(115.70703,704.6797)
+:Sending Touch (ACTION_MOVE): 0:(134.08008,706.55664)
+:Sending Touch (ACTION_MOVE): 0:(141.2539,715.63574)
+:Sending Touch (ACTION_MOVE): 0:(156.03418,723.00684)
+:Sending Touch (ACTION_MOVE): 0:(159.59863,734.50195)
+:Sending Touch (ACTION_MOVE): 0:(173.5,742.1553)
+:Sending Touch (ACTION_UP): 0:(181.15332,744.11914)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(974.0,1288.0)
+:Sending Touch (ACTION_UP): 0:(973.2656,1283.8584)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(56.0,909.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(46.910156,891.67676) 1:(200.0,2264.0)
+:Sending Touch (ACTION_MOVE): 0:(30.944336,879.8613) 1:(199.67285,2266.459)
+:Sending Touch (ACTION_MOVE): 0:(16.073242,872.42676) 1:(199.2627,2269.4443)
+:Sending Touch (ACTION_MOVE): 0:(14.845703,864.6553) 1:(197.09961,2272.1963)
+:Sending Touch (ACTION_MOVE): 0:(5.364258,851.167) 1:(194.88281,2272.625)
+:Sending Touch (ACTION_MOVE): 0:(0.6621094,845.99316) 1:(194.48633,2275.1514)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(0.0,836.8037) 1:(193.41504,2278.796)
+:Sending Touch (ACTION_UP): 0:(0.0,825.9053)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(323.0,1125.0)
+:Sending Touch (ACTION_UP): 0:(306.1494,1108.5625)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(354.0,1461.0)
+:Sending Touch (ACTION_UP): 0:(345.1123,1471.8906)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(894.0,950.0)
+:Sending Touch (ACTION_UP): 0:(890.20703,945.6924)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(446.0,1845.0)
+:Sending Touch (ACTION_MOVE): 0:(467.35156,1841.4492)
+:Sending Touch (ACTION_UP): 0:(478.5254,1830.0527)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(650.0,2116.0)
+:Sending Touch (ACTION_UP): 0:(648.0967,2123.3232)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1014.0,2365.0)
+:Sending Touch (ACTION_MOVE): 0:(1036.8623,2344.833)
+:Sending Touch (ACTION_MOVE): 0:(1038.3066,2338.417)
+:Sending Touch (ACTION_MOVE): 0:(1040.2832,2335.333)
+:Sending Touch (ACTION_UP): 0:(1063.5254,2330.205)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(517.0,1083.0)
+:Sending Touch (ACTION_MOVE): 0:(527.83496,1084.3232)
+:Sending Touch (ACTION_MOVE): 0:(542.8457,1095.8262)
+:Sending Touch (ACTION_UP): 0:(554.4346,1103.1553)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(586.0,2357.0)
+:Sending Touch (ACTION_UP): 0:(563.71875,2344.0889)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(391.0,343.0)
+:Sending Touch (ACTION_MOVE): 0:(398.86523,351.97656)
+:Sending Touch (ACTION_MOVE): 0:(412.14648,362.01758)
+:Sending Touch (ACTION_MOVE): 0:(417.73535,363.61914)
+:Sending Touch (ACTION_MOVE): 0:(436.18262,363.9834)
+:Sending Touch (ACTION_MOVE): 0:(437.8711,366.0127)
+:Sending Touch (ACTION_MOVE): 0:(458.23633,368.51367)
+:Sending Touch (ACTION_MOVE): 0:(470.26758,369.27246)
+:Sending Touch (ACTION_UP): 0:(489.7256,377.93066)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(81.0,56.0)
+    //[calendar_time:2026-12-05 14:56:23.478  system_uptime:751091]
+    // Sending event #4400
+:Sending Touch (ACTION_UP): 0:(73.475586,53.530273)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(691.0,123.0)
+:Sending Touch (ACTION_MOVE): 0:(695.542,121.27051)
+:Sending Touch (ACTION_UP): 0:(706.3096,112.418945)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(545.0,524.0)
+:Sending Touch (ACTION_UP): 0:(545.1426,522.2256)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(271.0,1617.0)
+:Sending Touch (ACTION_MOVE): 0:(270.28125,1615.3955)
+:Sending Touch (ACTION_MOVE): 0:(268.45312,1614.0068)
+:Sending Touch (ACTION_MOVE): 0:(267.53125,1613.1436)
+:Sending Touch (ACTION_MOVE): 0:(266.31348,1612.6699)
+:Sending Touch (ACTION_MOVE): 0:(265.59863,1611.3154)
+:Sending Touch (ACTION_MOVE): 0:(264.6377,1611.2832)
+:Sending Touch (ACTION_MOVE): 0:(264.5254,1610.7578)
+:Sending Touch (ACTION_MOVE): 0:(263.96094,1609.6836)
+:Sending Touch (ACTION_MOVE): 0:(262.64453,1608.8623)
+:Sending Touch (ACTION_UP): 0:(261.16113,1608.1152)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(875.0,219.0)
+:Sending Touch (ACTION_UP): 0:(865.74414,214.2041)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(163.0,1600.0)
+:Sending Touch (ACTION_UP): 0:(163.39551,1598.2441)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(607.0,2197.0)
+:Sending Touch (ACTION_UP): 0:(610.0078,2182.2637)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1023.0,247.0)
+:Sending Touch (ACTION_UP): 0:(1026.3408,238.55371)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(190.0,1348.0)
+:Sending Touch (ACTION_UP): 0:(209.44824,1348.8857)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(15.0,1664.0)
+:Sending Touch (ACTION_MOVE): 0:(14.073242,1681.9863)
+:Sending Touch (ACTION_MOVE): 0:(9.189453,1686.5732)
+:Sending Touch (ACTION_MOVE): 0:(4.446289,1705.7158)
+:Sending Touch (ACTION_MOVE): 0:(3.5195312,1719.3438)
+:Sending Touch (ACTION_UP): 0:(0.0,1730.9268)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(310.0,2255.0)
+:Sending Touch (ACTION_UP): 0:(317.56934,2242.4424)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1077.0,1734.0)
+:Sending Touch (ACTION_UP): 0:(1080.0,1739.7178)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(724.0,609.0)
+:Sending Touch (ACTION_MOVE): 0:(704.8623,606.3789)
+:Sending Touch (ACTION_MOVE): 0:(702.86914,592.9707)
+:Sending Touch (ACTION_MOVE): 0:(697.52637,583.8301)
+:Sending Touch (ACTION_MOVE): 0:(688.0381,579.3086)
+:Sending Touch (ACTION_MOVE): 0:(672.93164,575.75586)
+:Sending Touch (ACTION_MOVE): 0:(654.1592,555.74805)
+:Sending Touch (ACTION_MOVE): 0:(632.90137,550.08984)
+:Sending Touch (ACTION_MOVE): 0:(615.2871,538.66504)
+:Sending Touch (ACTION_UP): 0:(614.7217,522.62695)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1008.0,587.0)
+:Sending Touch (ACTION_UP): 0:(1007.68945,588.4863)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(616.0,1020.0)
+:Sending Touch (ACTION_UP): 0:(598.60547,1016.11816)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(801.0,967.0)
+:Sending Touch (ACTION_UP): 0:(801.6621,966.6416)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1048.0,208.0)
+:Sending Touch (ACTION_MOVE): 0:(1034.5459,206.72559)
+:Sending Touch (ACTION_MOVE): 0:(1031.4521,206.29199)
+:Sending Touch (ACTION_MOVE): 0:(1028.207,205.14844)
+:Sending Touch (ACTION_MOVE): 0:(1016.23926,204.52539)
+:Sending Touch (ACTION_MOVE): 0:(1006.11816,203.3164)
+:Sending Touch (ACTION_MOVE): 0:(1000.25586,202.86133)
+:Sending Touch (ACTION_MOVE): 0:(996.4629,201.72461)
+:Sending Touch (ACTION_UP): 0:(991.38184,201.62695)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(578.0,723.0)
+:Sending Touch (ACTION_UP): 0:(579.7461,716.6377)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(876.0,525.0)
+:Sending Touch (ACTION_UP): 0:(877.59863,523.0303)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(946.0,1909.0)
+:Sending Touch (ACTION_UP): 0:(939.1045,1901.126)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(230.0,1614.0)
+:Sending Touch (ACTION_UP): 0:(229.89062,1615.7109)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(381.0,1967.0)
+:Sending Touch (ACTION_MOVE): 0:(373.63965,1970.0391)
+:Sending Touch (ACTION_MOVE): 0:(372.42285,1977.2568)
+:Sending Touch (ACTION_MOVE): 0:(367.2793,1977.9971)
+:Sending Touch (ACTION_MOVE): 0:(352.6504,1987.125)
+:Sending Touch (ACTION_UP): 0:(350.97754,1997.0752)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(291.0,1565.0)
+:Sending Touch (ACTION_MOVE): 0:(282.22754,1564.6016)
+:Sending Touch (ACTION_MOVE): 0:(273.72266,1564.4521)
+:Sending Touch (ACTION_UP): 0:(266.57715,1563.9941)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(965.0,657.0)
+:Sending Touch (ACTION_UP): 0:(961.7285,657.61816)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(953.0,658.0)
+:Sending Touch (ACTION_MOVE): 0:(954.1006,666.79395)
+:Sending Touch (ACTION_MOVE): 0:(956.37695,669.83203)
+:Sending Touch (ACTION_MOVE): 0:(958.6797,670.1172)
+:Sending Touch (ACTION_MOVE): 0:(961.7949,670.5371)
+:Sending Touch (ACTION_MOVE): 0:(962.6631,673.6074)
+:Sending Touch (ACTION_MOVE): 0:(962.917,685.52637)
+:Sending Touch (ACTION_MOVE): 0:(966.1719,696.0078)
+    //[calendar_time:2026-12-05 14:56:27.180  system_uptime:754793]
+    // Sending event #4500
+:Sending Touch (ACTION_UP): 0:(969.60645,702.70703)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(522.0,210.0)
+:Sending Touch (ACTION_MOVE): 0:(513.24805,213.25098)
+:Sending Touch (ACTION_MOVE): 0:(512.7881,217.28027)
+:Sending Touch (ACTION_MOVE): 0:(507.78418,220.12598)
+:Sending Touch (ACTION_MOVE): 0:(499.07715,220.5166)
+:Sending Touch (ACTION_MOVE): 0:(491.98926,220.67383)
+:Sending Touch (ACTION_MOVE): 0:(488.32422,224.16309)
+:Sending Touch (ACTION_MOVE): 0:(483.26953,225.91016)
+:Sending Touch (ACTION_UP): 0:(476.57422,226.20898)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(365.0,715.0)
+:Sending Touch (ACTION_UP): 0:(364.7246,719.90625)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(362.0,2015.0)
+:Sending Touch (ACTION_UP): 0:(345.34473,2003.3457)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(507.0,497.0)
+:Sending Touch (ACTION_UP): 0:(509.8662,493.96582)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(858.0,648.0)
+:Sending Touch (ACTION_UP): 0:(869.8369,649.1113)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1065.0,1134.0)
+:Sending Touch (ACTION_UP): 0:(1059.3223,1140.0029)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1.0,1754.0)
+:Sending Touch (ACTION_UP): 0:(13.7265625,1752.5889)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(939.0,1729.0)
+:Sending Touch (ACTION_UP): 0:(939.95703,1724.7012)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(358.0,877.0)
+:Sending Touch (ACTION_MOVE): 0:(335.40527,884.44434)
+:Sending Touch (ACTION_UP): 0:(333.22266,889.5303)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(333.0,448.0)
+:Sending Touch (ACTION_UP): 0:(314.95215,449.25293)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(626.0,347.0)
+:Sending Touch (ACTION_UP): 0:(635.5508,346.91797)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(710.0,869.0)
+:Sending Touch (ACTION_MOVE): 0:(699.10156,859.52637)
+:Sending Touch (ACTION_MOVE): 0:(675.63086,845.1387)
+:Sending Touch (ACTION_MOVE): 0:(659.72363,822.8965)
+:Sending Touch (ACTION_MOVE): 0:(658.5625,811.02246)
+:Sending Touch (ACTION_MOVE): 0:(646.2412,805.63965)
+:Sending Touch (ACTION_UP): 0:(645.9336,789.80664)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(931.0,2056.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(930.10645,2057.8555) 1:(1021.0,1306.0)
+:Sending Touch (ACTION_MOVE): 0:(929.35254,2060.7979) 1:(1020.626,1296.8818)
+:Sending Touch (ACTION_MOVE): 0:(927.3291,2061.4473) 1:(1018.3203,1291.4287)
+:Sending Touch (ACTION_MOVE): 0:(925.9785,2061.545) 1:(1015.3252,1284.5645)
+:Sending Touch (ACTION_MOVE): 0:(925.08887,2063.8594) 1:(1005.4385,1280.5244)
+:Sending Touch (ACTION_MOVE): 0:(921.83594,2068.9473) 1:(995.54395,1276.4805)
+:Sending Touch (ACTION_MOVE): 0:(919.42285,2070.9365) 1:(990.02246,1261.3271)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(918.0117,2072.7246) 1:(984.0713,1246.418)
+:Sending Touch (ACTION_UP): 0:(917.1846,2078.8857)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(542.0,884.0)
+:Sending Touch (ACTION_MOVE): 0:(542.21875,885.62305)
+:Sending Touch (ACTION_MOVE): 0:(542.5488,891.4053)
+:Sending Touch (ACTION_MOVE): 0:(542.6279,898.8623)
+:Sending Touch (ACTION_UP): 0:(542.8711,909.46875)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(380.0,449.0)
+:Sending Touch (ACTION_MOVE): 0:(380.33887,446.7412)
+:Sending Touch (ACTION_MOVE): 0:(384.2998,439.27832)
+:Sending Touch (ACTION_MOVE): 0:(388.36816,438.5957)
+:Sending Touch (ACTION_MOVE): 0:(389.62598,433.53516)
+:Sending Touch (ACTION_MOVE): 0:(390.33887,427.0537)
+:Sending Touch (ACTION_MOVE): 0:(391.04688,422.7871)
+:Sending Touch (ACTION_MOVE): 0:(393.7373,422.07422)
+:Sending Touch (ACTION_MOVE): 0:(398.16113,416.99512)
+:Sending Touch (ACTION_UP): 0:(399.22168,412.61816)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(259.0,333.0)
+:Sending Touch (ACTION_MOVE): 0:(258.00977,326.8994)
+:Sending Touch (ACTION_MOVE): 0:(255.9209,316.01465)
+:Sending Touch (ACTION_MOVE): 0:(255.21191,310.06055)
+:Sending Touch (ACTION_MOVE): 0:(251.83594,298.3623)
+:Sending Touch (ACTION_MOVE): 0:(249.44629,286.73633)
+:Sending Touch (ACTION_UP): 0:(247.5625,275.8916)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(779.0,670.0)
+:Sending Touch (ACTION_UP): 0:(792.7246,678.5371)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(250.0,1456.0)
+:Sending Touch (ACTION_MOVE): 0:(250.52051,1451.331)
+:Sending Touch (ACTION_MOVE): 0:(252.80664,1447.9648)
+:Sending Touch (ACTION_MOVE): 0:(258.9668,1440.3027)
+:Sending Touch (ACTION_MOVE): 0:(262.87695,1437.377)
+:Sending Touch (ACTION_MOVE): 0:(262.93164,1436.2637)
+:Sending Touch (ACTION_MOVE): 0:(267.92578,1433.7705)
+:Sending Touch (ACTION_UP): 0:(272.1953,1428.9609)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(750.0,1225.0)
+:Sending Touch (ACTION_UP): 0:(751.9238,1221.6475)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(636.0,2118.0)
+:Sending Touch (ACTION_MOVE): 0:(633.8174,2117.6982)
+    //[calendar_time:2026-12-05 14:56:29.068  system_uptime:756681]
+    // Sending event #4600
+:Sending Touch (ACTION_MOVE): 0:(628.7578,2114.331)
+:Sending Touch (ACTION_UP): 0:(621.9072,2112.1885)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(127.0,1557.0)
+:Sending Touch (ACTION_UP): 0:(128.4082,1556.2305)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(21.0,2011.0)
+:Sending Touch (ACTION_UP): 0:(20.60254,2012.0137)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(474.0,1389.0)
+:Sending Touch (ACTION_UP): 0:(468.7002,1390.583)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(338.0,898.0)
+:Sending Touch (ACTION_UP): 0:(345.56934,894.7705)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1006.0,167.0)
+:Sending Touch (ACTION_MOVE): 0:(999.0332,176.9248)
+:Sending Touch (ACTION_MOVE): 0:(990.3867,185.61621)
+:Sending Touch (ACTION_MOVE): 0:(979.61914,192.56738)
+:Sending Touch (ACTION_MOVE): 0:(971.29395,200.42676)
+:Sending Touch (ACTION_UP): 0:(966.6543,204.0664)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(402.0,184.0)
+:Sending Touch (ACTION_UP): 0:(405.8457,183.84863)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(98.0,1879.0)
+:Sending Touch (ACTION_MOVE): 0:(95.21973,1878.7646)
+:Sending Touch (ACTION_MOVE): 0:(91.03223,1878.6113)
+:Sending Touch (ACTION_MOVE): 0:(87.82129,1878.5146)
+:Sending Touch (ACTION_MOVE): 0:(84.72363,1878.4316)
+:Sending Touch (ACTION_MOVE): 0:(68.944336,1878.1592)
+:Sending Touch (ACTION_UP): 0:(52.11035,1878.0449)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(961.0,2252.0)
+:Sending Touch (ACTION_UP): 0:(949.2988,2253.3682)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1074.0,649.0)
+:Sending Touch (ACTION_UP): 0:(1074.5049,647.9697)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(151.0,1193.0)
+:Sending Touch (ACTION_UP): 0:(148.56348,1189.085)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(265.0,42.0)
+:Sending Touch (ACTION_UP): 0:(285.7461,44.78711)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(577.0,1536.0)
+:Sending Touch (ACTION_UP): 0:(567.38184,1534.6641)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(685.0,2011.0)
+:Sending Touch (ACTION_UP): 0:(687.2119,2016.6484)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(805.0,811.0)
+:Sending Touch (ACTION_MOVE): 0:(799.6084,807.0879)
+:Sending Touch (ACTION_MOVE): 0:(799.4463,804.7822)
+:Sending Touch (ACTION_MOVE): 0:(794.6406,802.09766)
+:Sending Touch (ACTION_MOVE): 0:(792.5166,795.624)
+:Sending Touch (ACTION_MOVE): 0:(790.53906,790.18066)
+:Sending Touch (ACTION_UP): 0:(788.30664,787.416)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(51.0,2304.0)
+:Sending Touch (ACTION_MOVE): 0:(49.463867,2307.0322)
+:Sending Touch (ACTION_MOVE): 0:(48.5,2309.8389)
+:Sending Touch (ACTION_MOVE): 0:(34.720703,2311.9453)
+:Sending Touch (ACTION_UP): 0:(29.856445,2314.8691)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1030.0,1639.0)
+:Sending Touch (ACTION_UP): 0:(1030.2734,1639.3115)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(592.0,1763.0)
+:Sending Touch (ACTION_MOVE): 0:(583.3955,1759.2441)
+:Sending Touch (ACTION_MOVE): 0:(575.93555,1754.5195)
+:Sending Touch (ACTION_UP): 0:(571.2285,1751.7256)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(479.0,1501.0)
+:Sending Touch (ACTION_UP): 0:(482.97656,1505.666)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(295.0,960.0)
+:Sending Touch (ACTION_UP): 0:(315.3037,954.1885)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(96.0,2220.0)
+:Sending Touch (ACTION_UP): 0:(72.15918,2225.9355)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1035.0,120.0)
+:Sending Touch (ACTION_UP): 0:(1036.206,118.40918)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(691.0,1251.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(687.5137,1250.2207) 1:(445.0,162.0)
+:Sending Touch (ACTION_MOVE): 0:(678.97754,1249.1035) 1:(423.94238,154.61523)
+:Sending Touch (ACTION_MOVE): 0:(675.15234,1246.7988) 1:(403.8623,140.65527)
+:Sending Touch (ACTION_MOVE): 0:(672.11914,1246.1338) 1:(385.5879,134.90527)
+:Sending Touch (ACTION_MOVE): 0:(663.64453,1244.5869) 1:(373.8623,132.1709)
+:Sending Touch (ACTION_MOVE): 0:(658.79004,1243.4727) 1:(364.78027,118.43457)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(656.7344,1238.208) 1:(350.7041,114.444336)
+:Sending Touch (ACTION_UP): 0:(655.76465,1235.333)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(548.0,1237.0)
+:Sending Touch (ACTION_UP): 0:(547.5918,1238.3525)
+    //[calendar_time:2026-12-05 14:56:32.395  system_uptime:760008]
+    // Sending event #4700
+Sleeping for 60 milliseconds
+    //[calendar_time:2026-12-05 14:56:32.460  system_uptime:760072]
+    // Sending event #4700
+:Sending Touch (ACTION_DOWN): 0:(619.0,1190.0)
+:Sending Touch (ACTION_UP): 0:(627.167,1191.9404)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(607.0,2337.0)
+:Sending Touch (ACTION_UP): 0:(604.27734,2348.3447)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(963.0,706.0)
+:Sending Touch (ACTION_MOVE): 0:(961.31055,705.95605)
+:Sending Touch (ACTION_MOVE): 0:(959.1787,705.92773)
+:Sending Touch (ACTION_MOVE): 0:(958.54004,705.91016)
+:Sending Touch (ACTION_MOVE): 0:(957.42773,705.876)
+:Sending Touch (ACTION_MOVE): 0:(955.4824,705.8574)
+:Sending Touch (ACTION_UP): 0:(953.9531,705.85645)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(769.0,2003.0)
+:Sending Touch (ACTION_UP): 0:(767.89844,1999.5742)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(836.0,2077.0)
+:Sending Touch (ACTION_MOVE): 0:(837.74023,2076.9658)
+:Sending Touch (ACTION_MOVE): 0:(848.9375,2076.3232)
+:Sending Touch (ACTION_MOVE): 0:(854.37305,2075.331)
+:Sending Touch (ACTION_MOVE): 0:(855.9336,2071.0938)
+:Sending Touch (ACTION_MOVE): 0:(866.50195,2068.4922)
+:Sending Touch (ACTION_MOVE): 0:(872.96094,2068.333)
+:Sending Touch (ACTION_MOVE): 0:(882.21484,2064.457)
+:Sending Touch (ACTION_UP): 0:(893.0537,2061.9834)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(174.0,1397.0)
+:Sending Touch (ACTION_UP): 0:(173.24902,1403.0195)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(833.0,1342.0)
+:Sending Touch (ACTION_UP): 0:(820.58984,1342.3369)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(582.0,1428.0)
+:Sending Touch (ACTION_MOVE): 0:(593.84766,1425.7852)
+:Sending Touch (ACTION_UP): 0:(605.29395,1423.8115)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(659.0,713.0)
+:Sending Touch (ACTION_MOVE): 0:(664.7822,717.1787)
+:Sending Touch (ACTION_MOVE): 0:(668.33984,724.14844)
+:Sending Touch (ACTION_UP): 0:(676.8047,731.11523)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(375.0,59.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(385.8164,56.495117) 1:(165.0,266.0)
+:Sending Touch (ACTION_MOVE): 0:(393.07617,53.71289) 1:(152.17578,256.29785)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(409.19336,51.657227) 1:(138.625,252.54395)
+:Sending Touch (ACTION_UP): 0:(426.81738,49.995117)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(149.0,1659.0)
+:Sending Touch (ACTION_UP): 0:(144.17871,1672.1455)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(117.0,1703.0)
+:Sending Touch (ACTION_UP): 0:(103.16504,1706.585)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(165.0,646.0)
+:Sending Touch (ACTION_UP): 0:(167.14746,639.4619)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(550.0,2268.0)
+:Sending Touch (ACTION_MOVE): 0:(549.41113,2266.6748)
+:Sending Touch (ACTION_MOVE): 0:(543.5137,2255.88)
+:Sending Touch (ACTION_MOVE): 0:(543.15137,2254.4434)
+:Sending Touch (ACTION_MOVE): 0:(538.3242,2250.795)
+:Sending Touch (ACTION_MOVE): 0:(535.03125,2243.7969)
+:Sending Touch (ACTION_MOVE): 0:(532.0713,2235.207)
+:Sending Touch (ACTION_MOVE): 0:(529.541,2233.3857)
+:Sending Touch (ACTION_MOVE): 0:(525.36426,2223.3408)
+:Sending Touch (ACTION_UP): 0:(521.1465,2217.8574)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(37.0,1385.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(37.018555,1372.4238) 1:(654.0,2192.0)
+:Sending Touch (ACTION_MOVE): 0:(37.04297,1356.4092) 1:(652.0713,2194.538)
+:Sending Touch (ACTION_MOVE): 0:(37.11621,1349.4375) 1:(649.3213,2197.0322)
+:Sending Touch (ACTION_MOVE): 0:(37.16797,1340.1367) 1:(645.2285,2200.5176)
+:Sending Touch (ACTION_MOVE): 0:(37.17285,1328.5752) 1:(640.76953,2203.8262)
+:Sending Touch (ACTION_MOVE): 0:(37.192383,1319.7314) 1:(638.08496,2203.8818)
+:Sending Touch (ACTION_MOVE): 0:(37.26465,1314.5957) 1:(637.166,2206.917)
+:Sending Touch (ACTION_MOVE): 0:(37.2666,1308.793) 1:(631.3574,2210.245)
+:Sending Touch (ACTION_MOVE): 0:(37.29492,1301.3955) 1:(627.8242,2212.789)
+:Sending Touch (ACTION_MOVE): 0:(37.313477,1292.9463) 1:(623.6875,2213.916)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(37.34082,1277.6377) 1:(623.57324,2216.496)
+:Sending Touch (ACTION_UP): 0:(37.384766,1262.8818)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(227.0,184.0)
+:Sending Touch (ACTION_UP): 0:(226.29395,181.3711)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(157.0,2300.0)
+:Sending Touch (ACTION_UP): 0:(156.17871,2295.419)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(96.0,2160.0)
+:Sending Touch (ACTION_UP): 0:(86.87109,2151.1104)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(557.0,1828.0)
+:Sending Touch (ACTION_UP): 0:(562.5078,1846.1963)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(5.0,994.0)
+:Sending Touch (ACTION_UP): 0:(8.793945,991.23145)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(535.0,2373.0)
+:Sending Touch (ACTION_UP): 0:(533.36816,2374.9443)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(136.0,231.0)
+    //[calendar_time:2026-12-05 14:56:35.060  system_uptime:762673]
+    // Sending event #4800
+:Sending Touch (ACTION_UP): 0:(138.12988,245.67285)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(761.0,1697.0)
+:Sending Touch (ACTION_MOVE): 0:(762.51855,1693.7305)
+:Sending Touch (ACTION_MOVE): 0:(772.42676,1679.7852)
+:Sending Touch (ACTION_MOVE): 0:(779.875,1672.3711)
+:Sending Touch (ACTION_MOVE): 0:(783.6338,1662.292)
+:Sending Touch (ACTION_UP): 0:(791.8926,1649.5459)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(511.0,1807.0)
+:Sending Touch (ACTION_MOVE): 0:(529.06836,1800.0244)
+:Sending Touch (ACTION_MOVE): 0:(536.38574,1797.958)
+:Sending Touch (ACTION_MOVE): 0:(553.1953,1785.9766)
+:Sending Touch (ACTION_MOVE): 0:(573.0762,1774.292)
+:Sending Touch (ACTION_UP): 0:(592.0498,1768.458)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(381.0,2244.0)
+:Sending Touch (ACTION_UP): 0:(360.708,2255.6562)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(41.0,2006.0)
+:Sending Touch (ACTION_UP): 0:(38.33789,1989.29)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1072.0,375.0)
+:Sending Touch (ACTION_UP): 0:(1054.6113,384.22266)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(654.0,1357.0)
+:Sending Touch (ACTION_UP): 0:(646.1621,1365.1484)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(408.0,1915.0)
+:Sending Touch (ACTION_UP): 0:(406.23438,1923.1016)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(491.0,1053.0)
+:Sending Touch (ACTION_MOVE): 0:(494.42773,1058.7578)
+:Sending Touch (ACTION_MOVE): 0:(507.97168,1062.8359)
+:Sending Touch (ACTION_MOVE): 0:(519.9219,1073.6318)
+:Sending Touch (ACTION_MOVE): 0:(522.3047,1078.6006)
+:Sending Touch (ACTION_MOVE): 0:(531.5879,1085.4531)
+:Sending Touch (ACTION_MOVE): 0:(533.86426,1099.1562)
+:Sending Touch (ACTION_MOVE): 0:(548.9092,1106.6279)
+:Sending Touch (ACTION_MOVE): 0:(558.47656,1112.4365)
+:Sending Touch (ACTION_MOVE): 0:(573.3418,1112.5605)
+:Sending Touch (ACTION_UP): 0:(592.0117,1115.6172)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(360.0,1729.0)
+:Sending Touch (ACTION_UP): 0:(359.8672,1717.8428)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(288.0,766.0)
+:Sending Touch (ACTION_UP): 0:(282.84766,769.6162)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(320.0,2166.0)
+:Sending Touch (ACTION_UP): 0:(316.38965,2177.4736)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(588.0,1777.0)
+:Sending Touch (ACTION_MOVE): 0:(585.01074,1773.7949)
+:Sending Touch (ACTION_MOVE): 0:(577.8369,1763.4043)
+:Sending Touch (ACTION_MOVE): 0:(553.8916,1760.9668)
+:Sending Touch (ACTION_MOVE): 0:(544.00195,1750.0986)
+:Sending Touch (ACTION_MOVE): 0:(540.02246,1748.8281)
+:Sending Touch (ACTION_UP): 0:(532.21875,1737.3887)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(431.0,1497.0)
+:Sending Touch (ACTION_UP): 0:(424.95508,1502.25)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(891.0,1360.0)
+:Sending Touch (ACTION_UP): 0:(896.64844,1365.752)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(495.0,1722.0)
+:Sending Touch (ACTION_MOVE): 0:(480.4629,1714.5361)
+:Sending Touch (ACTION_MOVE): 0:(463.90137,1699.209)
+:Sending Touch (ACTION_MOVE): 0:(445.667,1688.2637)
+:Sending Touch (ACTION_MOVE): 0:(426.58984,1679.1123)
+:Sending Touch (ACTION_MOVE): 0:(410.14258,1673.8223)
+:Sending Touch (ACTION_MOVE): 0:(394.51465,1664.0215)
+:Sending Touch (ACTION_UP): 0:(391.8379,1648.6104)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(392.0,296.0)
+:Sending Touch (ACTION_UP): 0:(393.5205,300.667)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(108.0,247.0)
+:Sending Touch (ACTION_MOVE): 0:(109.291016,238.5791)
+:Sending Touch (ACTION_MOVE): 0:(110.21875,221.7627)
+:Sending Touch (ACTION_MOVE): 0:(112.950195,205.52832)
+:Sending Touch (ACTION_MOVE): 0:(114.95703,190.25586)
+:Sending Touch (ACTION_MOVE): 0:(116.83008,179.62793)
+:Sending Touch (ACTION_MOVE): 0:(123.30859,170.2168)
+:Sending Touch (ACTION_MOVE): 0:(128.28906,167.8916)
+:Sending Touch (ACTION_MOVE): 0:(128.52344,150.49316)
+:Sending Touch (ACTION_MOVE): 0:(134.2373,138.59863)
+:Sending Touch (ACTION_UP): 0:(136.2002,127.299805)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(257.0,873.0)
+:Sending Touch (ACTION_UP): 0:(273.60938,875.2051)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(810.0,80.0)
+:Sending Touch (ACTION_MOVE): 0:(814.4336,67.46387)
+    //[calendar_time:2026-12-05 14:56:37.932  system_uptime:765545]
+    // Sending event #4900
+:Sending Touch (ACTION_MOVE): 0:(815.124,49.433594)
+:Sending Touch (ACTION_UP): 0:(815.2676,39.30371)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(434.0,2298.0)
+:Sending Touch (ACTION_UP): 0:(455.6621,2291.0479)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(688.0,2130.0)
+:Sending Touch (ACTION_MOVE): 0:(674.8408,2143.0342)
+:Sending Touch (ACTION_MOVE): 0:(668.10645,2150.9727)
+:Sending Touch (ACTION_MOVE): 0:(659.62695,2168.168)
+:Sending Touch (ACTION_MOVE): 0:(648.76074,2185.0557)
+:Sending Touch (ACTION_MOVE): 0:(641.26074,2194.1914)
+:Sending Touch (ACTION_MOVE): 0:(634.23047,2202.2656)
+:Sending Touch (ACTION_MOVE): 0:(623.44727,2211.5146)
+:Sending Touch (ACTION_UP): 0:(609.7412,2212.7354)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(597.0,2372.0)
+:Sending Touch (ACTION_UP): 0:(600.0215,2357.88)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(382.0,1697.0)
+:Sending Touch (ACTION_UP): 0:(361.69043,1690.2109)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(523.0,925.0)
+:Sending Touch (ACTION_UP): 0:(510.1582,925.6748)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(463.0,1138.0)
+:Sending Touch (ACTION_UP): 0:(447.99414,1138.3477)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(498.0,214.0)
+:Sending Touch (ACTION_UP): 0:(497.13086,216.4082)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(322.0,1747.0)
+:Sending Touch (ACTION_UP): 0:(320.88965,1746.623)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(976.0,390.0)
+:Sending Touch (ACTION_UP): 0:(960.9199,383.23438)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(21.0,1107.0)
+:Sending Touch (ACTION_MOVE): 0:(25.945312,1112.1553)
+:Sending Touch (ACTION_MOVE): 0:(27.191406,1112.1895)
+:Sending Touch (ACTION_MOVE): 0:(31.664062,1118.4707)
+:Sending Touch (ACTION_MOVE): 0:(37.625,1127.3633)
+:Sending Touch (ACTION_MOVE): 0:(38.703125,1131.6553)
+:Sending Touch (ACTION_MOVE): 0:(44.876953,1137.4756)
+:Sending Touch (ACTION_UP): 0:(48.216797,1139.5312)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(688.0,2307.0)
+:Sending Touch (ACTION_UP): 0:(687.9121,2306.9912)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(566.0,216.0)
+:Sending Touch (ACTION_UP): 0:(551.7793,230.72168)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(750.0,684.0)
+:Sending Touch (ACTION_UP): 0:(762.11914,691.6992)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(584.0,315.0)
+:Sending Touch (ACTION_MOVE): 0:(603.0039,314.12402)
+:Sending Touch (ACTION_MOVE): 0:(607.75684,313.73047)
+:Sending Touch (ACTION_MOVE): 0:(608.1221,310.17383)
+:Sending Touch (ACTION_MOVE): 0:(627.78906,308.33105)
+:Sending Touch (ACTION_UP): 0:(628.751,306.68848)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(433.0,1876.0)
+:Sending Touch (ACTION_UP): 0:(447.52832,1876.4053)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(698.0,493.0)
+:Sending Touch (ACTION_UP): 0:(700.98535,502.89062)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(139.0,729.0)
+:Sending Touch (ACTION_UP): 0:(128.45898,736.1553)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(667.0,97.0)
+:Sending Touch (ACTION_UP): 0:(682.50195,96.31543)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(532.0,557.0)
+:Sending Touch (ACTION_UP): 0:(512.8125,558.084)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(517.0,536.0)
+:Sending Touch (ACTION_UP): 0:(505.6914,537.01953)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(532.0,2029.0)
+:Sending Touch (ACTION_UP): 0:(531.3457,2031.1797)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(835.0,2257.0)
+:Sending Touch (ACTION_MOVE): 0:(833.3955,2242.838)
+:Sending Touch (ACTION_MOVE): 0:(810.6963,2234.3887)
+:Sending Touch (ACTION_MOVE): 0:(809.2119,2233.4268)
+:Sending Touch (ACTION_MOVE): 0:(808.3428,2220.038)
+:Sending Touch (ACTION_MOVE): 0:(790.33105,2218.8096)
+:Sending Touch (ACTION_MOVE): 0:(766.11426,2213.2305)
+:Sending Touch (ACTION_MOVE): 0:(749.61523,2199.0576)
+:Sending Touch (ACTION_MOVE): 0:(745.40234,2193.0361)
+:Sending Touch (ACTION_UP): 0:(737.68555,2186.246)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(99.0,1479.0)
+:Sending Touch (ACTION_UP): 0:(77.03418,1484.3262)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(568.0,1950.0)
+:Sending Touch (ACTION_UP): 0:(568.58594,1949.7607)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(666.0,832.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(659.9043,836.5752) 1:(531.0,1766.0)
+:Sending Touch (ACTION_MOVE): 0:(648.1504,836.70703) 1:(521.04395,1753.3242)
+:Sending Touch (ACTION_MOVE): 0:(642.9121,840.0205) 1:(519.81836,1736.7402)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(635.3496,852.4863) 1:(511.03418,1729.1484)
+    //[calendar_time:2026-12-05 14:56:40.638  system_uptime:768250]
+    // Sending event #5000
+:Sending Touch (ACTION_UP): 0:(630.3369,861.751)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(146.0,821.0)
+:Sending Touch (ACTION_UP): 0:(158.63672,806.8457)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(696.0,2359.0)
+:Sending Touch (ACTION_UP): 0:(691.54785,2354.455)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(706.0,1364.0)
+:Sending Touch (ACTION_UP): 0:(705.66504,1362.9072)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(404.0,1026.0)
+:Sending Touch (ACTION_UP): 0:(405.34277,1025.748)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(580.0,1401.0)
+:Sending Touch (ACTION_MOVE): 0:(575.0576,1399.7959)
+:Sending Touch (ACTION_MOVE): 0:(572.38184,1399.2598)
+:Sending Touch (ACTION_MOVE): 0:(566.2217,1397.4756)
+:Sending Touch (ACTION_MOVE): 0:(562.0215,1393.9209)
+:Sending Touch (ACTION_MOVE): 0:(557.71387,1393.3906)
+:Sending Touch (ACTION_MOVE): 0:(552.41406,1392.1162)
+:Sending Touch (ACTION_MOVE): 0:(548.8154,1390.9053)
+:Sending Touch (ACTION_MOVE): 0:(545.49414,1386.9209)
+:Sending Touch (ACTION_MOVE): 0:(544.5283,1383.7227)
+:Sending Touch (ACTION_UP): 0:(537.56934,1381.3438)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(794.0,1837.0)
+:Sending Touch (ACTION_UP): 0:(790.81445,1838.7178)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(331.0,1765.0)
+:Sending Touch (ACTION_UP): 0:(333.0371,1771.209)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1034.0,1059.0)
+:Sending Touch (ACTION_MOVE): 0:(1028.0596,1060.5869)
+:Sending Touch (ACTION_MOVE): 0:(1021.4346,1061.542)
+:Sending Touch (ACTION_MOVE): 0:(1016.0781,1063.2881)
+:Sending Touch (ACTION_MOVE): 0:(1014.5166,1065.0791)
+:Sending Touch (ACTION_MOVE): 0:(1013.6992,1067.5615)
+:Sending Touch (ACTION_MOVE): 0:(1011.9658,1067.9453)
+:Sending Touch (ACTION_MOVE): 0:(1006.44727,1068.624)
+:Sending Touch (ACTION_UP): 0:(1000.35156,1069.4258)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(291.0,1234.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(303.6162,1233.1064) 1:(1051.0,1936.0)
+:Sending Touch (ACTION_MOVE): 0:(304.33887,1225.9805) 1:(1048.3545,1932.4531)
+:Sending Touch (ACTION_MOVE): 0:(318.27734,1225.6465) 1:(1045.2207,1919.2471)
+:Sending Touch (ACTION_MOVE): 0:(320.22363,1221.9678) 1:(1043.7949,1917.6289)
+:Sending Touch (ACTION_MOVE): 0:(323.1504,1212.4619) 1:(1042.5977,1910.1016)
+:Sending Touch (ACTION_MOVE): 0:(324.70898,1207.3633) 1:(1041.9307,1907.4297)
+:Sending Touch (ACTION_MOVE): 0:(335.70312,1204.1484) 1:(1039.8516,1905.2744)
+:Sending Touch (ACTION_MOVE): 0:(335.9414,1200.4541) 1:(1038.0693,1893.4082)
+:Sending Touch (ACTION_MOVE): 0:(344.74805,1191.5146) 1:(1034.2578,1882.0986)
+:Sending Touch (ACTION_MOVE): 0:(354.54785,1189.584) 1:(1033.7002,1873.8291)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(368.48145,1185.3438) 1:(1031.8867,1871.4316)
+:Sending Touch (ACTION_UP): 0:(369.46875,1183.167)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(906.0,1842.0)
+:Sending Touch (ACTION_UP): 0:(914.39453,1851.1885)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(167.0,409.0)
+:Sending Touch (ACTION_UP): 0:(171.07227,412.99414)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(140.0,19.0)
+:Sending Touch (ACTION_UP): 0:(140.00879,27.749023)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(608.0,609.0)
+:Sending Touch (ACTION_MOVE): 0:(607.24414,607.875)
+:Sending Touch (ACTION_UP): 0:(606.8613,604.375)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(403.0,273.0)
+:Sending Touch (ACTION_UP): 0:(400.33887,263.1875)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(775.0,1988.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(784.40234,1983.9102) 1:(1003.0,2200.0)
+:Sending Touch (ACTION_MOVE): 0:(793.14746,1980.6289) 1:(993.28516,2196.2812)
+:Sending Touch (ACTION_MOVE): 0:(807.27344,1975.7646) 1:(990.5166,2191.1348)
+:Sending Touch (ACTION_MOVE): 0:(811.7041,1965.7129) 1:(990.46094,2181.666)
+:Sending Touch (ACTION_MOVE): 0:(818.626,1965.082) 1:(983.2197,2175.7188)
+:Sending Touch (ACTION_MOVE): 0:(824.85254,1959.2773) 1:(982.959,2166.6455)
+:Sending Touch (ACTION_MOVE): 0:(825.8584,1949.9404) 1:(982.5088,2155.1836)
+:Sending Touch (ACTION_MOVE): 0:(843.7197,1948.6025) 1:(967.27344,2147.4297)
+:Sending Touch (ACTION_MOVE): 0:(864.07227,1938.0547) 1:(961.2988,2144.0947)
+:Sending Touch (ACTION_MOVE): 0:(876.16895,1929.5869) 1:(947.8926,2135.3496)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(888.7578,1925.4521) 1:(936.8369,2128.663)
+:Sending Touch (ACTION_UP): 0:(897.1963,1922.6846)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(238.0,2106.0)
+:Sending Touch (ACTION_UP): 0:(223.36914,2108.537)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(205.0,2.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(228.14453,0.0) 1:(838.0,1183.0)
+:Sending Touch (ACTION_MOVE): 0:(248.21777,0.0) 1:(843.4385,1187.3652)
+:Sending Touch (ACTION_MOVE): 0:(263.1494,0.0) 1:(848.66016,1207.6172)
+:Sending Touch (ACTION_MOVE): 0:(264.1875,0.0) 1:(854.4238,1223.3418)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(287.06348,0.0) 1:(857.34766,1223.5488)
+:Sending Touch (ACTION_UP): 0:(302.55957,0.0)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(499.0,1091.0)
+:Sending Touch (ACTION_UP): 0:(500.82715,1091.7354)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(699.0,1383.0)
+:Sending Touch (ACTION_UP): 0:(697.8623,1385.0039)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(54.0,1456.0)
+    //[calendar_time:2026-12-05 14:56:43.545  system_uptime:771158]
+    // Sending event #5100
+:Sending Touch (ACTION_UP): 0:(61.470703,1447.2051)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(852.0,1559.0)
+:Sending Touch (ACTION_UP): 0:(858.03613,1556.2354)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(357.0,2143.0)
+:Sending Touch (ACTION_UP): 0:(359.73438,2141.2734)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(565.0,559.0)
+:Sending Touch (ACTION_UP): 0:(564.94727,559.57324)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1033.0,1380.0)
+:Sending Touch (ACTION_UP): 0:(1039.8799,1375.1035)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(863.0,1500.0)
+:Sending Touch (ACTION_UP): 0:(858.7168,1498.9268)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(217.0,1107.0)
+:Sending Touch (ACTION_UP): 0:(211.59082,1110.3857)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(511.0,2220.0)
+:Sending Touch (ACTION_MOVE): 0:(514.64746,2216.3408)
+:Sending Touch (ACTION_UP): 0:(515.17676,2214.0518)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(783.0,1987.0)
+:Sending Touch (ACTION_MOVE): 0:(781.8662,2002.3301)
+:Sending Touch (ACTION_MOVE): 0:(778.2041,2005.6123)
+:Sending Touch (ACTION_MOVE): 0:(778.1553,2015.043)
+:Sending Touch (ACTION_MOVE): 0:(776.0215,2024.9434)
+:Sending Touch (ACTION_MOVE): 0:(773.666,2040.6592)
+:Sending Touch (ACTION_MOVE): 0:(771.9131,2049.837)
+:Sending Touch (ACTION_UP): 0:(767.5908,2061.3604)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(473.0,1156.0)
+:Sending Touch (ACTION_UP): 0:(460.20508,1167.1719)
+Sleeping for 60 milliseconds
+    // Allowing start of Intent { cmp=com.karthik.unicorn/.MainActivity } in package com.karthik.unicorn
+:Sending Touch (ACTION_DOWN): 0:(687.0,1871.0)
+:Sending Touch (ACTION_UP): 0:(687.60156,1880.0381)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(174.0,78.0)
+:Sending Touch (ACTION_UP): 0:(158.06348,78.63672)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(411.0,1830.0)
+:Sending Touch (ACTION_UP): 0:(392.53418,1828.9023)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(409.0,1980.0)
+:Sending Touch (ACTION_UP): 0:(396.85742,1969.6699)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(314.0,450.0)
+:Sending Touch (ACTION_UP): 0:(318.85938,451.21094)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(849.0,1419.0)
+:Sending Touch (ACTION_MOVE): 0:(855.00195,1405.3457)
+:Sending Touch (ACTION_MOVE): 0:(869.17773,1396.0781)
+:Sending Touch (ACTION_MOVE): 0:(878.7715,1394.7246)
+:Sending Touch (ACTION_MOVE): 0:(888.95703,1389.6768)
+:Sending Touch (ACTION_MOVE): 0:(904.10645,1383.0947)
+:Sending Touch (ACTION_MOVE): 0:(907.68066,1380.4785)
+:Sending Touch (ACTION_MOVE): 0:(910.66016,1359.044)
+:Sending Touch (ACTION_MOVE): 0:(918.00195,1346.1025)
+:Sending Touch (ACTION_UP): 0:(926.5488,1344.3652)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(243.0,681.0)
+:Sending Touch (ACTION_UP): 0:(260.8623,671.8213)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(59.0,2221.0)
+:Sending Touch (ACTION_UP): 0:(60.864258,2221.0713)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(0.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(1053.0,178.0)
+:Sending Touch (ACTION_MOVE): 0:(1041.1494,177.97852)
+:Sending Touch (ACTION_MOVE): 0:(1033.2451,177.46191)
+:Sending Touch (ACTION_MOVE): 0:(1027.8691,177.22949)
+:Sending Touch (ACTION_MOVE): 0:(1012.33984,175.86426)
+:Sending Touch (ACTION_MOVE): 0:(1011.3779,175.36816)
+:Sending Touch (ACTION_MOVE): 0:(1008.75684,174.50977)
+:Sending Touch (ACTION_MOVE): 0:(1001.0762,174.38574)
+:Sending Touch (ACTION_UP): 0:(990.7256,173.06543)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(77.0,1523.0)
+:Sending Touch (ACTION_UP): 0:(90.40137,1507.46)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(839.0,285.0)
+:Sending Touch (ACTION_UP): 0:(828.63086,272.0244)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1019.0,599.0)
+:Sending Touch (ACTION_UP): 0:(1030.252,600.21484)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(982.0,1132.0)
+:Sending Touch (ACTION_MOVE): 0:(978.88184,1131.7979)
+:Sending Touch (ACTION_MOVE): 0:(971.42285,1131.706)
+:Sending Touch (ACTION_MOVE): 0:(957.0498,1131.6865)
+:Sending Touch (ACTION_UP): 0:(945.11914,1131.3535)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(784.0,1075.0)
+:Sending Touch (ACTION_UP): 0:(783.6865,1080.6143)
+    //[calendar_time:2026-12-05 14:56:48.605  system_uptime:776218]
+    // Sending event #5200
+Sleeping for 60 milliseconds
+    //[calendar_time:2026-12-05 14:56:48.680  system_uptime:776293]
+    // Sending event #5200
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(576.0,1376.0)
+:Sending Touch (ACTION_MOVE): 0:(553.7783,1387.3516)
+:Sending Touch (ACTION_MOVE): 0:(552.23926,1400.7295)
+:Sending Touch (ACTION_MOVE): 0:(541.25684,1417.7197)
+:Sending Touch (ACTION_MOVE): 0:(521.7334,1420.0459)
+:Sending Touch (ACTION_UP): 0:(515.7822,1427.248)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(410.0,994.0)
+:Sending Touch (ACTION_MOVE): 0:(402.0625,985.78125)
+:Sending Touch (ACTION_MOVE): 0:(396.37793,982.33203)
+:Sending Touch (ACTION_MOVE): 0:(384.59766,980.76953)
+:Sending Touch (ACTION_MOVE): 0:(373.2412,978.8799)
+:Sending Touch (ACTION_MOVE): 0:(361.85645,970.22656)
+:Sending Touch (ACTION_MOVE): 0:(345.14844,959.63965)
+:Sending Touch (ACTION_MOVE): 0:(327.57422,953.3447)
+:Sending Touch (ACTION_MOVE): 0:(309.89453,951.50195)
+:Sending Touch (ACTION_UP): 0:(306.19824,942.3115)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(578.0,2205.0)
+:Sending Touch (ACTION_UP): 0:(580.4531,2218.5059)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(698.0,1499.0)
+:Sending Touch (ACTION_UP): 0:(699.86523,1506.4941)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(523.0,1006.0)
+:Sending Touch (ACTION_MOVE): 0:(535.4531,1006.24414)
+:Sending Touch (ACTION_MOVE): 0:(545.56055,1008.77637)
+:Sending Touch (ACTION_MOVE): 0:(562.6133,1012.6719)
+:Sending Touch (ACTION_MOVE): 0:(566.13574,1015.8535)
+:Sending Touch (ACTION_MOVE): 0:(582.9971,1020.58594)
+:Sending Touch (ACTION_UP): 0:(584.70605,1023.1787)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(215.0,1077.0)
+:Sending Touch (ACTION_UP): 0:(222.41016,1075.0557)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(753.0,989.0)
+:Sending Touch (ACTION_MOVE): 0:(760.6963,989.7324)
+:Sending Touch (ACTION_MOVE): 0:(765.38477,990.0088)
+:Sending Touch (ACTION_MOVE): 0:(771.74316,992.98926)
+:Sending Touch (ACTION_MOVE): 0:(772.83887,995.18945)
+:Sending Touch (ACTION_MOVE): 0:(778.4199,997.8779)
+:Sending Touch (ACTION_MOVE): 0:(778.8164,999.42676)
+:Sending Touch (ACTION_UP): 0:(781.1592,1000.6387)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(62.0,1960.0)
+:Sending Touch (ACTION_UP): 0:(74.194336,1961.2646)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(760.0,2129.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(745.9209,2126.5908) 1:(102.0,1048.0)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(732.76465,2124.255) 1:(113.9834,1035.1064)
+:Sending Touch (ACTION_UP): 0:(720.3779,2122.1826)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(799.0,561.0)
+:Sending Touch (ACTION_MOVE): 0:(793.8574,545.53125)
+:Sending Touch (ACTION_MOVE): 0:(776.55176,527.17676)
+:Sending Touch (ACTION_MOVE): 0:(766.1963,511.9541)
+:Sending Touch (ACTION_MOVE): 0:(755.8154,497.4248)
+:Sending Touch (ACTION_MOVE): 0:(745.88184,484.38867)
+:Sending Touch (ACTION_MOVE): 0:(739.1592,481.38477)
+:Sending Touch (ACTION_MOVE): 0:(738.01465,470.06836)
+:Sending Touch (ACTION_UP): 0:(723.10156,467.44727)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(608.0,1718.0)
+:Sending Touch (ACTION_MOVE): 0:(621.667,1726.29)
+:Sending Touch (ACTION_MOVE): 0:(628.9053,1734.8115)
+:Sending Touch (ACTION_MOVE): 0:(632.501,1748.3936)
+:Sending Touch (ACTION_MOVE): 0:(637.8213,1754.8701)
+:Sending Touch (ACTION_UP): 0:(652.41797,1766.8369)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(456.0,131.0)
+:Sending Touch (ACTION_MOVE): 0:(438.00684,140.55273)
+:Sending Touch (ACTION_MOVE): 0:(433.8994,141.28809)
+:Sending Touch (ACTION_MOVE): 0:(430.62695,145.78906)
+    //[calendar_time:2026-12-05 14:56:52.197  system_uptime:779810]
+    // Sending event #5300
+:Sending Touch (ACTION_MOVE): 0:(420.83887,145.80176)
+:Sending Touch (ACTION_UP): 0:(412.32715,157.9834)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1002.0,1215.0)
+:Sending Touch (ACTION_UP): 0:(1004.66797,1221.0898)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(871.0,927.0)
+:Sending Touch (ACTION_UP): 0:(865.35254,931.17676)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(278.0,1468.0)
+:Sending Touch (ACTION_UP): 0:(289.73047,1462.458)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(486.0,682.0)
+:Sending Touch (ACTION_UP): 0:(494.96777,693.8428)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(916.0,1177.0)
+:Sending Touch (ACTION_UP): 0:(923.41113,1179.1133)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1017.0,2339.0)
+:Sending Touch (ACTION_MOVE): 0:(1012.23535,2334.9775)
+:Sending Touch (ACTION_MOVE): 0:(1009.3457,2323.288)
+:Sending Touch (ACTION_MOVE): 0:(1008.8662,2314.2822)
+:Sending Touch (ACTION_MOVE): 0:(1008.2461,2300.5762)
+:Sending Touch (ACTION_MOVE): 0:(1007.99023,2298.87)
+:Sending Touch (ACTION_MOVE): 0:(1003.8838,2284.6504)
+:Sending Touch (ACTION_UP): 0:(999.3467,2277.7422)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(376.0,413.0)
+:Sending Touch (ACTION_UP): 0:(375.66602,435.43848)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(754.0,2199.0)
+:Sending Touch (ACTION_MOVE): 0:(754.4922,2184.293)
+:Sending Touch (ACTION_MOVE): 0:(756.63965,2172.1152)
+:Sending Touch (ACTION_MOVE): 0:(760.9756,2155.5586)
+:Sending Touch (ACTION_MOVE): 0:(763.7627,2151.3027)
+:Sending Touch (ACTION_MOVE): 0:(769.1553,2148.5498)
+:Sending Touch (ACTION_UP): 0:(769.3086,2140.3428)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(451.0,1430.0)
+:Sending Touch (ACTION_UP): 0:(451.19238,1426.4814)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(598.0,325.0)
+:Sending Touch (ACTION_MOVE): 0:(595.70605,342.43555)
+:Sending Touch (ACTION_MOVE): 0:(590.44824,343.4619)
+:Sending Touch (ACTION_MOVE): 0:(576.8545,358.94824)
+:Sending Touch (ACTION_MOVE): 0:(575.9658,369.42188)
+:Sending Touch (ACTION_MOVE): 0:(573.36035,383.1748)
+:Sending Touch (ACTION_MOVE): 0:(559.33887,398.69727)
+:Sending Touch (ACTION_MOVE): 0:(543.0869,409.06445)
+:Sending Touch (ACTION_MOVE): 0:(530.1992,427.2246)
+:Sending Touch (ACTION_MOVE): 0:(525.52344,440.46777)
+:Sending Touch (ACTION_UP): 0:(519.49023,443.70703)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(795.0,2338.0)
+:Sending Touch (ACTION_UP): 0:(798.78906,2333.3984)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(443.0,1548.0)
+:Sending Touch (ACTION_UP): 0:(441.2793,1529.7529)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(275.0,1673.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(277.96973,1678.0166) 1:(200.0,451.0)
+:Sending Touch (ACTION_MOVE): 0:(278.58496,1678.1699) 1:(207.98047,455.99023)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(285.39844,1688.4756) 1:(221.72656,462.9336)
+:Sending Touch (ACTION_UP): 0:(293.88574,1691.4922)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(296.0,2162.0)
+:Sending Touch (ACTION_UP): 0:(298.0547,2160.4375)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(402.0,537.0)
+:Sending Touch (ACTION_MOVE): 0:(417.4619,534.7666)
+:Sending Touch (ACTION_MOVE): 0:(418.45215,519.41016)
+:Sending Touch (ACTION_MOVE): 0:(429.37305,512.66895)
+:Sending Touch (ACTION_MOVE): 0:(438.94727,496.59766)
+:Sending Touch (ACTION_UP): 0:(447.09473,492.04395)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(643.0,353.0)
+:Sending Touch (ACTION_UP): 0:(646.41406,351.93848)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1071.0,2120.0)
+:Sending Touch (ACTION_MOVE): 0:(1067.7998,2116.5068)
+:Sending Touch (ACTION_MOVE): 0:(1064.791,2103.5244)
+:Sending Touch (ACTION_MOVE): 0:(1064.3135,2101.3896)
+:Sending Touch (ACTION_MOVE): 0:(1062.6611,2094.1025)
+:Sending Touch (ACTION_MOVE): 0:(1059.3496,2081.7217)
+:Sending Touch (ACTION_MOVE): 0:(1058.1055,2071.9902)
+:Sending Touch (ACTION_MOVE): 0:(1057.1338,2061.4492)
+:Sending Touch (ACTION_MOVE): 0:(1053.1797,2058.2383)
+:Sending Touch (ACTION_MOVE): 0:(1052.3545,2041.5713)
+:Sending Touch (ACTION_UP): 0:(1050.4629,2030.1523)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(220.0,1998.0)
+:Sending Touch (ACTION_MOVE): 0:(197.40625,2016.4033)
+:Sending Touch (ACTION_MOVE): 0:(195.7793,2034.581)
+:Sending Touch (ACTION_MOVE): 0:(192.49902,2053.3662)
+:Sending Touch (ACTION_MOVE): 0:(183.8623,2070.9355)
+:Sending Touch (ACTION_UP): 0:(179.6914,2086.1758)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(724.0,1897.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(720.958,1897.7803) 1:(123.0,1034.0)
+:Sending Touch (ACTION_MOVE): 0:(718.8086,1905.0586) 1:(119.819336,1033.2012)
+:Sending Touch (ACTION_MOVE): 0:(716.0459,1907.333) 1:(116.96973,1014.9238)
+:Sending Touch (ACTION_MOVE): 0:(715.9336,1910.6406) 1:(116.703125,1011.19727)
+:Sending Touch (ACTION_MOVE): 0:(711.8369,1913.126) 1:(116.26953,994.18066)
+:Sending Touch (ACTION_MOVE): 0:(708.709,1917.6631) 1:(112.37891,987.5332)
+:Sending Touch (ACTION_MOVE): 0:(704.6123,1922.9395) 1:(110.865234,970.01465)
+    //[calendar_time:2026-12-05 14:56:55.993  system_uptime:783606]
+    // Sending event #5400
+:Sending Touch (ACTION_POINTER_UP 1): 0:(704.34375,1925.0459) 1:(107.87012,965.4414)
+:Sending Touch (ACTION_UP): 0:(700.5957,1931.3486)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(439.0,771.0)
+:Sending Touch (ACTION_UP): 0:(440.58398,770.7383)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(304.0,1810.0)
+:Sending Touch (ACTION_UP): 0:(302.6953,1816.29)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1031.0,1471.0)
+:Sending Touch (ACTION_UP): 0:(1035.6787,1484.9463)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(371.0,1332.0)
+:Sending Touch (ACTION_UP): 0:(359.7373,1338.749)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(464.0,2013.0)
+:Sending Touch (ACTION_MOVE): 0:(458.80176,2009.124)
+:Sending Touch (ACTION_UP): 0:(454.4287,2009.1006)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(380.0,272.0)
+:Sending Touch (ACTION_MOVE): 0:(380.0166,272.6006)
+:Sending Touch (ACTION_MOVE): 0:(380.66406,277.72754)
+:Sending Touch (ACTION_MOVE): 0:(381.4541,280.81348)
+:Sending Touch (ACTION_UP): 0:(381.77148,282.59473)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(757.0,1050.0)
+:Sending Touch (ACTION_UP): 0:(775.7539,1045.4863)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(261.0,1067.0)
+:Sending Touch (ACTION_UP): 0:(257.96973,1063.6074)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(729.0,257.0)
+:Sending Touch (ACTION_MOVE): 0:(728.23047,255.87793)
+:Sending Touch (ACTION_MOVE): 0:(727.32227,251.26172)
+:Sending Touch (ACTION_MOVE): 0:(726.292,250.87012)
+:Sending Touch (ACTION_UP): 0:(725.27344,245.1377)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(9.0,2115.0)
+:Sending Touch (ACTION_UP): 0:(8.370117,2108.3242)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(789.0,937.0)
+:Sending Touch (ACTION_UP): 0:(776.3047,934.55664)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1069.0,1202.0)
+:Sending Touch (ACTION_UP): 0:(1069.2383,1187.1113)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(385.0,936.0)
+:Sending Touch (ACTION_UP): 0:(383.80273,935.2617)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(284.0,707.0)
+:Sending Touch (ACTION_MOVE): 0:(278.4121,721.1455)
+:Sending Touch (ACTION_MOVE): 0:(263.5371,724.6289)
+:Sending Touch (ACTION_MOVE): 0:(243.57227,737.84863)
+:Sending Touch (ACTION_UP): 0:(235.9375,751.4668)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(33.0,41.0)
+:Sending Touch (ACTION_MOVE): 0:(40.08496,36.270508)
+:Sending Touch (ACTION_MOVE): 0:(40.5459,21.548828)
+:Sending Touch (ACTION_MOVE): 0:(47.038086,8.535156)
+:Sending Touch (ACTION_MOVE): 0:(53.708984,0.0)
+:Sending Touch (ACTION_MOVE): 0:(59.413086,0.0)
+:Sending Touch (ACTION_MOVE): 0:(65.84082,0.0)
+:Sending Touch (ACTION_MOVE): 0:(71.11035,0.0)
+:Sending Touch (ACTION_UP): 0:(74.61426,0.0)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(648.0,256.0)
+:Sending Touch (ACTION_MOVE): 0:(654.63184,260.60156)
+:Sending Touch (ACTION_MOVE): 0:(662.26074,269.98926)
+:Sending Touch (ACTION_MOVE): 0:(668.9072,270.79785)
+:Sending Touch (ACTION_MOVE): 0:(669.24414,273.45605)
+:Sending Touch (ACTION_MOVE): 0:(675.00195,279.48145)
+:Sending Touch (ACTION_MOVE): 0:(676.00684,285.13184)
+:Sending Touch (ACTION_MOVE): 0:(677.06445,293.62988)
+:Sending Touch (ACTION_MOVE): 0:(684.41504,302.50293)
+:Sending Touch (ACTION_MOVE): 0:(691.0488,312.0244)
+:Sending Touch (ACTION_UP): 0:(691.16504,314.3203)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(669.0,1055.0)
+:Sending Touch (ACTION_MOVE): 0:(654.42676,1059.8223)
+:Sending Touch (ACTION_MOVE): 0:(645.89844,1060.4219)
+:Sending Touch (ACTION_MOVE): 0:(640.166,1069.8477)
+:Sending Touch (ACTION_MOVE): 0:(626.55566,1071.0537)
+:Sending Touch (ACTION_UP): 0:(625.0176,1091.2031)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(76.0,516.0)
+:Sending Touch (ACTION_MOVE): 0:(67.35449,510.7295)
+:Sending Touch (ACTION_MOVE): 0:(59.786133,503.36523)
+:Sending Touch (ACTION_UP): 0:(51.68164,502.32227)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(896.0,1409.0)
+:Sending Touch (ACTION_UP): 0:(894.3584,1417.8887)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1056.0,466.0)
+:Sending Touch (ACTION_UP): 0:(1065.0312,476.65332)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1058.0,1034.0)
+:Sending Touch (ACTION_UP): 0:(1061.5605,1031.7168)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-4.0)
+    //[calendar_time:2026-12-05 14:57:00.250  system_uptime:787862]
+    // Sending event #5500
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(122.0,1551.0)
+:Sending Touch (ACTION_MOVE): 0:(119.29297,1567.334)
+:Sending Touch (ACTION_MOVE): 0:(119.19922,1576.3848)
+:Sending Touch (ACTION_MOVE): 0:(118.86035,1576.7812)
+:Sending Touch (ACTION_UP): 0:(118.05371,1580.9678)
+Sleeping for 60 milliseconds
+    // Allowing start of Intent { cmp=com.karthik.unicorn/.MainActivity } in package com.karthik.unicorn
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(546.0,292.0)
+:Sending Touch (ACTION_MOVE): 0:(557.3584,291.69043)
+:Sending Touch (ACTION_MOVE): 0:(564.31836,289.50195)
+:Sending Touch (ACTION_MOVE): 0:(586.80664,279.91504)
+:Sending Touch (ACTION_UP): 0:(601.09375,276.19043)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(556.0,677.0)
+:Sending Touch (ACTION_MOVE): 0:(549.9121,676.3252)
+:Sending Touch (ACTION_MOVE): 0:(546.09375,675.48145)
+:Sending Touch (ACTION_MOVE): 0:(529.541,673.084)
+:Sending Touch (ACTION_MOVE): 0:(529.2041,672.6914)
+:Sending Touch (ACTION_MOVE): 0:(518.9756,672.4844)
+:Sending Touch (ACTION_MOVE): 0:(503.7422,663.80273)
+:Sending Touch (ACTION_MOVE): 0:(498.15723,658.1377)
+:Sending Touch (ACTION_MOVE): 0:(488.2627,655.7285)
+:Sending Touch (ACTION_UP): 0:(479.7461,645.3379)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(362.0,873.0)
+:Sending Touch (ACTION_MOVE): 0:(338.09375,874.7754)
+:Sending Touch (ACTION_MOVE): 0:(323.8506,878.3418)
+:Sending Touch (ACTION_MOVE): 0:(305.04395,880.2012)
+:Sending Touch (ACTION_MOVE): 0:(287.8369,880.9092)
+:Sending Touch (ACTION_UP): 0:(286.72656,883.95605)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1011.0,1990.0)
+:Sending Touch (ACTION_MOVE): 0:(1009.4873,1974.6406)
+:Sending Touch (ACTION_MOVE): 0:(1009.2822,1958.2305)
+:Sending Touch (ACTION_UP): 0:(1008.5244,1949.5566)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(334.0,1329.0)
+:Sending Touch (ACTION_UP): 0:(350.8672,1316.0605)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(607.0,256.0)
+:Sending Touch (ACTION_UP): 0:(616.7656,257.2461)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(187.0,1569.0)
+:Sending Touch (ACTION_MOVE): 0:(185.83984,1545.2646)
+:Sending Touch (ACTION_MOVE): 0:(184.62793,1531.4229)
+:Sending Touch (ACTION_MOVE): 0:(183.63379,1519.0723)
+:Sending Touch (ACTION_MOVE): 0:(182.86523,1516.2988)
+:Sending Touch (ACTION_MOVE): 0:(182.00195,1504.8564)
+:Sending Touch (ACTION_UP): 0:(181.53613,1493.2832)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(323.0,305.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(315.38477,303.32617) 1:(214.0,1379.0)
+:Sending Touch (ACTION_MOVE): 0:(308.2881,301.62598) 1:(225.47754,1376.9268)
+:Sending Touch (ACTION_MOVE): 0:(304.17188,298.8496) 1:(238.2168,1374.5479)
+:Sending Touch (ACTION_MOVE): 0:(295.16406,297.45215) 1:(253.1914,1373.0928)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(290.01074,297.42188) 1:(256.54492,1371.6748)
+:Sending Touch (ACTION_UP): 0:(279.65234,295.75977)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(508.0,1759.0)
+:Sending Touch (ACTION_UP): 0:(513.8867,1748.9092)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(63.0,663.0)
+:Sending Touch (ACTION_UP): 0:(67.60742,658.97754)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(877.0,171.0)
+:Sending Touch (ACTION_UP): 0:(879.26074,175.02148)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(866.0,685.0)
+:Sending Touch (ACTION_UP): 0:(857.5,681.0049)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(91.0,2013.0)
+:Sending Touch (ACTION_MOVE): 0:(98.96777,1994.5947)
+    //[calendar_time:2026-12-05 14:57:04.342  system_uptime:791955]
+    // Sending event #5600
+:Sending Touch (ACTION_MOVE): 0:(107.27051,1987.7959)
+:Sending Touch (ACTION_MOVE): 0:(111.94043,1978.0664)
+:Sending Touch (ACTION_MOVE): 0:(129.16699,1962.2246)
+:Sending Touch (ACTION_MOVE): 0:(132.96094,1947.915)
+:Sending Touch (ACTION_MOVE): 0:(152.22754,1936.667)
+:Sending Touch (ACTION_MOVE): 0:(158.80273,1915.4756)
+:Sending Touch (ACTION_UP): 0:(174.65723,1910.9463)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(515.0,84.0)
+:Sending Touch (ACTION_UP): 0:(512.5918,79.54199)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(261.0,1307.0)
+:Sending Touch (ACTION_MOVE): 0:(256.88086,1308.2656)
+:Sending Touch (ACTION_MOVE): 0:(255.27441,1310.8379)
+:Sending Touch (ACTION_MOVE): 0:(250.68262,1312.4414)
+:Sending Touch (ACTION_UP): 0:(243.92969,1313.4424)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(692.0,1272.0)
+:Sending Touch (ACTION_UP): 0:(698.67773,1283.0732)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(598.0,1331.0)
+:Sending Touch (ACTION_UP): 0:(600.91406,1337.0264)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(722.0,1115.0)
+:Sending Touch (ACTION_POINTER_DOWN 1): 0:(720.7842,1111.29) 1:(1021.0,2097.0)
+:Sending Touch (ACTION_MOVE): 0:(713.7129,1108.6973) 1:(1024.1348,2101.0176)
+:Sending Touch (ACTION_MOVE): 0:(708.0371,1105.5039) 1:(1028.2393,2107.333)
+:Sending Touch (ACTION_MOVE): 0:(707.9922,1099.8398) 1:(1028.5312,2117.0967)
+:Sending Touch (ACTION_MOVE): 0:(703.41016,1094.0332) 1:(1034.0508,2120.4756)
+:Sending Touch (ACTION_MOVE): 0:(699.0029,1088.292) 1:(1037.5469,2126.462)
+:Sending Touch (ACTION_MOVE): 0:(693.49023,1084.4268) 1:(1037.7891,2136.211)
+:Sending Touch (ACTION_MOVE): 0:(691.99414,1081.7314) 1:(1039.9287,2136.9648)
+:Sending Touch (ACTION_MOVE): 0:(689.4248,1077.9678) 1:(1043.5967,2138.4756)
+:Sending Touch (ACTION_MOVE): 0:(687.7539,1076.9697) 1:(1046.8467,2147.1162)
+:Sending Touch (ACTION_POINTER_UP 1): 0:(682.8281,1076.9375) 1:(1051.9629,2153.5723)
+:Sending Touch (ACTION_UP): 0:(677.21387,1073.1631)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(238.0,151.0)
+:Sending Touch (ACTION_UP): 0:(239.27441,171.89746)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1017.0,1282.0)
+:Sending Touch (ACTION_UP): 0:(1013.02637,1281.418)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(479.0,2146.0)
+:Sending Touch (ACTION_MOVE): 0:(491.15723,2150.3672)
+:Sending Touch (ACTION_MOVE): 0:(497.94434,2150.6855)
+:Sending Touch (ACTION_MOVE): 0:(502.1328,2155.0225)
+:Sending Touch (ACTION_MOVE): 0:(515.5137,2159.9014)
+:Sending Touch (ACTION_MOVE): 0:(517.1504,2162.1875)
+:Sending Touch (ACTION_MOVE): 0:(527.6406,2165.917)
+:Sending Touch (ACTION_MOVE): 0:(539.40137,2166.9297)
+:Sending Touch (ACTION_UP): 0:(545.19336,2169.204)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(757.0,1874.0)
+:Sending Touch (ACTION_UP): 0:(757.7656,1881.2354)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(105.0,190.0)
+:Sending Touch (ACTION_UP): 0:(99.166016,189.83203)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(165.0,1513.0)
+:Sending Touch (ACTION_MOVE): 0:(168.70312,1521.8906)
+:Sending Touch (ACTION_MOVE): 0:(174.25586,1536.0752)
+:Sending Touch (ACTION_MOVE): 0:(175.29688,1549.6533)
+:Sending Touch (ACTION_MOVE): 0:(176.46777,1560.3828)
+:Sending Touch (ACTION_UP): 0:(181.65039,1563.3369)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(173.0,941.0)
+:Sending Touch (ACTION_UP): 0:(176.58105,942.0654)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(127.0,1512.0)
+:Sending Touch (ACTION_MOVE): 0:(115.740234,1521.998)
+:Sending Touch (ACTION_MOVE): 0:(103.14258,1529.6025)
+:Sending Touch (ACTION_MOVE): 0:(98.66211,1538.8008)
+:Sending Touch (ACTION_MOVE): 0:(94.0918,1543.1357)
+:Sending Touch (ACTION_MOVE): 0:(89.54785,1550.8516)
+:Sending Touch (ACTION_UP): 0:(78.58008,1564.7988)
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(606.0,630.0)
+:Sending Touch (ACTION_UP): 0:(607.78516,643.11914)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(797.0,102.0)
+:Sending Touch (ACTION_UP): 0:(792.64746,110.71875)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(879.0,433.0)
+:Sending Touch (ACTION_UP): 0:(871.38965,434.7295)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(850.0,809.0)
+:Sending Touch (ACTION_UP): 0:(839.208,807.2549)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(504.0,2216.0)
+:Sending Touch (ACTION_UP): 0:(510.10254,2225.5703)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(336.0,1536.0)
+:Sending Touch (ACTION_UP): 0:(341.9287,1531.6152)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(311.0,1.0)
+:Sending Touch (ACTION_UP): 0:(321.6797,0.0)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(652.0,2071.0)
+:Sending Touch (ACTION_UP): 0:(657.82715,2077.9639)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(21.0,1268.0)
+:Sending Touch (ACTION_MOVE): 0:(13.8828125,1272.0449)
+:Sending Touch (ACTION_MOVE): 0:(0.0,1275.081)
+:Sending Touch (ACTION_MOVE): 0:(0.0,1289.0527)
+:Sending Touch (ACTION_MOVE): 0:(0.0,1303.6494)
+:Sending Touch (ACTION_MOVE): 0:(0.0,1306.7744)
+:Sending Touch (ACTION_UP): 0:(0.0,1322.8291)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(416.0,113.0)
+:Sending Touch (ACTION_UP): 0:(416.83887,109.92285)
+    //[calendar_time:2026-12-05 14:57:06.725  system_uptime:794337]
+    // Sending event #5700
+Sleeping for 60 milliseconds
+    //[calendar_time:2026-12-05 14:57:06.785  system_uptime:794398]
+    // Sending event #5700
+:Sending Touch (ACTION_DOWN): 0:(11.0,529.0)
+:Sending Touch (ACTION_UP): 0:(20.475586,530.14453)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(704.0,2379.0)
+:Sending Touch (ACTION_MOVE): 0:(700.48535,2380.6943)
+:Sending Touch (ACTION_MOVE): 0:(700.4424,2382.9736)
+:Sending Touch (ACTION_MOVE): 0:(695.28906,2387.372)
+:Sending Touch (ACTION_MOVE): 0:(694.4971,2391.0186)
+:Sending Touch (ACTION_UP): 0:(694.06934,2393.2988)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(831.0,2211.0)
+:Sending Touch (ACTION_UP): 0:(830.0488,2231.1572)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(738.0,1524.0)
+:Sending Touch (ACTION_MOVE): 0:(735.3125,1504.5938)
+:Sending Touch (ACTION_MOVE): 0:(733.0176,1491.7188)
+:Sending Touch (ACTION_MOVE): 0:(726.3535,1488.6914)
+:Sending Touch (ACTION_MOVE): 0:(723.7197,1488.459)
+:Sending Touch (ACTION_MOVE): 0:(720.77734,1481.8145)
+:Sending Touch (ACTION_MOVE): 0:(714.3955,1480.6592)
+:Sending Touch (ACTION_MOVE): 0:(713.94824,1478.1348)
+:Sending Touch (ACTION_MOVE): 0:(710.8496,1470.8496)
+:Sending Touch (ACTION_UP): 0:(702.626,1452.3623)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(691.0,306.0)
+:Sending Touch (ACTION_MOVE): 0:(692.041,312.61426)
+:Sending Touch (ACTION_MOVE): 0:(696.75,320.49023)
+:Sending Touch (ACTION_MOVE): 0:(699.7656,329.72266)
+:Sending Touch (ACTION_MOVE): 0:(701.39746,332.07324)
+:Sending Touch (ACTION_MOVE): 0:(703.6826,335.4834)
+:Sending Touch (ACTION_UP): 0:(706.0791,345.34277)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(633.0,493.0)
+:Sending Touch (ACTION_MOVE): 0:(623.97656,493.39062)
+:Sending Touch (ACTION_MOVE): 0:(622.44336,493.41504)
+:Sending Touch (ACTION_UP): 0:(611.459,493.43066)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(993.0,1042.0)
+:Sending Touch (ACTION_UP): 0:(992.0801,1045.9639)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(142.0,1533.0)
+:Sending Touch (ACTION_UP): 0:(142.77051,1543.0801)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(308.0,1948.0)
+:Sending Touch (ACTION_UP): 0:(303.51465,1946.7051)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(692.0,1389.0)
+:Sending Touch (ACTION_UP): 0:(692.6533,1381.2764)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(134.0,602.0)
+:Sending Touch (ACTION_UP): 0:(131.73047,585.06445)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(749.0,1110.0)
+:Sending Touch (ACTION_MOVE): 0:(738.68555,1113.5996)
+:Sending Touch (ACTION_MOVE): 0:(733.68066,1128.124)
+:Sending Touch (ACTION_MOVE): 0:(733.2871,1136.5742)
+:Sending Touch (ACTION_MOVE): 0:(732.9385,1147.1143)
+:Sending Touch (ACTION_MOVE): 0:(712.8115,1154.667)
+:Sending Touch (ACTION_MOVE): 0:(708.49414,1168.1133)
+:Sending Touch (ACTION_MOVE): 0:(694.15137,1169.4824)
+:Sending Touch (ACTION_UP): 0:(675.5586,1179.4697)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(119.0,565.0)
+:Sending Touch (ACTION_UP): 0:(113.9834,546.68945)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(909.0,2221.0)
+:Sending Touch (ACTION_UP): 0:(922.61816,2221.6973)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(878.0,1878.0)
+:Sending Touch (ACTION_UP): 0:(883.0957,1879.835)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1038.0,1657.0)
+:Sending Touch (ACTION_MOVE): 0:(1035.1533,1658.0986)
+:Sending Touch (ACTION_MOVE): 0:(1032.6172,1660.3828)
+:Sending Touch (ACTION_MOVE): 0:(1027.4082,1660.9316)
+:Sending Touch (ACTION_MOVE): 0:(1021.8838,1661.0977)
+:Sending Touch (ACTION_MOVE): 0:(1019.71875,1662.081)
+:Sending Touch (ACTION_UP): 0:(1015.8457,1662.3496)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(613.0,1763.0)
+:Sending Touch (ACTION_UP): 0:(603.60156,1775.3076)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(293.0,937.0)
+:Sending Touch (ACTION_MOVE): 0:(296.4541,932.2832)
+:Sending Touch (ACTION_MOVE): 0:(298.64746,925.78125)
+:Sending Touch (ACTION_UP): 0:(300.91113,921.8672)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(982.0,2251.0)
+:Sending Touch (ACTION_UP): 0:(964.71875,2252.7227)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(503.0,627.0)
+:Sending Touch (ACTION_UP): 0:(517.15625,627.0674)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(548.0,2396.0)
+:Sending Touch (ACTION_UP): 0:(554.60645,2400.0)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(67.0,1542.0)
+:Sending Touch (ACTION_UP): 0:(54.726562,1534.043)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(221.0,1476.0)
+:Sending Touch (ACTION_UP): 0:(214.4668,1479.5557)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(134.0,1481.0)
+:Sending Touch (ACTION_UP): 0:(130.85156,1478.6826)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(762.0,1718.0)
+    //[calendar_time:2026-12-05 14:57:09.953  system_uptime:797566]
+    // Sending event #5800
+:Sending Touch (ACTION_UP): 0:(764.5537,1712.9766)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(861.0,2031.0)
+:Sending Touch (ACTION_UP): 0:(859.2207,2031.3584)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(479.0,73.0)
+:Sending Touch (ACTION_UP): 0:(477.86328,78.3584)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(975.0,1152.0)
+:Sending Touch (ACTION_UP): 0:(984.6455,1148.4463)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(268.0,897.0)
+:Sending Touch (ACTION_UP): 0:(261.85156,909.876)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(796.0,319.0)
+:Sending Touch (ACTION_MOVE): 0:(788.95996,340.60547)
+:Sending Touch (ACTION_MOVE): 0:(784.16797,356.76758)
+:Sending Touch (ACTION_MOVE): 0:(774.03906,367.15918)
+:Sending Touch (ACTION_MOVE): 0:(769.9287,369.94824)
+:Sending Touch (ACTION_UP): 0:(760.7422,381.8662)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(669.0,74.0)
+:Sending Touch (ACTION_MOVE): 0:(666.7842,72.32129)
+:Sending Touch (ACTION_MOVE): 0:(665.64453,71.46777)
+:Sending Touch (ACTION_MOVE): 0:(664.2656,64.7959)
+:Sending Touch (ACTION_MOVE): 0:(662.58984,64.25586)
+:Sending Touch (ACTION_MOVE): 0:(660.29004,63.597656)
+:Sending Touch (ACTION_MOVE): 0:(658.07715,63.1084)
+:Sending Touch (ACTION_MOVE): 0:(656.9385,58.293945)
+:Sending Touch (ACTION_MOVE): 0:(655.374,50.76465)
+:Sending Touch (ACTION_MOVE): 0:(653.4824,46.783203)
+:Sending Touch (ACTION_UP): 0:(653.2363,42.0791)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(143.0,389.0)
+:Sending Touch (ACTION_UP): 0:(132.93945,392.12695)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(635.0,484.0)
+:Sending Touch (ACTION_MOVE): 0:(634.50684,489.80566)
+:Sending Touch (ACTION_MOVE): 0:(630.4336,492.8213)
+:Sending Touch (ACTION_MOVE): 0:(627.5967,496.39746)
+:Sending Touch (ACTION_MOVE): 0:(626.1846,497.7256)
+:Sending Touch (ACTION_MOVE): 0:(624.86523,500.79492)
+:Sending Touch (ACTION_MOVE): 0:(623.95996,504.45898)
+:Sending Touch (ACTION_MOVE): 0:(620.1201,504.99805)
+:Sending Touch (ACTION_MOVE): 0:(619.8008,511.84668)
+:Sending Touch (ACTION_UP): 0:(619.46387,514.55664)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(476.0,186.0)
+:Sending Touch (ACTION_MOVE): 0:(485.3672,183.83887)
+:Sending Touch (ACTION_MOVE): 0:(500.22363,183.66895)
+:Sending Touch (ACTION_MOVE): 0:(508.97266,181.31934)
+:Sending Touch (ACTION_MOVE): 0:(521.4746,178.89258)
+:Sending Touch (ACTION_MOVE): 0:(529.9131,177.06055)
+:Sending Touch (ACTION_MOVE): 0:(546.05664,173.17676)
+:Sending Touch (ACTION_MOVE): 0:(553.2588,169.86914)
+:Sending Touch (ACTION_MOVE): 0:(569.1465,167.2168)
+:Sending Touch (ACTION_UP): 0:(582.34375,165.4336)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(920.0,967.0)
+:Sending Touch (ACTION_MOVE): 0:(918.4971,961.49316)
+:Sending Touch (ACTION_MOVE): 0:(904.5791,957.66895)
+:Sending Touch (ACTION_MOVE): 0:(892.6211,946.5576)
+:Sending Touch (ACTION_MOVE): 0:(885.9971,936.43945)
+:Sending Touch (ACTION_MOVE): 0:(885.30176,927.33984)
+:Sending Touch (ACTION_UP): 0:(869.1221,927.19434)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(479.0,2294.0)
+:Sending Touch (ACTION_MOVE): 0:(500.46387,2294.4941)
+:Sending Touch (ACTION_MOVE): 0:(504.25293,2294.499)
+:Sending Touch (ACTION_MOVE): 0:(513.4326,2294.6445)
+:Sending Touch (ACTION_MOVE): 0:(530.39453,2294.6602)
+:Sending Touch (ACTION_MOVE): 0:(531.9258,2295.127)
+:Sending Touch (ACTION_MOVE): 0:(555.57227,2295.3086)
+:Sending Touch (ACTION_MOVE): 0:(577.4912,2295.8184)
+:Sending Touch (ACTION_UP): 0:(578.6914,2295.9248)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(630.0,2128.0)
+:Sending Touch (ACTION_UP): 0:(630.2754,2125.3076)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1077.0,434.0)
+:Sending Touch (ACTION_UP): 0:(1063.9336,430.60352)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(68.0,34.0)
+:Sending Touch (ACTION_MOVE): 0:(67.13672,46.643555)
+:Sending Touch (ACTION_UP): 0:(66.45215,54.39258)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(651.0,1758.0)
+:Sending Touch (ACTION_UP): 0:(658.26855,1758.3066)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(785.0,337.0)
+:Sending Touch (ACTION_UP): 0:(800.1748,331.3711)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 22    // KEYCODE_DPAD_RIGHT
+:Sending Key (ACTION_UP): 22    // KEYCODE_DPAD_RIGHT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(190.0,1382.0)
+:Sending Touch (ACTION_MOVE): 0:(186.50488,1398.9033)
+:Sending Touch (ACTION_MOVE): 0:(179.70508,1420.0977)
+:Sending Touch (ACTION_MOVE): 0:(177.37988,1423.8516)
+:Sending Touch (ACTION_MOVE): 0:(171.21289,1426.5654)
+:Sending Touch (ACTION_MOVE): 0:(165.41602,1443.1963)
+:Sending Touch (ACTION_UP): 0:(162.76074,1466.0859)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+:Sending Key (ACTION_UP): 21    // KEYCODE_DPAD_LEFT
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(615.0,1886.0)
+:Sending Touch (ACTION_MOVE): 0:(626.1133,1908.0947)
+    //[calendar_time:2026-12-05 14:57:13.218  system_uptime:800831]
+    // Sending event #5900
+:Sending Touch (ACTION_MOVE): 0:(627.08496,1927.9111)
+:Sending Touch (ACTION_MOVE): 0:(630.5801,1928.9932)
+:Sending Touch (ACTION_MOVE): 0:(634.6592,1950.2998)
+:Sending Touch (ACTION_UP): 0:(647.83984,1961.1846)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(775.0,926.0)
+:Sending Touch (ACTION_UP): 0:(759.876,927.99316)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 23    // KEYCODE_DPAD_CENTER
+:Sending Key (ACTION_UP): 23    // KEYCODE_DPAD_CENTER
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(672.0,375.0)
+:Sending Touch (ACTION_MOVE): 0:(684.8574,377.80664)
+:Sending Touch (ACTION_MOVE): 0:(692.13477,379.44922)
+:Sending Touch (ACTION_MOVE): 0:(702.4424,380.62598)
+:Sending Touch (ACTION_MOVE): 0:(709.7363,383.2754)
+:Sending Touch (ACTION_UP): 0:(716.3154,384.06152)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+:Sending Key (ACTION_DOWN): 20    // KEYCODE_DPAD_DOWN
+:Sending Key (ACTION_UP): 20    // KEYCODE_DPAD_DOWN
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(751.0,2206.0)
+:Sending Touch (ACTION_MOVE): 0:(750.7627,2202.9795)
+:Sending Touch (ACTION_MOVE): 0:(749.49316,2201.792)
+:Sending Touch (ACTION_MOVE): 0:(748.29297,2200.7441)
+:Sending Touch (ACTION_MOVE): 0:(747.7051,2198.4102)
+:Sending Touch (ACTION_MOVE): 0:(746.58203,2195.6064)
+:Sending Touch (ACTION_MOVE): 0:(745.33105,2193.2803)
+:Sending Touch (ACTION_MOVE): 0:(744.0879,2192.3125)
+:Sending Touch (ACTION_MOVE): 0:(743.5996,2191.291)
+:Sending Touch (ACTION_UP): 0:(742.29004,2188.2715)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(964.0,1827.0)
+:Sending Touch (ACTION_UP): 0:(967.51465,1807.3389)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(1000.0,1148.0)
+:Sending Touch (ACTION_UP): 0:(1018.1162,1142.7363)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(390.0,2260.0)
+:Sending Touch (ACTION_UP): 0:(389.85254,2249.8691)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(703.0,1162.0)
+:Sending Touch (ACTION_UP): 0:(703.8574,1162.9492)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(837.0,1393.0)
+:Sending Touch (ACTION_UP): 0:(838.08887,1392.3271)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(460.0,2317.0)
+:Sending Touch (ACTION_UP): 0:(476.63574,2317.4883)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Trackball (ACTION_DOWN): 0:(0.0,0.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(735.0,373.0)
+:Sending Touch (ACTION_MOVE): 0:(739.02344,379.6748)
+:Sending Touch (ACTION_UP): 0:(747.8262,384.87012)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(934.0,2324.0)
+:Sending Touch (ACTION_UP): 0:(934.0293,2312.4258)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 82    // KEYCODE_MENU
+:Sending Key (ACTION_UP): 82    // KEYCODE_MENU
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(129.0,212.0)
+:Sending Touch (ACTION_UP): 0:(141.59863,222.57617)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 19    // KEYCODE_DPAD_UP
+:Sending Key (ACTION_UP): 19    // KEYCODE_DPAD_UP
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(34.0,279.0)
+:Sending Touch (ACTION_UP): 0:(39.161133,280.00098)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(314.0,1425.0)
+:Sending Touch (ACTION_MOVE): 0:(312.33594,1417.9375)
+:Sending Touch (ACTION_MOVE): 0:(309.62207,1414.5137)
+:Sending Touch (ACTION_MOVE): 0:(307.2246,1412.4824)
+:Sending Touch (ACTION_MOVE): 0:(295.21484,1410.3018)
+:Sending Touch (ACTION_MOVE): 0:(294.79688,1404.0107)
+:Sending Touch (ACTION_UP): 0:(293.04004,1402.9463)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(424.0,1976.0)
+:Sending Touch (ACTION_UP): 0:(427.91016,1973.001)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(794.0,1038.0)
+:Sending Touch (ACTION_UP): 0:(793.8213,1042.4854)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(948.0,1293.0)
+:Sending Touch (ACTION_UP): 0:(940.84863,1273.0879)
+Sleeping for 60 milliseconds
+:Sending Touch (ACTION_DOWN): 0:(930.0,2046.0)
+:Sending Touch (ACTION_MOVE): 0:(931.49805,2045.8711)
+:Sending Touch (ACTION_MOVE): 0:(937.86816,2045.8672)
+:Sending Touch (ACTION_MOVE): 0:(941.2949,2045.0098)
+:Sending Touch (ACTION_MOVE): 0:(941.82324,2042.5957)
+:Sending Touch (ACTION_MOVE): 0:(952.69824,2041.0361)
+:Sending Touch (ACTION_MOVE): 0:(958.1074,2037.3916)
+:Sending Touch (ACTION_MOVE): 0:(967.7627,2034.2852)
+:Sending Touch (ACTION_UP): 0:(970.0332,2029.8564)
+Sleeping for 60 milliseconds
+:Sending Key (ACTION_DOWN): 21    // KEYCODE_DPAD_LEFT
+Events injected: 6000
+:Sending rotation degree=0, persist=false
+:Dropped: keys=0 pointers=0 trackballs=0 flips=0 rotations=0
+## Network stats: elapsed time=196779ms (0ms mobile, 0ms wifi, 196779ms not connected)
+// Monkey finished
