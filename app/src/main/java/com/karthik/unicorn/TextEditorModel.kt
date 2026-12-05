@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -31,6 +32,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /*
  * The text editor's state and file work (docs/text-editor-design.md, section 5.2 to 5.3 and 7).
@@ -112,6 +114,8 @@ class TextDoc(val target: String) {
     var parked = false
     /** A restored draft waiting for startEditing to finish loading the file. */
     var pendingRestore: String? = null
+    /** True while a DocController shows `text` in its EditText: then `text` is stale and the live text is in the view. */
+    var viewAttached = false
     internal var loadJob: Job? = null
 }
 
@@ -192,8 +196,11 @@ object TextEditorPrefs {
     }
 }
 
-/** Process-wide IO scope for drafts: a draft written at ON_STOP must not die with the view model. */
-private val textIoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+/**
+ * Process-wide IO scope for drafts: a draft written at ON_STOP must not die with the view model. One thread, so
+ * draft writes and deletes for a file run in the order they were asked for (they share one temp file).
+ */
+private val textIoScope = CoroutineScope(SupervisorJob() + Executors.newSingleThreadExecutor().asCoroutineDispatcher())
 
 @Volatile private var textHousekeepingDone = false
 
@@ -264,7 +271,9 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
 
     private fun retire(h: TextDoc) {
         val t = h.text
-        if (h.dirty && t != null) writeDraft(h, t)
+        // While a view shows the doc, `text` is the load-time snapshot: writing it would replace a good draft
+        // with stale text. The controller flushes the live text itself (ON_STOP, draft timer, detach).
+        if (h.dirty && t != null && !h.viewAttached) writeDraft(h, t)
         h.loadJob?.cancel()
         h.paged?.close()
         h.paged = null
@@ -287,6 +296,8 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
     /** The user discarded their edits and left: the next open reads the file again. */
     fun forget(doc: TextDoc) {
         if (held === doc) held = null
+        // Not dirty any more, so the ON_STOP / dispose draft flush does not write the discarded edits back.
+        doc.editing = false
         doc.loadJob?.cancel()
         doc.paged?.close()
         doc.paged = null
@@ -305,6 +316,7 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         val target = doc.target
         val ro = doc.readOnlyArg
         val wasEditing = doc.editing
+        val dirtyAtStart = doc.dirty
         doc.loadJob = viewModelScope.launch {
             val r = withContext(Dispatchers.IO) {
                 try {
@@ -315,6 +327,13 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
                     x
                 }
             }
+            if (!dirtyAtStart && doc.dirty) {
+                // The user typed while the file was being read (e.g. a reload after checkDisk): never replace
+                // those edits with the disk text. Offer the reload through the banner instead.
+                if (keepEditing && r.error == null) doc.diskChanged = true
+                if (doc.busy == "Loading…") doc.busy = null
+                return@launch
+            }
             applyLoaded(doc, r, keepPos, keepEditing && wasEditing)
             if (doc.busy == "Loading…") doc.busy = null
         }
@@ -324,6 +343,18 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         val err = r.error
         if (err != null) {
             doc.error = err
+            doc.phase = DocPhase.ERROR
+            return
+        }
+        val local = r.local
+        // Opening the RandomAccessFile can throw (the file vanished since the read): never crash the main thread.
+        val newPaged: PagedText? = if (r.surface == DocSurface.PAGED && local != null) {
+            try {
+                PagedText(local, r.encoding ?: DocEncoding("UTF-8", false), Syntax.langOf(extOf(r.title ?: doc.title)), viewModelScope)
+            } catch (t: Throwable) { null }
+        } else null
+        if (r.surface == DocSurface.PAGED && newPaged == null) {
+            doc.error = "This file could not be read"
             doc.phase = DocPhase.ERROR
             return
         }
@@ -366,9 +397,8 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
                 if (m.wrap != TextEditorPrefs.wrap) TextEditorPrefs.setWrap(m.wrap)
             }
         }
-        val local = r.local
-        if (r.surface == DocSurface.PAGED && local != null) {
-            val p = PagedText(local, doc.encoding, doc.lang, viewModelScope)
+        val p = newPaged
+        if (p != null) {
             val fromText = r.text != null || r.longLine > 0
             p.onIndexed = {
                 if (doc.paged === p) {
@@ -459,7 +489,7 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         val head = ByteArray(TextLimits.SNIFF_BYTES)
         val n = readHead(local, head)
         val sniff = EncodingDetector.detect(head, n, Locale.getDefault().toLanguageTag())
-        val enc = force ?: sniff.encoding
+        val enc = if (force == null) sniff.encoding else withActualBom(force, head, n)
         r.binary = force == null && sniff.binary
         r.encoding = enc
 
@@ -514,6 +544,17 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         return r
     }
 
+    /**
+     * A forced encoding keeps a BOM only when the bytes really start with one. Otherwise decode would keep the BOM
+     * as text, or encode would add one that the file never had: the save would not round-trip.
+     */
+    private fun withActualBom(e: DocEncoding, head: ByteArray, n: Int): DocEncoding {
+        if (e.charset != "UTF-8" && e.charset != "UTF-16LE" && e.charset != "UTF-16BE") return DocEncoding(e.charset, false)
+        val bom = TextCharsets.bomBytes(DocEncoding(e.charset, true))
+        val has = bom.isNotEmpty() && n >= bom.size && bom.indices.all { i -> head[i] == bom[i] }
+        return DocEncoding(e.charset, has)
+    }
+
     private fun pathWritable(path: String): Boolean = try {
         val f = File(path)
         f.canWrite() && f.parentFile?.canWrite() == true
@@ -547,6 +588,8 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         doc.busy = "Preparing editor…"
         val enc = doc.encoding
         val restoreText = doc.pendingRestore
+        // Only the LOSSY banner's confirmed "Edit anyway" allows editing text that does not round-trip.
+        val lossyOk = doc.readOnlyReason == ReadOnlyReason.LOSSY && doc.editAnyway
         viewModelScope.launch {
             val r = withContext(Dispatchers.IO) {
                 try {
@@ -564,6 +607,15 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
             doc.busy = null
             if (r == null) {
                 toast(appCtx, "This file could not be read")
+                return@launch
+            }
+            if (r.lossy && !r.restored && !lossyOk) {
+                // Files over DOC_MAX (and long-line files) are decoded only now: a lossy decode must not be saved
+                // back without the user's say. Show the LOSSY banner and its confirmed "Edit anyway".
+                doc.lossy = true
+                doc.readOnlyReason = ReadOnlyReason.LOSSY
+                doc.editAnyway = false
+                toast(appCtx, "Some bytes are not valid " + TextCharsets.label(enc) + ". Editing would change them.")
                 return@launch
             }
             doc.paged?.close()
@@ -716,15 +768,25 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         val enc = doc.encoding
         val ending = doc.ending
         val local = doc.localFile
+        // DOCUMENT without edits: the file's own bytes are copied (byte-exact, even for lossy or mixed-ending files),
+        // and the doc moves to the copy. PAGED: the bytes are streamed, never read whole into memory.
+        val isDoc = doc.surface == DocSurface.DOCUMENT
         doc.undo.breakGroup()
         val rev = doc.undo.revision()
         doc.busy = "Saving…"
         viewModelScope.launch {
             var usedUtf8 = false
+            if (text == null && !isDoc) {
+                val ok = withContext(Dispatchers.IO) { try { local != null && writeUriFromFile(dest, local) } catch (t: Throwable) { false } }
+                doc.busy = null
+                toast(appCtx, if (ok) "Saved a copy" else "Couldn't save the copy")
+                done(ok)
+                return@launch
+            }
             val res = withContext(Dispatchers.IO) {
                 try {
                     val bytes: ByteArray? = if (text == null) {
-                        if (local == null) null else readAll(local, Int.MAX_VALUE - 16)
+                        if (local == null) null else readAll(local, (TextLimits.EDIT_MAX * 2).toInt())
                     } else {
                         val e = TextCodec.encode(text, enc, ending)
                         if (e is EncodeResult.Ok) e.bytes else {
@@ -747,15 +809,27 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
                 return@launch
             }
             val bytes = res.first
-            if (text != null) {
+            run {
                 val mapped = res.second
                 doc.origin = if (mapped != null) PathOrigin(mapped, false) else UriOrigin(dest, true)
-                if (mapped != null) doc.localFile = File(mapped)
-                else withContext(Dispatchers.IO) { refreshLocal(local, bytes) }
+                // Never write into the old localFile: for a path origin it is the original file itself.
+                doc.localFile = if (mapped != null) File(mapped)
+                else withContext(Dispatchers.IO) { cacheCopyOf(dest, res.third.first ?: doc.title, bytes) }
                 val name = res.third.first
                 if (!name.isNullOrEmpty()) doc.title = name
                 if (usedUtf8) doc.encoding = DocEncoding("UTF-8", false)
-                doc.readOnlyReason = null
+                if (text != null) {
+                    // The copy holds exactly what the text encodes to, so it round-trips.
+                    doc.lossy = false
+                    doc.readOnlyReason = null
+                } else {
+                    // A byte copy keeps the reasons that belong to the bytes (LOSSY needs its confirmation).
+                    doc.readOnlyReason = when {
+                        doc.lossy -> ReadOnlyReason.LOSSY
+                        doc.longLine > TextLimits.LONG_LINE_MAX -> ReadOnlyReason.LONG_LINES
+                        else -> null
+                    }
+                }
                 doc.baseHash = TextKeys.sha256(bytes)
                 doc.size = bytes.size.toLong()
                 doc.statSize = if (res.third.second >= 0) res.third.second else doc.size
@@ -764,7 +838,7 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
                 doc.metaDirty = false
                 doc.saveTick = doc.saveTick + 1
             }
-            toast(appCtx, "Saved a copy")
+            toast(appCtx, if (usedUtf8) "Saved a copy as UTF-8" else "Saved a copy")
             done(true)
         }
     }
@@ -868,15 +942,20 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
             val ok = withContext(Dispatchers.IO) {
                 try {
                     val bytes = versionStore.read(v)
-                    if (bytes == null) false else {
+                    val current = if (bytes == null) null else readCurrent(origin)
+                    // The file exists but could not be read (over the cap, or unreadable): it cannot be backed up
+                    // first, so it is not overwritten.
+                    if (bytes == null || (current == null && statOf(origin) != null)) false else {
                         val now = System.currentTimeMillis()
-                        val current = readCurrent(origin)
-                        if (current != null) versionStore.save(target, current, now)
-                        if (editorText != null) {
+                        var backedUp = current == null || versionStore.save(target, current, now)
+                        if (backedUp && editorText != null) {
+                            // The unsaved edits are dropped after the restore, so they must land in history first,
+                            // as UTF-8 when the file's encoding cannot store them.
                             val e = TextCodec.encode(editorText, enc, ending)
-                            if (e is EncodeResult.Ok && (current == null || !e.bytes.contentEquals(current))) versionStore.save(target, e.bytes, now + 1)
+                            val eb = if (e is EncodeResult.Ok) e.bytes else editorText.toByteArray(Charsets.UTF_8)
+                            if (current == null || !eb.contentEquals(current)) backedUp = versionStore.save(target, eb, now + 1)
                         }
-                        writeTo(origin, bytes)
+                        backedUp && writeTo(origin, bytes)
                     }
                 } catch (t: Throwable) { false }
             }
@@ -962,7 +1041,8 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         val h = held
         if (h != null) {
             val t = h.text
-            if (h.dirty && t != null) writeDraft(h, t)
+            // onCleared runs before the composition is disposed: see retire().
+            if (h.dirty && t != null && !h.viewAttached) writeDraft(h, t)
             h.paged?.close()
         }
         held = null
@@ -1002,6 +1082,34 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
     private fun readUri(uri: Uri, cap: Int): ByteArray? = try {
         val input = appCtx.contentResolver.openInputStream(uri)
         if (input == null) null else input.use { s -> readCapped(s, cap) }
+    } catch (t: Throwable) { null }
+
+    /** Streams a file into a URI ("wt", then "rwt"), for copies too large to hold in memory. */
+    private fun writeUriFromFile(uri: Uri, src: File): Boolean {
+        for (mode in arrayOf("wt", "rwt")) {
+            try {
+                val out = appCtx.contentResolver.openOutputStream(uri, mode)
+                if (out != null) {
+                    try {
+                        FileInputStream(src).use { input -> input.copyTo(out, 64 * 1024) }
+                        out.flush()
+                    } finally {
+                        out.close()
+                    }
+                    return true
+                }
+            } catch (t: Throwable) { }
+        }
+        return false
+    }
+
+    /** A private cache copy of bytes written to a URI that has no real path; null when it cannot be made. */
+    private fun cacheCopyOf(uri: Uri, display: String, bytes: ByteArray): File? = try {
+        val dir = File(appCtx.cacheDir, "text-open/" + TextKeys.sha1Hex(uri.toString()))
+        dir.mkdirs()
+        val f = File(dir, TextUriPaths.cleanName(display))
+        FileOutputStream(f).use { out -> out.write(bytes) }
+        f
     } catch (t: Throwable) { null }
 
     /** "wt" first, then "rwt". Never "w": some providers do not truncate, which leaves stale bytes at the end. */

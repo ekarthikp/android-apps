@@ -490,10 +490,14 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         tabSpan = span
         hlSpans.clear()
         matchSpans.clear()
+        // TextView.setText runs the InputFilters with an empty dest: ReadOnlyFilter would turn the text into "".
+        // setEditing below puts the view-mode filter back.
+        e.filters = arrayOf<InputFilter>()
         e.setText(ssb)
         e.addTextChangedListener(watcher)
         watcherOn = true
         gen = myGen
+        doc.viewAttached = true
         loadingText = false
         updateGutter()
         updateUndoState()
@@ -532,6 +536,7 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
             vm.rememberPos(doc, pos)
             if (gen == doc.loadGen) doc.text = e.text.toString()
         }
+        doc.viewAttached = false
         if (watcherOn) {
             e.removeTextChangedListener(watcher)
             watcherOn = false

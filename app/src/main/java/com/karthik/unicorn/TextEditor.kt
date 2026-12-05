@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
 import android.os.Build
+import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -129,11 +130,12 @@ private fun copiedToast(ctx: Context) {
     if (Build.VERSION.SDK_INT < 33) toast(ctx, "Copied")
 }
 
-/** The type given to CreateDocument: a specific type, or octet-stream so providers do not append ".txt". */
-private fun saveMimeOf(name: String): String {
-    val m = Opener.mimeOf(name)
-    return if (m == "*/*" || m.endsWith("/*")) "application/octet-stream" else m
-}
+/**
+ * The type given to CreateDocument: the type the system maps the extension to, else octet-stream. A guessed type
+ * (Opener.mimeOf gives text/plain for .kt, .yaml, .conf...) makes the storage provider append ".txt" to the name.
+ */
+private fun saveMimeOf(name: String): String =
+    MimeTypeMap.getSingleton().getMimeTypeFromExtension(extOf(name)) ?: "application/octet-stream"
 
 private fun bomFor(name: String, current: DocEncoding): Boolean =
     if (name == current.charset) current.bom else name.startsWith("UTF-16")
@@ -222,9 +224,12 @@ fun TextEditorScreen(
     var pagedCurrent: Int by remember { mutableIntStateOf(-1) }
     var pagedPct: Int by remember { mutableIntStateOf(-1) }
 
-    val saveCopyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(saveMimeOf(doc.title))) { uri: Uri? ->
+    // Remembered: a new contract object on each recomposition would re-register the launcher every time.
+    val createDoc = remember(doc.title) { ActivityResultContracts.CreateDocument(saveMimeOf(doc.title)) }
+    val saveCopyLauncher = rememberLauncherForActivityResult(createDoc) { uri: Uri? ->
         if (uri != null) {
-            val text = if (doc.surface == DocSurface.DOCUMENT) controller.snapshot() else null
+            // Unedited: the file's own bytes are copied, so a lossy or mixed-ending file is not rewritten.
+            val text = if (doc.surface == DocSurface.DOCUMENT && doc.editing && doc.dirty) controller.snapshot() else null
             vm.saveCopy(doc, text, uri) { ok ->
                 val a = afterSave
                 afterSave = null
