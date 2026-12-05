@@ -128,6 +128,38 @@ class BrowserScreenTest : ScreenTestBase() {
     }
 
     /** Long-press a row, Delete in the bottom bar, confirm (to the recycle bin) in the dialog. */
+    @Test
+    fun deleteFromImagesThenUndoBringsThePhotoBack() {
+        // A real picture, known to Android's media index, so it is listed under Library > Images.
+        val name = "undo-photo-" + System.currentTimeMillis() + ".png"
+        val photo = files.file(name)
+        val bmp = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(android.graphics.Color.rgb(200, 120, 40))
+        java.io.FileOutputStream(photo).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        MediaSync.scan(files.ctx, listOf(photo.absolutePath))
+        waitFor("the photo in the media index", longWait) { inMediaIndex(photo.absolutePath) }
+
+        waitShown(clickableText("Images"), longWait)
+        tap(clickableText("Images"))
+        waitRow(name, longWait)
+
+        deleteRow(name)
+        waitFor("the photo gone from its folder") { !photo.exists() }
+        waitGone(row(name))
+        tap(clickableText("Undo"))
+        waitFor("the photo back in its folder") { photo.isFile }
+        waitFor("the photo back in the media index", longWait) { inMediaIndex(photo.absolutePath) }
+        waitRow(name, longWait)
+    }
+
+    private fun inMediaIndex(path: String): Boolean = try {
+        files.ctx.contentResolver.query(
+            android.provider.MediaStore.Files.getContentUri("external"),
+            arrayOf(android.provider.MediaStore.Files.FileColumns.DATA),
+            "_data = ? AND media_type = 1", arrayOf(path), null,
+        )?.use { it.count > 0 } ?: false
+    } catch (t: Throwable) { false }
+
     private fun deleteRow(name: String) {
         selectByLongPress(name)
         tapText("Delete")

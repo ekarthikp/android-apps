@@ -48,11 +48,22 @@ object Trash {
                 stamp++
                 target = File(dir, "${stamp}_${f.name}")
             }
+            // List the files first: once moved, the old paths are gone and a folder's contents can't be listed.
+            val oldPaths = if (isDir) ArrayList<String>().also { listTree(f, it) } else listOf(p)
             if (!f.renameTo(target)) return null
             prefs(ctx).edit().putString(target.absolutePath, "$deletedAt|$p").commit()
-            TrashEntry(target.absolutePath, p, deletedAt, size, isDir)
+            TrashEntry(target.absolutePath, p, deletedAt, size, isDir) to oldPaths
         }
-    } catch (t: Throwable) { null }
+    } catch (t: Throwable) { null }?.let { (entry, oldPaths) ->
+        MediaSync.scan(ctx, oldPaths, wait = false) // drops them from Images, Videos and the other Library views
+        entry
+    }
+
+    private fun listTree(f: File, out: ArrayList<String>) {
+        if (out.size >= 2000) return
+        out.add(f.absolutePath)
+        if (f.isDirectory) for (k in (try { f.listFiles() } catch (t: Throwable) { null } ?: return)) listTree(k, out)
+    }
 
     private fun sizeOf(f: File): Long = try {
         if (f.isDirectory) Fs.totalSize(listOf(Fs.toItem(f))) { true } else f.length()
@@ -101,7 +112,7 @@ object Trash {
             prefs(ctx).edit().remove(e.trashPath).commit()
             target.absolutePath
         }
-    } catch (t: Throwable) { null }
+    } catch (t: Throwable) { null }?.also { MediaSync.scan(ctx, listOf(it)) } // back in the Library views
 
     /** Blocking; permanent. */
     fun purge(ctx: Context, e: TrashEntry): Boolean = try {
