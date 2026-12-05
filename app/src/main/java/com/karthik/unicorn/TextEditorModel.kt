@@ -144,26 +144,31 @@ object TextEditorPrefs {
         } catch (t: Throwable) { }
     }
 
+    @JvmName("updateFont") // the private setter of `font` already takes setFont on the JVM
     fun setFont(v: Float) {
         font = v.coerceIn(8f, 32f)
         try { sp?.edit()?.putFloat("font", font)?.apply() } catch (t: Throwable) { }
     }
 
+    @JvmName("updateWrap") // the private setter of `wrap` already takes setWrap on the JVM
     fun setWrap(v: Boolean) {
         wrap = v
         try { sp?.edit()?.putBoolean("wrap", v)?.apply() } catch (t: Throwable) { }
     }
 
+    @JvmName("updateNumbers") // the private setter of `numbers` already takes setNumbers on the JVM
     fun setNumbers(v: Boolean) {
         numbers = v
         try { sp?.edit()?.putBoolean("numbers", v)?.apply() } catch (t: Throwable) { }
     }
 
+    @JvmName("updateMono") // the private setter of `mono` already takes setMono on the JVM
     fun setMono(v: Boolean) {
         mono = v
         try { sp?.edit()?.putBoolean("mono", v)?.apply() } catch (t: Throwable) { }
     }
 
+    @JvmName("updateTheme") // the private setter of `theme` already takes setTheme on the JVM
     fun setTheme(v: ReadingTheme) {
         theme = v
         try { sp?.edit()?.putString("theme", v.name)?.apply() } catch (t: Throwable) { }
