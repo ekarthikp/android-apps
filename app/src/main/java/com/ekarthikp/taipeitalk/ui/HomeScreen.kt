@@ -134,7 +134,14 @@ fun HomeHeader(vm: MainViewModel) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StatPill("🔥", "$streak", color = if (streak > 0) Brand.Orange else LocalPalette.current.subtle)
             StatPill("⭐", "$xp/${s.dailyGoal}", color = Brand.GoldLip)
-            if (z.enabled) StatPill("🧘", "${z.balanceMinutes}m", onClick = { vm.go(Screen.Zen) }, color = Brand.Teal)
+            if (z.enabled) {
+                val lockedNow = z.lockedAt(com.ekarthikp.taipeitalk.zen.ZenManager.nowMinute(), s.dailyGoal)
+                StatPill(
+                    if (lockedNow) "🔒" else "🌙",
+                    if (lockedNow) "Locked" else com.ekarthikp.taipeitalk.zen.ZenManager.fmt(z.lockMinute(s.dailyGoal)),
+                    onClick = { vm.go(Screen.Zen) }, color = if (lockedNow) Brand.RedLip else Brand.Teal,
+                )
+            }
             tripStatus(s)?.let { t ->
                 StatPill(if (t.during) "🏝️" else "✈️", if (t.during) t.text.substringBefore(" in") else "${t.daysLeft}d", color = Brand.Blue)
             }
@@ -379,8 +386,14 @@ fun PracticeTab(vm: MainViewModel, course: Course) {
                         Art("🧘", 52.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Earn Zen time", style = MaterialTheme.typography.titleMedium)
-                            Text("You have ${zen.balanceMinutes} min. A careful 3-minute review earns more.", style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.subtle)
+                            val daily = vm.settings.collectAsStateWithLifecycle().value.dailyGoal
+                            val lock = com.ekarthikp.taipeitalk.zen.ZenManager.fmt(zen.lockMinute(daily))
+                            Text(if (zen.goalMet(daily)) "Push tonight's lock later" else "Beat the $lock lock", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                if (zen.goalMet(daily)) "Apps open until $lock. Each careful lesson adds about ${zen.lessonMinutes} min."
+                                else "Today's lessons: ${zen.earnedXp}/$daily careful XP. Finish them and every lesson buys more time.",
+                                style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.subtle,
+                            )
                         }
                         AppIcon(R.drawable.ic_chevron, LocalPalette.current.subtle)
                     }
@@ -541,6 +554,7 @@ fun PhraseRow(vm: MainViewModel, item: Item, settings: Settings, fav: Boolean, s
 @Composable
 fun MeTab(vm: MainViewModel, course: Course) {
     val p by vm.progress.collectAsStateWithLifecycle()
+    val zenState by vm.zen.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     val today = vm.today()
     var crash by remember { mutableStateOf(CrashLog.read(ctx)) }
@@ -572,7 +586,7 @@ fun MeTab(vm: MainViewModel, course: Course) {
                 Triple("📚", "${p.learnedCount}", "Phrases learned"),
                 Triple("🏅", "${p.masteredCount}", "Mastered"),
                 Triple("🎤", if (p.speakCount == 0) "–" else "${(p.speakAverage * 100).toInt()}%", "Speaking score"),
-                Triple("🧘", "${p.minutesEarned}m", "Zen time earned"),
+                Triple("🧘", "${zenState.daysGoalMet}", "Days lessons done"),
                 Triple("🎭", "${p.roleplays.size}/${course.roleplays.size}", "Roleplays done"),
             )
             Column(Modifier.padding(horizontal = 10.dp)) {

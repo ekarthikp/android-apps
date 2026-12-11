@@ -92,7 +92,8 @@ class ReminderReceiver : BroadcastReceiver() {
                     val zen = Graph.zen.value
                     val title = if (streak > 0) "🔥 Keep your $streak-day streak" else "加油! Time for a little Mandarin"
                     val text = when {
-                        zen.enabled && zen.balanceSec <= 0 -> "Your Zen apps are locked. A 3-minute review earns time back."
+                        zen.enabled && !zen.goalMet(Graph.zen.daily()) ->
+                            "Your apps lock at ${com.ekarthikp.taipeitalk.zen.ZenManager.fmt(zen.lockMinute(Graph.zen.daily()))} unless today's lessons are done."
                         else -> "A 3-minute lesson keeps you on track for Taipei."
                     }
                     Reminders.notifyNow(context, title, text)

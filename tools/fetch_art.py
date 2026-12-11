@@ -56,6 +56,12 @@ BANNERS = {
 }
 
 
+def is_emoji_char(ch):
+    o = ord(ch)
+    return (0x1F000 <= o <= 0x1FAFF or 0x2600 <= o <= 0x27BF or 0x2300 <= o <= 0x23FF or 0x2B00 <= o <= 0x2BFF
+            or o in (0x200D, 0xFE0F, 0x20E3))
+
+
 def clusters(s):
     return [g for g in regex.findall(r"\X", s) if g.strip()]
 
@@ -196,6 +202,16 @@ def main():
 
     course = json.load(open(os.path.join(ROOT, "app", "src", "main", "assets", "course.json"), encoding="utf-8"))
     pics = set(UI_EMOJI)
+    # Every emoji-only string literal in the Kotlin UI code also gets art.
+    src_root = os.path.join(ROOT, "app", "src", "main", "java")
+    for dirpath, _, files in os.walk(src_root):
+        for fn in files:
+            if not fn.endswith(".kt") or fn == "EmojiArt.kt":
+                continue
+            text = open(os.path.join(dirpath, fn), encoding="utf-8").read()
+            for lit in re.findall(r'"([^"\\\n]{1,16})"', text):
+                if all(is_emoji_char(ch) for ch in lit) and any(ord(ch) >= 0x2300 for ch in lit):
+                    pics.add(lit)
     for it in course["items"]:
         if it.get("pic"):
             pics.add(it["pic"])

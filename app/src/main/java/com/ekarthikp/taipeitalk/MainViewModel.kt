@@ -78,15 +78,27 @@ data class AnswerState(
     val skipped: Boolean = false,
 )
 
+/** What a finished session did to tonight's Zen lock. */
+data class ZenResult(
+    val minutes: Int,
+    val carefulXp: Int,
+    val headline: String,
+    val detail: String,
+    val goalMet: Boolean,
+    val goalJustMet: Boolean,
+    val xpLeft: Int,
+    val daily: Int,
+    val lockBefore: Int,
+    val lockAfter: Int,
+)
+
 data class SessionSummary(
     val title: String,
     val xp: Int,
     val accuracy: Float,
     val graded: Int,
     val correct: Int,
-    val zenMinutes: Int?,
-    val zenHeadline: String,
-    val zenDetail: String,
+    val zen: ZenResult?,
     val streak: Int,
     val perfect: Boolean,
     val itemIds: List<String>,
@@ -139,8 +151,7 @@ data class RoleplayUi(
     val checksTotal: Int = 0,
     val stars: Int = 0,
     val xp: Int = 0,
-    val zenMinutes: Int? = null,
-    val zenHeadline: String = "",
+    val zen: ZenResult? = null,
 ) {
     enum class Waiting { NPC, YOU, CHECK, DONE }
 }
@@ -346,7 +357,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         startSession(SessionType.UNIT, unit.title, null, ExerciseGenerator(c, rnd).review(ids.shuffled(rnd).take(12), known, speakingActive()))
     }
 
-    /** Short review that earns Zen time. Falls back to the next lesson for brand-new learners. */
+    /** "Study now" from Zen: the next lesson (lessons count most), or a review once every lesson is done. */
     fun startZenReview() {
         val c = course.value
         if (c == null) {
@@ -358,14 +369,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             return
         }
-        val known = knownIds()
-        if (known.size < 6) {
-            nextLessonId()?.let { startLesson(it) }
+        val next = nextLessonId()
+        if (next != null) {
+            startLesson(next)
             return
         }
+        val known = knownIds()
         val due = progress.value.dueItems(today())
-        val ids = (due + known.shuffled(rnd)).distinct().take(8)
-        startSession(SessionType.ZEN, "Earn app time", null, ExerciseGenerator(c, rnd).review(ids, known, speakingActive(), 8))
+        val ids = (due + known.shuffled(rnd)).distinct().take(10)
+        startSession(SessionType.ZEN, "Zen review", null, ExerciseGenerator(c, rnd).review(ids, known, speakingActive(), 10))
     }
 
     private fun startSession(type: SessionType, title: String, lessonId: String?, ex: List<Exercise>) {
@@ -466,18 +478,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             SessionType.ZEN -> 6 + correct / 2
             else -> 8 + correct / 2
         }
-        val z = Graph.zen.value
-        var zenMinutes: Int? = null
-        var head = ""
-        var detail = ""
-        if (z.enabled) {
-            val base = if (s.type == SessionType.LESSON) z.lessonMinutes else max(5, z.lessonMinutes * 2 / 3)
-            val e = ZenRules.forSession(accuracy, base, z.penaltyMinutes, s.speakingSkipped)
-            Graph.zen.earn(e.minutes, "${s.title}: ${e.headline}")
-            zenMinutes = e.minutes
-            head = e.headline
-            detail = e.detail
-        }
+        val zenResult = creditZen(s.title, accuracy, xp, if (s.type == SessionType.LESSON) 1f else 0.67f, s.speakingSkipped)
         val goal = settings.value.dailyGoal
         val before = progress.value.xpOn(today)
         Graph.progress.update { p ->
@@ -490,7 +491,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             np.addXp(xp, today).recordStudy(today).copy(
                 sessions = np.sessions + 1,
                 perfectLessons = np.perfectLessons + if (perfect && s.type == SessionType.LESSON) 1 else 0,
-                minutesEarned = np.minutesEarned + max(0, zenMinutes ?: 0),
+                minutesEarned = np.minutesEarned + max(0, zenResult?.minutes ?: 0),
             )
         }
         val ach = awardAchievements()
@@ -498,12 +499,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _session.value = s.copy(
             summary = SessionSummary(
                 title = s.title, xp = xp, accuracy = accuracy, graded = graded, correct = correct,
-                zenMinutes = zenMinutes, zenHeadline = head, zenDetail = detail, streak = p.currentStreak(today),
+                zen = zenResult, streak = p.currentStreak(today),
                 perfect = perfect, itemIds = perItem.keys.toList(), achievements = ach,
                 goalReached = before < goal && p.xpOn(today) >= goal,
             ),
         )
         if (settings.value.sounds) Sfx.done()
+    }
+
+    /**
+     * Records a finished session for Zen Mode: careful XP toward today's lessons, and minutes that push
+     * tonight's lock later. Always recorded, so turning Zen on later in the day counts what was already done.
+     * Returns what to show, or null when Zen is off.
+     */
+    private fun creditZen(title: String, accuracy: Float, xp: Int, weight: Float, speakingSkipped: Boolean): ZenResult? {
+        val zen = Graph.zen
+        val z = zen.value
+        val base = max(5, (z.lessonMinutes * weight).roundToInt())
+        val e = ZenRules.forSession(accuracy, base, z.penaltyMinutes, speakingSkipped)
+        val careful = ZenRules.carefulXp(accuracy, xp, speakingSkipped)
+        val change = zen.credit(careful, e.minutes, "$title: ${e.headline}")
+        if (!z.enabled) return null
+        val now = zen.value
+        val daily = zen.daily()
+        return ZenResult(
+            minutes = e.minutes, carefulXp = careful, headline = e.headline, detail = e.detail,
+            goalMet = now.goalMet(daily), goalJustMet = change.goalJustMet, xpLeft = now.xpLeft(daily), daily = daily,
+            lockBefore = change.lockBefore, lockAfter = change.lockAfter,
+        )
     }
 
     private fun awardAchievements(): List<Achievement> {
@@ -705,25 +728,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         val xp = 10 + stars * 5
         val today = today()
-        val z = Graph.zen.value
-        var zenMin: Int? = null
-        var zenHead = ""
-        if (z.enabled) {
-            val e = ZenRules.forSession(overall.coerceIn(0f, 1f), max(5, z.lessonMinutes * 4 / 5), z.penaltyMinutes, false)
-            Graph.zen.earn(e.minutes, "Roleplay: ${e.headline}")
-            zenMin = e.minutes
-            zenHead = e.headline
-        }
+        val zenResult = creditZen("Roleplay", overall.coerceIn(0f, 1f), xp, 0.8f, false)
         Graph.progress.update { p ->
             p.addXp(xp, today).recordStudy(today).copy(
                 roleplays = p.roleplays + (st.id to max(p.roleplays[st.id] ?: 0, stars)),
                 sessions = p.sessions + 1,
-                minutesEarned = p.minutesEarned + max(0, zenMin ?: 0),
+                minutesEarned = p.minutesEarned + max(0, zenResult?.minutes ?: 0),
             )
         }
         awardAchievements()
         if (settings.value.sounds) Sfx.done()
-        _roleplay.value = st.copy(waiting = RoleplayUi.Waiting.DONE, stars = stars, xp = xp, zenMinutes = zenMin, zenHeadline = zenHead)
+        _roleplay.value = st.copy(waiting = RoleplayUi.Waiting.DONE, stars = stars, xp = xp, zen = zenResult)
     }
 
     // ------------------------------------------------------------------ tone lab
@@ -887,7 +902,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 pm.queryIntentActivities(intent, 0)
                     .distinctBy { it.activityInfo.packageName }
-                    .filter { it.activityInfo.packageName != ctx.packageName && it.activityInfo.packageName !in com.ekarthikp.taipeitalk.zen.ZenManager.NEVER }
+                    .filter { it.activityInfo.packageName != ctx.packageName && !com.ekarthikp.taipeitalk.zen.Essentials.isEssential(ctx, it.activityInfo.packageName) }
                     .map { ri ->
                         val pkg = ri.activityInfo.packageName
                         val icon = try { ri.loadIcon(pm).toBitmap(96, 96).asImageBitmap() } catch (_: Exception) { null }
@@ -931,8 +946,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     )
                 }
                 Graph.zen.setEnabled(true)
-                Graph.zen.setBlocked(setOf("com.google.android.youtube", "com.android.chrome"))
-                Graph.zen.earn(12, "Lesson: Full time earned")
+                Graph.zen.credit(20, 20, "Lesson: Careful work: full time")
             }
             Graph.settings.update { it.copy(onboarded = true) }
             _session.value = null
@@ -978,8 +992,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     _session.value = SessionUi(
                         SessionType.LESSON, "Her parents", "u3l2", list, list.indices.toList(), list.map { it.itemId }, index = list.size,
                         summary = SessionSummary(
-                            "Her parents", 19, 0.93f, 15, 14, 15, "Full time earned", "85%+ correct on the first try.", 6, false,
-                            c.lesson("u3l2")!!.itemIds, listOf(Achievements.ALL[1]), true,
+                            "Her parents", 19, 0.93f, 15, 14,
+                            ZenResult(20, 19, "Careful work: full time", "85%+ right on the first try.", true, true, 0, 50, 20 * 60, 21 * 60),
+                            6, false, c.lesson("u3l2")!!.itemIds, listOf(Achievements.ALL[1]), true,
                         ),
                     )
                     _stack.value = listOf(Screen.Home, Screen.Session)
@@ -1009,6 +1024,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     _stack.value = listOf(Screen.Home, Screen.ToneLab)
                 }
                 "zen" -> _stack.value = listOf(Screen.Home, Screen.Zen)
+                "zenapps" -> _stack.value = listOf(Screen.Home, Screen.Zen, Screen.ZenApps)
                 "unit" -> _stack.value = listOf(Screen.Home, Screen.UnitPhrases("u4"))
                 "culture" -> _stack.value = listOf(Screen.Home, Screen.Culture)
                 "hokkien" -> _stack.value = listOf(Screen.Home, Screen.Hokkien)

@@ -218,10 +218,10 @@ object Achievements {
         Achievement("speaker", "🎤", "Brave speaker", "Speak 25 phrases out loud"),
         Achievement("tones", "🎵", "Tone tuner", "Get 10 good tones in the Tone Lab"),
         Achievement("actor", "🎭", "Actor", "Finish your first roleplay"),
-        Achievement("family_ready", "👨‍👩‍👧", "Meet the parents", "Finish every lesson in the family units"),
+        Achievement("family_ready", "🫂", "Meet the parents", "Finish every lesson in the family units"),
         Achievement("taipei_ready", "🏙️", "Taipei ready", "Finish food, transport and shopping units"),
         Achievement("newyear", "🎆", "新年快樂!", "Finish the New Year in Taipei unit"),
-        Achievement("zen60", "🧘", "Earned it", "Earn 60 minutes of Zen time"),
+        Achievement("zen60", "🧘", "Earned it", "Push your Zen lock 60 minutes later"),
         Achievement("coach50", "🎧", "Hands-free hero", "Practise 50 phrases with the audio coach"),
         Achievement("xp1000", "⭐", "1,000 XP", "Collect 1,000 XP"),
     )
@@ -261,21 +261,31 @@ object ZenRules {
 
     fun forSession(accuracy: Float, baseMinutes: Int, penaltyMinutes: Int, speakingSkipped: Boolean): Earning {
         val raw = when {
-            accuracy >= 0.95f -> Earning((baseMinutes * 1.2f).roundToInt(), "Focused! +20% bonus", "95%+ correct on the first try.")
-            accuracy >= 0.85f -> Earning(baseMinutes, "Full time earned", "85%+ correct on the first try.")
+            accuracy >= 0.95f -> Earning((baseMinutes * 1.2f).roundToInt(), "Focused! +20% bonus", "95%+ right on the first try.")
+            accuracy >= 0.85f -> Earning(baseMinutes, "Careful work: full time", "85%+ right on the first try.")
             accuracy >= PASS -> Earning(
-                (baseMinutes * 0.5f).roundToInt(), "Half time earned",
+                (baseMinutes * 0.5f).roundToInt(), "Half time",
                 "Get 85% or more on the first try to earn the full ${baseMinutes} minutes.",
             )
             else -> Earning(
-                -penaltyMinutes, "No time earned",
-                if (penaltyMinutes > 0) "Under 70% on the first try costs $penaltyMinutes minutes. Slow down, listen twice, then answer."
-                else "Under 70% on the first try. Slow down, listen twice, then answer.",
+                -penaltyMinutes, "Too rushed: no time",
+                if (penaltyMinutes > 0) "Under 70% on the first try costs $penaltyMinutes minutes and doesn't count toward today's lessons. Slow down, listen twice, then answer."
+                else "Under 70% on the first try doesn't count toward today's lessons. Slow down, listen twice, then answer.",
             )
         }
         if (speakingSkipped && raw.minutes > 0) {
             return raw.copy(minutes = (raw.minutes * 0.75f).roundToInt(), detail = raw.detail + " Speaking was off, so −25%.")
         }
         return raw
+    }
+
+    /** XP that counts toward the daily goal: all of it for careful work, half for so-so, none when rushed. */
+    fun carefulXp(accuracy: Float, xp: Int, speakingSkipped: Boolean): Int {
+        val base = when {
+            accuracy >= 0.85f -> xp
+            accuracy >= PASS -> xp / 2
+            else -> 0
+        }
+        return if (speakingSkipped) (base * 0.75f).roundToInt() else base
     }
 }

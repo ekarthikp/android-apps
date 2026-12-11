@@ -875,7 +875,7 @@ CULTURE = [
     ("🧧", "Red envelopes (紅包)", "At Lunar New Year and weddings, money goes in a red envelope. Use new bills and even amounts without a 4. Never use a white envelope — white is for funerals."),
     ("🙇", "Be modest", "When someone compliments you, deflect it: 哪裡哪裡 or 還好啦. Bragging comes across badly; modesty comes across well."),
     ("🗣️", "Taiwanese (台語)", "Many grandparents speak Taiwanese Hokkien as well as Mandarin. A word or two of it (see Taiwanese words) gets big smiles."),
-    ("💑", "Affection in front of family", "Keep hugging and kissing for when you're alone. Holding hands is fine."),
+    ("🤝", "Affection in front of family", "Keep hugging and kissing for when you're alone. Holding hands is fine."),
     ("🗳️", "Topics to let them lead", "Politics (elections, China–Taiwan relations) can be sensitive in any family. Let her parents bring it up, and follow her lead."),
     ("🚇", "MRT rules", "No eating, drinking or gum anywhere past the MRT gates — even water — and you can be fined. Leave the dark-blue priority seats (博愛座) free."),
     ("🏪", "Convenience stores", "7-Eleven and FamilyMart sell hot meals, top up your EasyCard, pay bills and print. You'll hear 歡迎光臨 every time the door opens."),

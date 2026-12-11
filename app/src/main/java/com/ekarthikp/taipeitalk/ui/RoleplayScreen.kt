@@ -256,10 +256,17 @@ private fun DonePanel(vm: MainViewModel, ui: RoleplayUi) {
             style = MaterialTheme.typography.titleLarge,
         )
         Text("+${ui.xp} XP", style = MaterialTheme.typography.titleMedium, color = Brand.GoldLip, fontWeight = FontWeight.Bold)
-        ui.zenMinutes?.let {
+        ui.zen?.let { z ->
+            val fmt: (Int) -> String = { com.ekarthikp.taipeitalk.zen.ZenManager.fmt(it) }
             Text(
-                (if (it >= 0) "🧘 +$it min" else "🧘 $it min") + " · ${ui.zenHeadline}",
-                style = MaterialTheme.typography.bodyMedium,
+                when {
+                    z.goalJustMet -> "🔓 Today's lessons done! Apps now lock at ${fmt(z.lockAfter)}."
+                    z.goalMet && z.lockAfter > z.lockBefore -> "🧘 Lock moved to ${fmt(z.lockAfter)} (+${z.lockAfter - z.lockBefore} min)"
+                    z.goalMet -> "🧘 ${z.headline}"
+                    z.carefulXp > 0 -> "🧘 +${z.carefulXp} careful XP · ${z.xpLeft} to go"
+                    else -> "🧘 ${z.headline}"
+                },
+                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
             )
         }
         Spacer(Modifier.height(10.dp))

@@ -16,7 +16,7 @@ adb install -r -g "$APK" > "$OUT/install.txt" 2>&1
 adb logcat -c
 adb shell am start -W -n "$PKG/.MainActivity" > /dev/null
 sleep 10
-SHOTS="onboarding learn practice phrases me intro picture meaning build speak tones respond wrong summary roleplay roleplays tonelab zen unit culture hokkien sounds showcard settings coach block"
+SHOTS="onboarding learn practice phrases me intro picture meaning build speak tones respond wrong summary roleplay roleplays tonelab zen zenapps unit culture hokkien sounds showcard settings coach block"
 for s in $SHOTS; do
   adb shell am start -W -n "$PKG/.MainActivity" --es shot "$s" > /dev/null
   sleep 4

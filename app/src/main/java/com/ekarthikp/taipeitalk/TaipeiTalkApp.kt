@@ -57,7 +57,7 @@ object Graph {
         this.app = app
         settings = SettingsStore(app)
         progress = ProgressStore(app, scope)
-        zen = ZenManager(app)
+        zen = ZenManager(app) { settings.value.dailyGoal }
         Reminders.ensureChannels(app)
     }
 

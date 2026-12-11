@@ -92,7 +92,7 @@ fun SessionScreen(vm: MainViewModel, course: Course) {
             onDismissRequest = { confirmQuit = false },
             icon = { Art("😢", 56.dp) },
             title = { Text("Wait, don't go!", style = MaterialTheme.typography.headlineSmall) },
-            text = { Text("You'll lose this session's progress" + if (vm.zen.value.enabled) " and won't earn Zen time." else ".") },
+            text = { Text("You'll lose this session's progress" + if (vm.zen.value.enabled) " and it won't count toward tonight's lock." else ".") },
             confirmButton = { PushButton("Keep learning", { confirmQuit = false }, Modifier.width(190.dp)) },
             dismissButton = { TextButton(onClick = { confirmQuit = false; vm.closeSession() }) { Text("End session", color = Brand.Red, fontWeight = FontWeight.Bold) } },
         )
@@ -633,28 +633,7 @@ private fun SummaryView(vm: MainViewModel, course: Course, session: SessionUi, s
                     }
                 }
             }
-            val zm = s.zenMinutes
-            if (zm != null) {
-                Spacer(Modifier.height(12.dp))
-                Card3D(Modifier.fillMaxWidth(), fill = if (p.dark) null else if (zm > 0) Brand.GoodBg else Brand.BadBg) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Art("🧘", 44.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                when {
-                                    zm > 0 -> "+$zm min of app time"
-                                    zm < 0 -> "$zm min of app time"
-                                    else -> "No app time this round"
-                                },
-                                style = MaterialTheme.typography.titleMedium, color = if (zm > 0) Brand.Good else Brand.Bad,
-                            )
-                            Text(s.zenHeadline, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            Text(s.zenDetail, style = MaterialTheme.typography.bodySmall, color = p.subtle)
-                        }
-                    }
-                }
-            }
+            s.zen?.let { z -> ZenSummaryCard(z) }
             s.achievements.forEach { a ->
                 Spacer(Modifier.height(10.dp))
                 Card3D(Modifier.fillMaxWidth()) {
@@ -692,6 +671,42 @@ private fun SummaryView(vm: MainViewModel, course: Course, session: SessionUi, s
             if (session.type == SessionType.LESSON && lessonId != null && s.accuracy < 0.85f) {
                 Spacer(Modifier.height(10.dp))
                 PushButton("Try this lesson again", { vm.startLesson(lessonId) }, Modifier.fillMaxWidth(), BtnStyle.Secondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZenSummaryCard(z: com.ekarthikp.taipeitalk.ZenResult) {
+    val p = LocalPalette.current
+    val fmt: (Int) -> String = { com.ekarthikp.taipeitalk.zen.ZenManager.fmt(it) }
+    val good = z.minutes > 0 || z.carefulXp > 0
+    Spacer(Modifier.height(12.dp))
+    Card3D(Modifier.fillMaxWidth(), fill = if (p.dark) null else if (good) Brand.GoodBg else Brand.BadBg) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Art(if (z.goalJustMet) "🔓" else if (good) "🧘" else "🐢", 44.dp)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(
+                    when {
+                        z.goalJustMet -> "Today's lessons done!"
+                        z.goalMet && z.lockAfter > z.lockBefore -> "Lock moved to ${fmt(z.lockAfter)}"
+                        z.goalMet -> "Lock stays at ${fmt(z.lockAfter)}"
+                        z.carefulXp > 0 -> "+${z.carefulXp} careful XP"
+                        else -> "This one didn't count"
+                    },
+                    style = MaterialTheme.typography.titleMedium, color = if (good) Brand.Good else Brand.Bad,
+                )
+                Text(
+                    when {
+                        z.goalJustMet -> "Your apps now lock at ${fmt(z.lockAfter)} instead of ${fmt(z.lockBefore)}. Every extra lesson buys more."
+                        z.goalMet && z.lockAfter > z.lockBefore -> "+${z.lockAfter - z.lockBefore} min of phone time tonight."
+                        z.goalMet -> z.headline
+                        else -> "${z.xpLeft} more careful XP to finish today's lessons and push the ${fmt(z.lockBefore)} lock."
+                    },
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                )
+                Text(z.detail, style = MaterialTheme.typography.bodySmall, color = p.subtle)
             }
         }
     }

@@ -62,7 +62,7 @@ fun AppRoot(vm: MainViewModel) {
             val c = course
             val err = loadError
             when {
-                err != null -> CenterMessage("😵", "Couldn't load the course", err)
+                err != null -> CenterMessage("🤕", "Couldn't load the course", err)
                 c == null -> Loading()
                 else -> when (val top = stack.last()) {
                     Screen.Home -> HomeScreen(vm, c)
@@ -143,7 +143,7 @@ fun tripStatus(s: Settings, today: LocalDate = LocalDate.now()): TripStatus? {
         !today.isAfter(end) -> {
             val day = ChronoUnit.DAYS.between(start, today) + 1
             val total = ChronoUnit.DAYS.between(start, end) + 1
-            TripStatus("🇹🇼", "Day $day of $total in Taipei", null, true)
+            TripStatus("🏝️", "Day $day of $total in Taipei", null, true)
         }
         else -> null
     }

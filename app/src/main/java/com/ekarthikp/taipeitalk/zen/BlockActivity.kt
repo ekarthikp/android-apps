@@ -8,36 +8,43 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ekarthikp.taipeitalk.Graph
 import com.ekarthikp.taipeitalk.MainActivity
 import com.ekarthikp.taipeitalk.ui.AppTheme
+import com.ekarthikp.taipeitalk.ui.Art
+import com.ekarthikp.taipeitalk.ui.Brand
+import com.ekarthikp.taipeitalk.ui.BtnStyle
+import com.ekarthikp.taipeitalk.ui.Card3D
+import com.ekarthikp.taipeitalk.ui.LocalPalette
+import com.ekarthikp.taipeitalk.ui.ProgressTrack
+import com.ekarthikp.taipeitalk.ui.PushButton
+import kotlinx.coroutines.delay
 
-/** Shown over a locked app when there is no Zen time left. */
+/** Shown over an app while the evening cut-off is active. */
 class BlockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,46 +86,68 @@ class BlockActivity : ComponentActivity() {
     @Composable
     private fun BlockScreen() {
         val zen by Graph.zen.state.collectAsStateWithLifecycle()
+        val daily = Graph.zen.daily()
+        var minute by remember { mutableIntStateOf(ZenManager.nowMinute()) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(15_000)
+                minute = ZenManager.nowMinute()
+                if (!Graph.zen.lockedNow()) finish()
+            }
+        }
         val label = appLabel()
+        val pal = LocalPalette.current
+        val night = minute < zen.wakeAt
+        val lock = zen.lockMinute(daily)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
                 Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                com.ekarthikp.taipeitalk.ui.Art("🧘", 140.dp)
+                Art(if (night) "🌙" else "🔒", 120.dp)
                 Spacer(Modifier.height(12.dp))
-                Text("$label is resting", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
+                Text("$label is cut off", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    "You have no Zen time left today. Study a little and earn it back — careful answers earn the most.",
-                    style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (night) "Night lock until ${ZenManager.fmt(zen.wakeAt)}. Lessons you do now count for this evening. 晚安!"
+                    else "Zen locked your apps at ${ZenManager.fmt(lock)}. Lessons push the lock later.",
+                    style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = pal.subtle,
                 )
                 Spacer(Modifier.height(20.dp))
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("Earned today: ${zen.earnedToday} min", fontWeight = FontWeight.SemiBold)
-                        Text("Used today: ${zen.usedTodaySec / 60} min")
-                        if (zen.lastNote.isNotEmpty()) Text(zen.lastNote, style = MaterialTheme.typography.bodySmall)
+                Card3D(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Art(if (zen.goalMet(daily)) "✅" else "📚", 32.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            if (zen.goalMet(daily)) "Today's lessons are done" else "Today's lessons: ${zen.earnedXp} / $daily careful XP",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    ProgressTrack(zen.goalProgress(daily), Modifier.fillMaxWidth(), Brand.Green, 12.dp)
+                    Spacer(Modifier.height(10.dp))
+                    if (!night) {
+                        val more = zen.lessonsToReopen(minute, daily)
+                        Text(
+                            when {
+                                !zen.goalMet(daily) -> "Finish today's lessons first. After that, each careful lesson adds about ${zen.lessonMinutes} minutes."
+                                more <= 1 -> "One more careful lesson reopens your apps for a while."
+                                else -> "About $more more careful lessons reopen your apps."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
                 }
                 Spacer(Modifier.height(20.dp))
-                com.ekarthikp.taipeitalk.ui.PushButton("Earn time now · 3 min", { study() }, Modifier.fillMaxWidth())
+                PushButton("Study now", { study() }, Modifier.fillMaxWidth(), art = "🎯")
                 Spacer(Modifier.height(10.dp))
-                com.ekarthikp.taipeitalk.ui.PushButton("Go to home screen", { goHome() }, Modifier.fillMaxWidth(), com.ekarthikp.taipeitalk.ui.BtnStyle.Secondary)
-                Spacer(Modifier.height(10.dp))
-                TextButton(
-                    onClick = {
-                        if (Graph.zen.emergency()) finish()
-                    },
-                    enabled = zen.emergencyLeft > 0,
-                ) {
-                    Text(if (zen.emergencyLeft > 0) "Emergency: 5 minutes (${zen.emergencyLeft} left today)" else "No emergency passes left today")
-                }
+                PushButton("Go to home screen", { goHome() }, Modifier.fillMaxWidth(), BtnStyle.Secondary)
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "Calls, messages, maps and the camera still work.",
+                    style = MaterialTheme.typography.bodySmall, color = pal.subtle, textAlign = TextAlign.Center,
+                )
             }
         }
     }

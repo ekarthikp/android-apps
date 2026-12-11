@@ -6,6 +6,7 @@ import android.Manifest
 import android.app.DatePickerDialog
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -116,11 +117,19 @@ fun TripDatesCard(s: Settings, modifier: Modifier = Modifier) {
 @Composable
 fun GoalPicker(current: Int, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
+    val ctx = LocalContext.current
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(20 to "Easy", 30 to "Regular", 50 to "Serious", 80 to "Intense").forEach { (xp, label) ->
             val on = current == xp
             Tile(
-                Modifier.weight(1f), if (on) Choice.SELECTED else Choice.IDLE, { updateSettings { it.copy(dailyGoal = xp) } },
+                Modifier.weight(1f), if (on) Choice.SELECTED else Choice.IDLE,
+                {
+                    if (xp < current && Graph.zen.settingsLocked()) {
+                        Toast.makeText(ctx, "Zen strict mode: lowering your goal needs a change request on the Zen screen.", Toast.LENGTH_LONG).show()
+                    } else {
+                        updateSettings { it.copy(dailyGoal = xp) }
+                    }
+                },
                 RoundedCornerShape(14.dp), PaddingValues(horizontal = 4.dp, vertical = 10.dp),
             ) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -323,7 +332,7 @@ fun OnboardingScreen(vm: MainViewModel, course: Course) {
                 "🎤" to "Speak out loud — the app checks every syllable",
                 "🎵" to "Tone Lab shows your pitch next to the real tone",
                 "🎭" to "Roleplays: her parents, the 7-Eleven cashier, taxi drivers",
-                "🧘" to "Zen Mode: your social apps unlock when you've studied",
+                "🧘" to "Zen Mode: skip your lessons and the phone locks at 8 PM. More lessons, more phone time",
             ).forEach { (e, t) ->
                 Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Art(e, 30.dp, Modifier.padding(end = 10.dp))
