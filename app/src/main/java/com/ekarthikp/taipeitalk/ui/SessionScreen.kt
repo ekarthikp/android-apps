@@ -192,7 +192,7 @@ private fun PicturePrompt(pic: String, content: @Composable () -> Unit) {
 // ------------------------------------------------------------------------------------------ Intro
 @Composable
 private fun IntroView(vm: MainViewModel, item: Item, settings: Settings) {
-    ExerciseFrame("New phrase", null, true, onCheck = { vm.continueSession() }, onContinue = {}, checkLabel = "Got it", badge = "New word") {
+    ExerciseFrame("Listen, then say it", null, true, onCheck = { vm.continueSession() }, onContinue = {}, checkLabel = "Got it", badge = "New phrase") {
         Box(
             Modifier.size(168.dp).clip(CircleShape).background(LocalPalette.current.muted),
             contentAlignment = Alignment.Center,
@@ -312,7 +312,7 @@ private fun TonesView(vm: MainViewModel, session: SessionUi, ex: Exercise.Tones,
     ExerciseFrame("Which tones do you hear?", answer, selected != null, { vm.answer(selected == ex.answer) }, { vm.continueSession() }, badge = "Tone training") {
         SoundPair({ vm.playItem(item.id) }, { vm.playItem(item.id, slow = true) })
         Spacer(Modifier.height(8.dp))
-        Text("(${item.en})", style = MaterialTheme.typography.bodyMedium, color = LocalPalette.current.subtle)
+        Text("Meaning: ${item.en}", style = MaterialTheme.typography.bodyMedium, color = LocalPalette.current.subtle, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
         ex.options.forEachIndexed { i, tones ->
             TextOption(choiceState(i, selected, ex.answer, answer != null), { if (answer == null) selected = i }, Modifier.padding(vertical = 5.dp)) {

@@ -81,11 +81,9 @@ fun ZenScreen(vm: MainViewModel) {
         ScreenTopBar("Zen Mode", { vm.back() })
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = if (zen.enabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(18.dp)) {
+                val pal = LocalPalette.current
+                Card3D(Modifier.fillMaxWidth(), fill = if (zen.enabled && !pal.dark) Brand.GoodBg else null, padding = PaddingValues(18.dp)) {
+                    Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Art("🧘", 56.dp)
                             Spacer(Modifier.width(12.dp))
@@ -96,13 +94,17 @@ fun ZenScreen(vm: MainViewModel) {
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
-                            Switch(
-                                checked = zen.enabled,
-                                onCheckedChange = { on ->
-                                    if (on) manager.setEnabled(true) else if (!locked) manager.setEnabled(false)
-                                },
-                                enabled = !zen.enabled || !locked,
-                            )
+                            if (zen.enabled && locked) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    AppIcon(com.ekarthikp.taipeitalk.R.drawable.ic_lock, Brand.GreenLip, 26.dp)
+                                    Text("Strict", style = MaterialTheme.typography.labelSmall, color = Brand.GreenLip)
+                                }
+                            } else {
+                                Switch(
+                                    checked = zen.enabled,
+                                    onCheckedChange = { on -> if (on) manager.setEnabled(true) else manager.setEnabled(false) },
+                                )
+                            }
                         }
                         if (zen.enabled) {
                             Spacer(Modifier.height(10.dp))
@@ -117,29 +119,25 @@ fun ZenScreen(vm: MainViewModel) {
             if (!serviceOn) {
                 item {
                     Spacer(Modifier.height(12.dp))
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                        shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
+                    Card3D(Modifier.fillMaxWidth(), fill = if (LocalPalette.current.dark) null else Brand.SelBg) {
+                        Column {
                             Text("One-time setup: allow Zen Mode to see which app is open", style = MaterialTheme.typography.titleMedium)
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                "1. Tap \"Open app info\", then ⋮ (top right) → \"Allow restricted settings\" (Android asks this for apps installed from a file).\n" +
-                                    "2. Tap \"Open accessibility\" → Installed apps → Taipei Talk Zen Mode → turn it on.\n\n" +
+                                "1. Open app info, then ⋮ (top right) → \"Allow restricted settings\" (Android asks this for apps installed from a file).\n" +
+                                    "2. Open accessibility → Installed apps → Taipei Talk Zen Mode → turn it on.\n\n" +
                                     "It only notices which app is in front. It never reads the screen, types or taps.",
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = {
-                                    val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    try { ctx.startActivity(i) } catch (_: Exception) {}
-                                }) { Text("Open app info") }
-                                Button(onClick = {
-                                    try { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
-                                }) { Text("Open accessibility") }
-                            }
+                            PushButton("1 · Open app info", {
+                                val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                try { ctx.startActivity(i) } catch (_: Exception) {}
+                            }, Modifier.fillMaxWidth(), BtnStyle.Secondary, height = 44.dp)
+                            Spacer(Modifier.height(8.dp))
+                            PushButton("2 · Open accessibility", {
+                                try { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                            }, Modifier.fillMaxWidth(), BtnStyle.Blue, height = 44.dp)
                         }
                     }
                 }
@@ -162,8 +160,8 @@ fun ZenScreen(vm: MainViewModel) {
             }
             item {
                 SectionTitle("How you earn time", Modifier.padding(0.dp))
-                Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp)) {
+                Card3D(Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
+                    Column {
                         listOf(
                             "Each morning" to "${zen.freeMinutes} free minutes",
                             "Lesson, 95%+ right first time" to "+${(zen.lessonMinutes * 1.2f).roundToInt()} min",
@@ -186,12 +184,13 @@ fun ZenScreen(vm: MainViewModel) {
             item {
                 SectionTitle("Rules", Modifier.padding(0.dp))
                 if (locked) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                        shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(14.dp)) {
-                            Text("🔒 Strict mode: rules are locked", style = MaterialTheme.typography.titleMedium)
+                    Card3D(Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Art("🔒", 26.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Strict mode: rules are locked", style = MaterialTheme.typography.titleMedium)
+                            }
                             Text(
                                 "To loosen the rules or turn Zen off, ask for a change. It unlocks after a 10-minute wait, " +
                                     "then stays open for 15 minutes. The wait stops impulse decisions.",
@@ -201,7 +200,8 @@ fun ZenScreen(vm: MainViewModel) {
                             if (pending > 0) {
                                 Text("Unlocks in ${pending / 60000}:${"%02d".format((pending / 1000) % 60)}", style = MaterialTheme.typography.titleMedium)
                             } else {
-                                Button(onClick = { manager.requestUnlock() }) { Text("Request a change (10-min wait)") }
+                                PushButton("Request a change", { manager.requestUnlock() }, Modifier.fillMaxWidth(), BtnStyle.Secondary, height = 44.dp, art = "⏳")
+                                Text("Opens after a 10-minute wait.", style = MaterialTheme.typography.labelSmall, color = LocalPalette.current.subtle)
                             }
                         }
                     }
@@ -240,11 +240,11 @@ private fun RuleSlider(label: String, value: Int, min: Int, max: Int, onChange: 
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row {
             Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text("$value min", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Text("$value min", style = MaterialTheme.typography.titleMedium, color = Brand.BlueLip)
         }
         Slider(
             value = value.toFloat(), onValueChange = { onChange(it.roundToInt()) },
-            valueRange = min.toFloat()..max.toFloat(), steps = (max - min - 1).coerceAtLeast(0),
+            valueRange = min.toFloat()..max.toFloat(), steps = (max - min - 1).coerceAtLeast(0), colors = appSliderColors(),
         )
     }
 }
@@ -286,7 +286,7 @@ fun ZenAppsScreen(vm: MainViewModel) {
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(app.label, style = MaterialTheme.typography.titleMedium)
-                        if (app.suggested) Text("Popular time-sink", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        if (app.suggested) Text("Popular time-sink", style = MaterialTheme.typography.labelSmall, color = Brand.Lantern)
                     }
                     Checkbox(checked = checked, onCheckedChange = null, enabled = canToggle)
                 }

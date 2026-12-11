@@ -5,6 +5,7 @@ package com.ekarthikp.taipeitalk.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -66,22 +67,23 @@ fun ToneLabScreen(vm: MainViewModel, course: Course) {
                 CalibrationCard(vm, ui)
                 Spacer(Modifier.height(12.dp))
             } else if (settings.calibration == null) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                    shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text("🎚️ Tune it to your voice (20 seconds)", style = MaterialTheme.typography.titleMedium)
-                        Text("Say one high note and one low note so the checker knows your range.", style = MaterialTheme.typography.bodySmall)
-                        Spacer(Modifier.height(6.dp))
-                        Button(onClick = { vm.calibrateStep() }) { Text("Calibrate") }
+                Card3D(Modifier.fillMaxWidth(), fill = if (LocalPalette.current.dark) null else Brand.SelBg, padding = PaddingValues(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Art("🎚️", 40.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Tune it to your voice", style = MaterialTheme.typography.titleMedium)
+                            Text("20 seconds: one high note, one low note, so the checker knows your range.", style = MaterialTheme.typography.bodySmall)
+                        }
                     }
+                    Spacer(Modifier.height(10.dp))
+                    PushButton("Calibrate", { vm.calibrateStep() }, Modifier.fillMaxWidth(), BtnStyle.Blue, height = 44.dp)
                 }
                 Spacer(Modifier.height(12.dp))
             }
             if (target != null) {
-                Card(shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Card3D(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (settings.showChars) Text(target.ch, style = BigChinese)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             target.syllables.forEach { syl ->
@@ -157,11 +159,8 @@ fun ToneLabScreen(vm: MainViewModel, course: Course) {
 
 @Composable
 private fun CalibrationCard(vm: MainViewModel, ui: ToneLabUi) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp)) {
+    Card3D(Modifier.fillMaxWidth(), fill = if (LocalPalette.current.dark) null else Brand.GoodBg) {
+        Column {
             Text("Step ${ui.calStep} of 2", style = MaterialTheme.typography.labelLarge)
             if (ui.calStep == 1) {
                 Text("Say “mā” on a high, steady note — like singing “laaa” for one second.", style = MaterialTheme.typography.titleMedium)
@@ -171,9 +170,13 @@ private fun CalibrationCard(vm: MainViewModel, ui: ToneLabUi) {
                 TextButton(onClick = { vm.play("馬") }) { Text("🔊 Hear 馬 mǎ") }
             }
             ui.error?.let { Text("🤔 $it", style = MaterialTheme.typography.bodySmall) }
+            Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { vm.calibrateStep() }, enabled = !ui.recording) { Text(if (ui.recording) "Listening…" else "Record") }
-                OutlinedButton(onClick = { vm.cancelCalibration() }) { Text("Cancel") }
+                PushButton(
+                    if (ui.recording) "Listening…" else "Record", { vm.calibrateStep() }, Modifier.weight(1f),
+                    enabled = !ui.recording, height = 44.dp, icon = com.ekarthikp.taipeitalk.R.drawable.ic_mic,
+                )
+                PushButton("Cancel", { vm.cancelCalibration() }, Modifier.weight(1f), BtnStyle.Secondary, height = 44.dp)
             }
         }
     }
@@ -184,12 +187,12 @@ private fun PitchChart(ui: ToneLabUi) {
     val analysis = ui.analysis
     val target = ui.target
     val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val userColor = MaterialTheme.colorScheme.primary
+    val userColor = Brand.Blue
     val targetColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
     val good = Brand.Good
     val bad = Brand.Bad
-    Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
-        Canvas(Modifier.fillMaxWidth().height(180.dp).padding(12.dp)) {
+    Card3D(Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(170.dp)) {
             val w = size.width
             val h = size.height
             fun yOf(level: Float) = h - ((level.coerceIn(0f, 6f) - 0.5f) / 5f) * h

@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package com.ekarthikp.taipeitalk.ui
 
@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -39,9 +41,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,6 +109,33 @@ fun AppIcon(res: Int, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modifi
     Icon(painterResource(res), contentDescription = null, tint = tint, modifier = modifier.size(size))
 }
 
+/** A wrapping row of 3D chips; one can be selected. */
+@Composable
+fun <T> ChipChoices(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        options.forEach { (key, label) ->
+            val on = key == selected
+            Tile(
+                state = if (on) Choice.SELECTED else Choice.IDLE, onClick = { onSelect(key) },
+                shape = RoundedCornerShape(14.dp), padding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) Brand.BlueLip else p.text, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Sliders in brand blue on a neutral track, without step dots. */
+@Composable
+fun appSliderColors(): SliderColors = SliderDefaults.colors(
+    thumbColor = Brand.Blue,
+    activeTrackColor = Brand.Blue,
+    inactiveTrackColor = LocalPalette.current.cardBorder,
+    activeTickColor = Color.Transparent,
+    inactiveTickColor = Color.Transparent,
+)
+
 // ------------------------------------------------------------------------------------------ 3D press surfaces
 
 private data class BtnColors(val face: Color, val lip: Color, val text: Color, val border: Color?)
@@ -161,9 +194,11 @@ fun PushButton(
                     AppIcon(icon, txt, 22.dp)
                     Spacer(Modifier.width(8.dp))
                 }
+                var fontSize by remember(text) { mutableFloatStateOf(15f) }
                 Text(
                     text.uppercase(), color = txt, fontFamily = Inter, fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp, letterSpacing = 0.8.sp, maxLines = 1,
+                    fontSize = fontSize.sp, letterSpacing = 0.8.sp, maxLines = 1, softWrap = false,
+                    onTextLayout = { r -> if (r.didOverflowWidth && fontSize > 10f) fontSize -= 1f },
                 )
             }
         }

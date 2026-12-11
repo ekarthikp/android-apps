@@ -20,6 +20,7 @@ ICONS = {
     "ic_flight": "flight-fill", "ic_heart": "favorite-fill", "ic_back": "arrow_back", "ic_bulb": "lightbulb-fill",
     "ic_timer": "timer-fill", "ic_chevron": "chevron_right", "ic_info": "info-fill", "ic_bookmark": "bookmark-fill",
     "ic_bookmark_off": "bookmark", "ic_slow": "slow_motion_video", "ic_cards": "style-fill", "ic_chat": "forum-fill",
+    "ic_expand": "open_in_full", "ic_lock_open": "lock_open_right-fill",
 }
 
 def main(src):

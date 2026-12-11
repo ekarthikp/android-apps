@@ -127,7 +127,9 @@ fun RoleplayScreen(vm: MainViewModel, course: Course) {
                 Bubble(vm, rp.castMember(e.who)?.let { it.emoji to it.name } ?: ("🙂" to "You"), e, i, i in ui.revealed, settings.showChars)
             }
         }
-        Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+        val pal = LocalPalette.current
+        Box(Modifier.fillMaxWidth().height(2.dp).background(pal.cardBorder))
+        Surface(color = if (pal.dark) pal.card else Color(0xFFF2FAFF), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 when (ui.waiting) {
                     RoleplayUi.Waiting.NPC -> {
@@ -160,7 +162,7 @@ private fun Bubble(vm: MainViewModel, who: Pair<String, String>, e: RpEntry, ind
                 .clickable { if (mine) vm.play(e.phrase.text) else vm.toggleReveal(index) }
                 .padding(12.dp),
         ) {
-            if (!mine) Text(who.second, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            if (!mine) Text(who.second, style = MaterialTheme.typography.labelMedium, color = Brand.Lantern)
             if (mine || revealed) {
                 if (showChars) Text(e.phrase.text, style = MaterialTheme.typography.titleMedium)
                 PinyinText(e.phrase, MaterialTheme.typography.titleMedium)
@@ -253,7 +255,7 @@ private fun DonePanel(vm: MainViewModel, ui: RoleplayUi) {
             },
             style = MaterialTheme.typography.titleLarge,
         )
-        Text("+${ui.xp} XP", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+        Text("+${ui.xp} XP", style = MaterialTheme.typography.titleMedium, color = Brand.GoldLip, fontWeight = FontWeight.Bold)
         ui.zenMinutes?.let {
             Text(
                 (if (it >= 0) "🧘 +$it min" else "🧘 $it min") + " · ${ui.zenHeadline}",

@@ -238,21 +238,23 @@ private fun UnitBlock(vm: MainViewModel, unit: CourseUnit, progress: Progress, n
     val done = unit.lessons.count { progress.lessonDone(it.id) }
     Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
         Box(
-            Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(128.dp)
+            Modifier.padding(horizontal = 14.dp).fillMaxWidth().height(140.dp)
                 .clip(RoundedCornerShape(20.dp)).clickable { vm.go(Screen.UnitPhrases(unit.id)) },
         ) {
             SceneImage(unit.scene, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xCC000000), Color(0x33000000), Color.Transparent))))
-            Column(Modifier.align(Alignment.CenterStart).padding(16.dp).width(220.dp)) {
+            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xD9000000), Color(0x40000000), Color.Transparent))))
+            Column(Modifier.align(Alignment.CenterStart).padding(horizontal = 16.dp, vertical = 12.dp).width(230.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Pill(trackLabel(unit.track), trackColor(unit.track))
                     Spacer(Modifier.width(8.dp))
-                    Text("$done/${unit.lessons.size}", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        "UNIT ${unit.index + 1} · $done/${unit.lessons.size}", color = Color.White.copy(alpha = 0.9f),
+                        fontFamily = Inter, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, letterSpacing = 0.8.sp,
+                    )
                 }
-                Spacer(Modifier.height(4.dp))
-                Text("Unit ${unit.index + 1}", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
-                Text(unit.title, color = Color.White, style = MaterialTheme.typography.titleLarge)
-                Text(unit.subtitle, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(6.dp))
+                Text(unit.title, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 2)
+                Text(unit.subtitle, color = Color.White.copy(alpha = 0.92f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
             }
         }
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -528,7 +530,7 @@ fun PhraseRow(vm: MainViewModel, item: Item, settings: Settings, fav: Boolean, s
             }
         }
         IconButton(onClick = { vm.playItem(item.id, slow = true) }) { Art("🐢", 26.dp) }
-        IconButton(onClick = { vm.go(Screen.ShowCard(item.id)) }) { AppIcon(R.drawable.ic_cards, Brand.Blue, 24.dp) }
+        IconButton(onClick = { vm.go(Screen.ShowCard(item.id)) }) { AppIcon(R.drawable.ic_expand, Brand.Blue, 22.dp) }
         IconButton(onClick = { vm.toggleFavorite(item.id) }) {
             AppIcon(if (fav) R.drawable.ic_bookmark else R.drawable.ic_bookmark_off, if (fav) Brand.Gold else p.subtle, 24.dp)
         }

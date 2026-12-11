@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,6 +88,51 @@ private fun pickDate(ctx: android.content.Context, current: LocalDate?, onPicked
 }
 
 @Composable
+private fun DateRow(art: String, label: String, date: LocalDate?, onClick: () -> Unit) {
+    val p = LocalPalette.current
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Art(art, 30.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = p.subtle)
+            Text(date?.format(prettyDate) ?: "Tap to set", style = MaterialTheme.typography.titleMedium)
+        }
+        Text("Change", style = MaterialTheme.typography.labelLarge, color = Brand.BlueLip)
+    }
+}
+
+/** Arrival and return dates in one card. */
+@Composable
+fun TripDatesCard(s: Settings, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    Card3D(modifier.fillMaxWidth(), padding = PaddingValues(0.dp)) {
+        DateRow("✈️", "Arrive in Taipei", s.trip) { pickDate(ctx, s.trip) { d -> updateSettings { it.copy(tripDate = d.toString()) } } }
+        HorizontalDivider(color = LocalPalette.current.cardBorder, thickness = 2.dp)
+        DateRow("🏠", "Fly home", s.tripLast) { pickDate(ctx, s.tripLast ?: s.trip) { d -> updateSettings { it.copy(tripEnd = d.toString()) } } }
+    }
+}
+
+/** Four equal tiles for the daily XP goal. */
+@Composable
+fun GoalPicker(current: Int, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(20 to "Easy", 30 to "Regular", 50 to "Serious", 80 to "Intense").forEach { (xp, label) ->
+            val on = current == xp
+            Tile(
+                Modifier.weight(1f), if (on) Choice.SELECTED else Choice.IDLE, { updateSettings { it.copy(dailyGoal = xp) } },
+                RoundedCornerShape(14.dp), PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+            ) {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(label, style = MaterialTheme.typography.titleSmall, color = if (on) Brand.BlueLip else p.text, maxLines = 1)
+                    Text("$xp XP", style = MaterialTheme.typography.labelMedium, color = p.subtle, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun SettingsScreen(vm: MainViewModel) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val tts by vm.ttsStatus.collectAsStateWithLifecycle()
@@ -99,20 +145,9 @@ fun SettingsScreen(vm: MainViewModel) {
         ScreenTopBar("Settings", { vm.back() })
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             SectionTitle("Trip")
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = {
-                    pickDate(ctx, s.trip) { d -> updateSettings { it.copy(tripDate = d.toString()) } }
-                }, modifier = Modifier.weight(1f)) { Text("✈️ " + (s.trip?.format(prettyDate) ?: "Set arrival")) }
-                OutlinedButton(onClick = {
-                    pickDate(ctx, s.tripLast ?: s.trip) { d -> updateSettings { it.copy(tripEnd = d.toString()) } }
-                }, modifier = Modifier.weight(1f)) { Text("🏠 " + (s.tripLast?.format(prettyDate) ?: "Set return")) }
-            }
+            TripDatesCard(s, Modifier.padding(horizontal = 16.dp))
             SectionTitle("Daily goal")
-            Row(Modifier.padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(20 to "Easy", 30 to "Regular", 50 to "Serious", 80 to "Intense").forEach { (xp, label) ->
-                    FilterChip(selected = s.dailyGoal == xp, onClick = { updateSettings { it.copy(dailyGoal = xp) } }, label = { Text("$label · $xp XP") })
-                }
-            }
+            GoalPicker(s.dailyGoal, Modifier.padding(horizontal = 16.dp))
 
             SectionTitle("Display")
             SwitchRow("Show pinyin", "Letters with tone marks under each phrase", s.showPinyin) { v -> updateSettings { it.copy(showPinyin = v) } }
@@ -135,7 +170,7 @@ fun SettingsScreen(vm: MainViewModel) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Speed", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(70.dp))
-                    Slider(value = s.speechRate, onValueChange = { v -> updateSettings { it.copy(speechRate = v) } }, valueRange = 0.6f..1.2f, modifier = Modifier.weight(1f))
+                    Slider(value = s.speechRate, onValueChange = { v -> updateSettings { it.copy(speechRate = v) } }, valueRange = 0.6f..1.2f, modifier = Modifier.weight(1f), colors = appSliderColors())
                     Text("${(s.speechRate * 100).toInt()}%", modifier = Modifier.width(52.dp), textAlign = TextAlign.End)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -238,11 +273,10 @@ fun SettingsScreen(vm: MainViewModel) {
             }
 
             SectionTitle("Audio coach")
-            Row(Modifier.padding(horizontal = 16.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0.75f to "Short pauses", 1f to "Normal", 1.4f to "Long pauses").forEach { (v, label) ->
-                    FilterChip(selected = s.coachPause == v, onClick = { updateSettings { it.copy(coachPause = v) } }, label = { Text(label) })
-                }
-            }
+            ChipChoices(
+                listOf(0.75f to "Short pauses", 1f to "Normal", 1.4f to "Long pauses"), s.coachPause,
+                { v -> updateSettings { it.copy(coachPause = v) } }, Modifier.padding(horizontal = 16.dp),
+            )
 
             SectionTitle("Your data")
             TextButton(onClick = { confirmReset = true }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Reset all progress") }
@@ -297,27 +331,17 @@ fun OnboardingScreen(vm: MainViewModel, course: Course) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                Column(Modifier.padding(14.dp)) {
-                    Text("Your trip", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "${s.trip?.format(prettyDate) ?: "?"} → ${s.tripLast?.format(prettyDate) ?: "?"}" +
-                            (tripStatus(s)?.let { " · ${it.text}" } ?: ""),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { pickDate(ctx, s.trip) { d -> updateSettings { it.copy(tripDate = d.toString()) } } }) { Text("Change arrival") }
-                        TextButton(onClick = { pickDate(ctx, s.tripLast) { d -> updateSettings { it.copy(tripEnd = d.toString()) } } }) { Text("Change return") }
-                    }
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Your trip", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                tripStatus(s)?.let { Text(it.text, style = MaterialTheme.typography.labelLarge, color = Brand.Lantern) }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(6.dp))
+            TripDatesCard(s)
+            Spacer(Modifier.height(14.dp))
             Text("Daily goal", style = MaterialTheme.typography.titleMedium)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(20 to "Easy", 30 to "Regular", 50 to "Serious", 80 to "Intense").forEach { (xp, label) ->
-                    FilterChip(selected = s.dailyGoal == xp, onClick = { updateSettings { it.copy(dailyGoal = xp) } }, label = { Text("$label · $xp XP") })
-                }
-            }
+            Spacer(Modifier.height(6.dp))
+            GoalPicker(s.dailyGoal)
+            Spacer(Modifier.height(4.dp))
             Text("About 3 lessons a day finishes everything before you fly — that's Serious.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(16.dp))
             Text("Permissions", style = MaterialTheme.typography.titleMedium)
@@ -361,8 +385,8 @@ fun CoachScreen(vm: MainViewModel, course: Course) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
             if (st.running) {
                 val item = st.itemId?.let { course.item(it) }
-                Card(shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Card3D(Modifier.fillMaxWidth(), padding = PaddingValues(20.dp)) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("${st.index + 1} / ${st.total}", style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.height(8.dp))
                         Art(item?.pic?.ifEmpty { "🎧" } ?: "🎧", 110.dp)
@@ -370,7 +394,7 @@ fun CoachScreen(vm: MainViewModel, course: Course) {
                             PhraseBlock(item.phrase, item.en, showPinyin = s.showPinyin, showChars = s.showChars, big = true)
                         }
                         Spacer(Modifier.height(12.dp))
-                        Text(st.phase, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Text(st.phase, style = MaterialTheme.typography.titleMedium, color = Brand.BlueLip)
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -386,11 +410,10 @@ fun CoachScreen(vm: MainViewModel, course: Course) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 SectionTitle("What to practise", Modifier.padding(0.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("review" to "Due & recent", "unit" to "A unit", "saved" to "⭐ Saved", "all" to "Everything learned").forEach { (k, label) ->
-                        FilterChip(selected = source == k, onClick = { source = k }, label = { Text(label) })
-                    }
-                }
+                ChipChoices(
+                    listOf("review" to "Due & recent", "unit" to "A unit", "saved" to "Saved", "all" to "Everything learned"),
+                    source, { source = it },
+                )
                 if (source == "unit") {
                     Spacer(Modifier.height(8.dp))
                     course.units.forEach { u ->
@@ -401,18 +424,22 @@ fun CoachScreen(vm: MainViewModel, course: Course) {
                     }
                 }
                 SectionTitle("Mode", Modifier.padding(0.dp))
-                Row(Modifier.fillMaxWidth().clickable { englishFirst = true }, verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = englishFirst, onClick = null)
-                    Column {
-                        Text("Speak it", style = MaterialTheme.typography.titleMedium)
-                        Text("English prompt → you say it → Chinese answer", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                Row(Modifier.fillMaxWidth().clickable { englishFirst = false }, verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = !englishFirst, onClick = null)
-                    Column {
-                        Text("Understand it", style = MaterialTheme.typography.titleMedium)
-                        Text("Chinese twice → you guess → English meaning", style = MaterialTheme.typography.bodySmall)
+                listOf(
+                    Triple(true, "🗣️", "Speak it" to "English prompt → you say it → Chinese answer"),
+                    Triple(false, "👂", "Understand it" to "Chinese twice → you guess → English meaning"),
+                ).forEach { (value, art, texts) ->
+                    Tile(
+                        Modifier.fillMaxWidth().padding(vertical = 4.dp), if (englishFirst == value) Choice.SELECTED else Choice.IDLE,
+                        { englishFirst = value },
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Art(art, 34.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(texts.first, style = MaterialTheme.typography.titleMedium)
+                                Text(texts.second, style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.subtle)
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
