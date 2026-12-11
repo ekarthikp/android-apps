@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Taipei Talk</string>
+    <string name="zen_service_label">Taipei Talk Zen Mode</string>
+    <string name="zen_service_description">Zen Mode checks which app is on screen so it can lock the apps you chose until you have studied. It never reads what is on the screen, never types or taps, and sends nothing anywhere.</string>
+</resources>
