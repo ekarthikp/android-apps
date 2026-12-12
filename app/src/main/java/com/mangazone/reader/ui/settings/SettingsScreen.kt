@@ -104,7 +104,12 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { block() }
     }
 
-    fun setBackendUrl(v: String) = save { c.settings.setBackendUrl(v) }
+    fun setBackendUrl(v: String) {
+        viewModelScope.launch {
+            c.settings.setBackendUrl(v)
+            if (v.isNotBlank()) syncNow()
+        }
+    }
     fun setApiKey(v: String) = save { c.settings.setApiKey(v) }
     fun setSyncOnLaunch(v: Boolean) = save { c.settings.setSyncOnLaunch(v) }
     fun setUseImageProxy(v: Boolean) = save { c.settings.setUseImageProxy(v) }

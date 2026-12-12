@@ -39,7 +39,7 @@ data class DiscoverUiState(
     val query: String = "",
     val activeQuery: String = "",
     val items: List<DiscoverItem> = emptyList(),
-    val loading: Boolean = false,
+    val loading: Boolean = true,
     val loadingMore: Boolean = false,
     val canLoadMore: Boolean = false,
     val errors: List<String> = emptyList(),
@@ -70,6 +70,8 @@ class DiscoverViewModel(app: Application) : AndroidViewModel(app) {
                 .map { list -> list.filter { it.enabled } }
                 .distinctUntilChanged()
                 .collect { enabled ->
+                    // On first launch the starter source is still being written; wait for it.
+                    if (enabled.isEmpty() && !_state.value.sourcesLoaded && !c.settings.current().seeded) return@collect
                     configs = enabled.associate { it.id to it.toConfig() }
                     val prev = _state.value
                     val selected = if (prev.selected == ALL_SOURCES || enabled.any { it.id == prev.selected }) {

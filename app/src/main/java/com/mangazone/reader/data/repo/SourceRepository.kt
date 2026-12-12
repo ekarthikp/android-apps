@@ -15,6 +15,8 @@ import com.mangazone.reader.data.model.normalized
 import com.mangazone.reader.data.net.Http
 import com.mangazone.reader.data.net.friendlyMessage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
@@ -90,7 +92,7 @@ class SourceRepository(
         for (mangaId in mangaIds) {
             db.progressDao().delete(mangaId)
             db.chapterDao().deleteForManga(mangaId)
-            Downloads.mangaDir(context, mangaId).deleteRecursively()
+            withContext(Dispatchers.IO) { Downloads.mangaDir(context, mangaId).deleteRecursively() }
         }
         db.mangaDao().deleteForSource(id)
         dao.delete(id)

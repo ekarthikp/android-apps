@@ -399,7 +399,7 @@ private fun ImportDialog(onDismiss: () -> Unit, onImport: (String) -> Unit) {
 
 private fun shareText(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
-        type = "application/json"
+        type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
         putExtra(Intent.EXTRA_SUBJECT, "MangaZone sources")
     }

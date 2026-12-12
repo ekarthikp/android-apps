@@ -66,7 +66,7 @@ class RssConnector(override val config: SourceConfig, private val http: Http) : 
             title = channelTitle(doc),
             coverUrl = coverOf(doc),
             synopsis = channelDesc?.let { Jsoup.parse(it).text() }?.takeIf { it.isNotBlank() },
-            status = "Ongoing feed",
+            status = "RSS feed",
             webUrl = channelLink(doc) ?: config.baseUrl,
             chapters = chapters,
             oldestFirst = false,
