@@ -35,7 +35,7 @@ class SourceRepository(
     private val settings: SettingsRepository,
 ) {
     private val dao = db.sourceDao()
-    private val json = AppJson.instance
+    private val serializer = AppJson.instance
 
     fun observeSources(): Flow<List<SourceEntity>> = dao.observeAll()
 
@@ -56,7 +56,7 @@ class SourceRepository(
             lang = n.lang,
             syncedAt = syncedAt,
             origin = origin,
-            configJson = json.encodeToString(SourceConfig.serializer(), n),
+            configJson = serializer.encodeToString(SourceConfig.serializer(), n),
             sortOrder = sortOrder,
         )
     }
@@ -108,11 +108,11 @@ class SourceRepository(
     }
 
     fun exportJson(sources: List<SourceEntity>): String =
-        json.encodeToString(ListSerializer(SourceConfig.serializer()), sources.map { it.toConfig() })
+        serializer.encodeToString(ListSerializer(SourceConfig.serializer()), sources.map { it.toConfig() })
 
     /** Accepts a JSON array of sources, one source object, or {"sources": [...]}. Returns how many were saved. */
     suspend fun importJson(text: String): Int {
-        val configs = parseSourceList(json.parseToJsonElement(text.trim()))
+        val configs = parseSourceList(serializer.parseToJsonElement(text.trim()))
         if (configs.isEmpty()) throw ConnectorException("No sources found in that JSON")
         configs.forEach { save(it, existingId = null) }
         return configs.size
@@ -126,11 +126,11 @@ class SourceRepository(
         }
         if (array != null) {
             return array.mapNotNull { el ->
-                runCatching { json.decodeFromJsonElement(SourceConfig.serializer(), el) }.getOrNull()
+                runCatching { serializer.decodeFromJsonElement(SourceConfig.serializer(), el) }.getOrNull()
             }.filter { it.baseUrl.isNotBlank() }
         }
         if (root is JsonObject) {
-            val single = runCatching { json.decodeFromJsonElement(SourceConfig.serializer(), root) }.getOrNull()
+            val single = runCatching { serializer.decodeFromJsonElement(SourceConfig.serializer(), root) }.getOrNull()
             if (single != null && single.baseUrl.isNotBlank()) return listOf(single)
         }
         return emptyList()
@@ -148,7 +148,7 @@ class SourceRepository(
         val now = System.currentTimeMillis()
         try {
             val text = http.getText("$base/api/v1/sources", headers)
-            val remote = parseSourceList(json.parseToJsonElement(text)).map { it.normalized() }
+            val remote = parseSourceList(serializer.parseToJsonElement(text)).map { it.normalized() }
             val existing = dao.getAll().associateBy { it.id }
             var added = 0
             var updated = 0
