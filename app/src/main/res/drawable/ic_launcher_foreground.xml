@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- top panel -->
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M36,31 h36 a4,4 0 0 1 4,4 v11 a4,4 0 0 1 -4,4 h-36 a4,4 0 0 1 -4,-4 v-11 a4,4 0 0 1 4,-4 z" />
+    <!-- speed lines -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M43,45 L50,36 M51,45 L58,36 M59,45 L66,36" />
+    <!-- bottom-left panel -->
+    <path
+        android:fillColor="#22D3EE"
+        android:pathData="M36,54 h12 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-12 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z" />
+    <!-- bottom-right panel -->
+    <path
+        android:fillColor="#F1F5F9"
+        android:pathData="M60,54 h12 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-12 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z" />
+    <!-- dot in white panel -->
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M66,62.5 a3,3 0 1 1 0,6 a3,3 0 1 1 0,-6 z" />
+</vector>
