@@ -322,6 +322,8 @@ run_attempt() {
   device_setup
   grant
   adb logcat -b all -c >/dev/null 2>&1
+  # The screen tests need still pages. Real phones animate, so the robot does too.
+  adb shell settings put global animator_duration_scale 1 >>"$LOG" 2>&1
   start_app
 
   log "robot seed $seed: monkey, $EVENTS events, throttle $THROTTLE ms"

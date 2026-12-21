@@ -10,6 +10,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -514,6 +515,22 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         )
     }
 
+    /** The cursor and the selection handles in the palette's colour. Phones before Android 10 keep the first one. */
+    private fun tintCursor(e: CodeEditText, color: Int) {
+        if (Build.VERSION.SDK_INT < 29) return
+        try {
+            val dp = e.resources.displayMetrics.density
+            val bar = GradientDrawable()
+            bar.setColor(color)
+            bar.cornerRadius = dp
+            bar.setSize((2f * dp).toInt().coerceAtLeast(2), 1)
+            e.setTextCursorDrawable(bar)
+            e.textSelectHandle?.mutate()?.let { h -> h.setTint(color); e.setTextSelectHandle(h) }
+            e.textSelectHandleLeft?.mutate()?.let { h -> h.setTint(color); e.setTextSelectHandleLeft(h) }
+            e.textSelectHandleRight?.mutate()?.let { h -> h.setTint(color); e.setTextSelectHandleRight(h) }
+        } catch (t: Throwable) { }
+    }
+
     /** Cheap: compares with the last applied style. Never calls setText. */
     fun applyStyle(style: EditorStyle) {
         val e = et ?: return
@@ -537,6 +554,7 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         e.setTextColor(style.fg)
         e.setHintTextColor(style.gutterFg)
         e.highlightColor = style.matchBg
+        if (old == null || old.accent != style.accent) tintCursor(e, style.accent)
         sv?.setBackgroundColor(style.bg)
         e.gutterBg = style.gutterBg
         e.gutterFg = style.gutterFg
@@ -717,7 +735,14 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         val a = ValueAnimator.ofFloat(0f, 1f)
         a.duration = 260
         a.interpolator = DecelerateInterpolator(1.6f)
-        a.addUpdateListener { v -> span.grow = v.animatedValue as? Float ?: 1f; e.invalidate() }
+        a.addUpdateListener { v ->
+            span.grow = v.animatedValue as? Float ?: 1f
+            // The text view keeps a recording of each block of text and plays it back, so redrawing the view is not enough:
+            // putting the span back where it is throws the recording away.
+            val t = e.text
+            val from = t.getSpanStart(span)
+            if (from >= 0) t.setSpan(span, from, t.getSpanEnd(span), t.getSpanFlags(span)) else a.cancel()
+        }
         a.start()
     }
 

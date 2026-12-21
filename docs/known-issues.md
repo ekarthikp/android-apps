@@ -68,3 +68,8 @@ Gotchas and their fixes. Added with `log.py issue`.
 - **Seen:** 2026-12-21
 - **What happens:** Drives.watch kept the first listener for ever; after closing and reopening the app nothing was detected. DriveScreenTest failed in the full run and passed alone
 - **Fix or workaround:** Drives keeps a list of listeners; a window takes itself off in onCleared. A singleton must never keep the first screen's callback
+
+### Tick box in a note stayed empty after a tap
+- **Seen:** 2026-12-21
+- **What happens:** With animations on, the line was struck through but the box looked unticked until the page was redrawn. Every CI phone ran with animations off, so no test saw it; the film shoot did.
+- **Fix or workaround:** TextCodeView.pop puts the span back with setSpan on every step (an editable TextView replays a recorded block of text; invalidate() alone does not redraw it). Test: tickedBox_isFilled_withAnimationsOn. The robot now runs with animations on.
