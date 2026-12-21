@@ -83,3 +83,8 @@ Gotchas and their fixes. Added with `log.py issue`.
 - **Seen:** 2026-12-21
 - **What happens:** The main thread waits inside Android (RenderProxy) for the drawing thread, and that one for the display. 10 of 12 runs at full size, 1 of 6 at a quarter of the pixels; Google's Contacts under the same robot froze the system's own window once in 6.
 - **Fix or workaround:** The robot runs with animations on and a quarter of the pixels; a wait for the display counts as an emulator problem and the run is repeated. A run that ends is still needed for a pass.
+
+### Is a robot freeze ours or the emulator's: the control that settles it
+- **Seen:** 2026-12-21
+- **What happens:** A bare text field that sits still never froze (0 of 9 runs), which made our freezes look like our fault. A bare text field with a spinner, so an app that draws all the time, froze in 12 of 12. Unicorn: 5 of 9.
+- **Fix or workaround:** It is the emulator: whatever is drawing when its display stalls gets stuck. Compare with a control that draws as much as the app does, never with one that is idle. The test rig is the branch probe-emulator (BareActivity, probe/run.sh).
