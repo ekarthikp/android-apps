@@ -15,6 +15,7 @@ adb shell appops set $PKG GET_USAGE_STATS allow
 adb shell cmd connectivity airplane-mode enable
 adb shell pm disable-user --user 0 com.google.android.apps.messaging
 adb shell settings put secure show_ime_with_hard_keyboard 0
+for k in $(adb shell ime list -s -a | tr -d '\r'); do adb shell pm disable-user --user 0 "${k%%/*}"; done
 for s in window_animation_scale transition_animation_scale; do adb shell settings put global $s 0; done
 adb shell settings put global animator_duration_scale 1
 D0=/data/media/0
@@ -31,7 +32,9 @@ for want in "Row 47.jpg" "Cat, asleep.jpg" "Good morning (37).jpg" "/Fireworks.m
     adb shell "content call --method scan_file --uri content://media --arg \"/storage/emulated/0/$rel\"" >/dev/null < /dev/null; sleep 2
   done
 done
-adb shell "ls -la $D0/DCIM/Camera $D0/Download" > "$OUT/files.txt"
+adb shell "echo 3 > /proc/sys/vm/drop_caches"
+adb shell "ls -la /sdcard/Download" >> "$OUT/files.txt"
+adb shell "ls -la $D0/DCIM/Camera $D0/Download" >> "$OUT/files.txt"
 adb shell "content query --uri content://media/external/files --projection _data:_size:date_modified:date_added:media_type --where \"_size>0\"" | head -80 > "$OUT/index.txt"
 adb shell settings put system screen_off_timeout 2147483647
 adb shell settings put secure immersive_mode_confirmations confirmed

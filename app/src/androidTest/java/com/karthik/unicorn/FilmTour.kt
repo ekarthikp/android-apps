@@ -117,7 +117,7 @@ class FilmTour {
         return MediaIndex.Totals(b, n)
     }
     private fun full() { ui { drives[0] = phone(3.1); put(HomeData, "totals", totals(97.0, 78.0, 13.0, 2951, 214)) } }
-    private fun roomy() { ui { drives[0] = phone(95.2); put(HomeData, "totals", totals(82.3, 0.6, 13.0, 37, 209)) } }
+    private fun roomy() { ui { drives[0] = phone(96.1); put(HomeData, "totals", totals(81.4, 0.6, 13.0, 37, 208)) } }
 
     private fun tapBox(e: CodeEditText, item: String) {
         val lay = e.layout ?: return
@@ -198,6 +198,22 @@ class FilmTour {
             for (p in palettes) { look(p.first, p.second); shot("home-" + tag(p), 900) }
             look("opal", ThemeMode.DARK)
         }
+        // The same page with other letters, corners and icons as well.
+        step("home styles") {
+            roomy(); rest(600)
+            val plain = LookStore.prefs
+            val dressed = listOf(
+                Triple("bubblegum" to ThemeMode.LIGHT, FontChoice.ROUND, 1.6f), Triple("blueprint" to ThemeMode.DARK, FontChoice.MONO, 0.2f), Triple("matcha" to ThemeMode.LIGHT, FontChoice.BOOK, 1f),
+                Triple("cola" to ThemeMode.DARK, FontChoice.ROUND, 1.3f), Triple("reef" to ThemeMode.LIGHT, FontChoice.UNICORN, 1.4f), Triple("phosphor" to ThemeMode.DARK, FontChoice.MONO, 0.4f),
+                Triple("marigold" to ThemeMode.LIGHT, FontChoice.UNICORN, 1f), Triple("lavender" to ThemeMode.LIGHT, FontChoice.ROUND, 1.6f), Triple("midnight" to ThemeMode.DARK, FontChoice.BOOK, 0.6f),
+            )
+            for ((p, f, c) in dressed) {
+                ui { LookStore.update { it.copy(font = f, corners = c) } }
+                look(p.first, p.second); shot("styled-" + tag(p), 1200)
+            }
+            ui { LookStore.update { it.copy(font = plain.font, corners = plain.corners) } }
+            look("opal", ThemeMode.DARK)
+        }
         step("files palettes") {
             ui { vm().browsePath(at("Download")) }
             wait("list") { has("stuff.zip") }
@@ -242,7 +258,8 @@ class FilmTour {
             pad.onActivity { a -> box = findCodeEditText(a.window.decorView) }
             val e = box ?: throw AssertionError("no editor")
             grab("type-000", 200)
-            val script = "# Sunday\n\n- [ ] Delete the fireworks\n- [ ] Back up the photos\n- [ ] Call Mum"
+            // The editor starts the next line with a box by itself.
+            val script = "# Sunday\n\n- [ ] Delete the fireworks\nBack up the photos\nCall Mum"
             ins.runOnMainSync { e.text.replace(0, e.text.length, ""); e.setSelection(0) }
             var n = 0
             for (ch in script) {
