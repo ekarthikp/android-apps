@@ -21,3 +21,5 @@ What is settled, with the date and why. Added with `log.py decision`.
 | 2026-12-21 | The store build is shrunk with R8 but not renamed | Play asks for smaller code from February 2027; keeping names keeps crash notes readable |
 | 2026-12-21 | Images and Videos open as a wall without names, newest first; each library page keeps its own view | photos are found by eye and date, not by file name |
 | 2026-12-21 | An AI answer can be flagged and hidden inside the app; sending the report is up to the person | Google Play wants in-app flagging for generated text, and the app has no internet permission |
+| 2026-12-21 | The bin keeps a list of its files inside itself (.UnicornTrash/.where) | After a reinstall, or with a drive unplugged while the bin was open, deleted files were left on the drive unseen and took room for ever |
+| 2026-12-21 | A setup file (.unicorn) carries colours, tags, places and folder looks to another phone | Android backup is off for privacy; people lose their set-up when they change phones, and the Play version needs one reinstall |

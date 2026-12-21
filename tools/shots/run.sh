@@ -12,6 +12,10 @@ adb install -r -t -g "$APP" && adb install -r -t -g "$TEST"
 adb shell appops set --uid $PKG MANAGE_EXTERNAL_STORAGE allow
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell appops set $PKG GET_USAGE_STATS allow
+# Nothing here needs a network, and Google's Messages app would fetch hundreds of emoji in the middle of the pictures.
+adb shell cmd connectivity airplane-mode enable
+adb shell pm disable-user --user 0 com.google.android.apps.messaging
+[ "${KEYS:-soft}" = hard ] && adb shell settings put secure show_ime_with_hard_keyboard 0
 for d in "$SEED"/*/; do adb push "$d" /sdcard/ >/dev/null; done
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null
 adb shell settings put system screen_off_timeout 2147483647
@@ -24,7 +28,7 @@ adb shell cmd uimode night yes
 adb shell settings put global sysui_demo_allowed 1
 D="adb shell am broadcast -a com.android.systemui.demo -e command"
 $D enter >/dev/null; $D clock -e hhmm 0930 >/dev/null; $D battery -e level 100 -e plugged false >/dev/null
-$D network -e wifi show -e level 4 -e fully true >/dev/null; $D network -e mobile show -e datatype 5g -e level 4 -e fully true >/dev/null; $D notifications -e visible false >/dev/null
+$D network -e airplane hide >/dev/null; $D network -e wifi show -e level 4 -e fully true >/dev/null; $D network -e mobile show -e datatype 5g -e level 4 -e fully true >/dev/null; $D notifications -e visible false >/dev/null
 adb logcat -c
 # What the phone said until its last second, and how much memory the computer had left: the only clues when an emulator dies.
 adb logcat -v time > "$OUT/live-log.txt" 2>/dev/null &

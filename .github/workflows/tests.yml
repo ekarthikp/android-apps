@@ -80,7 +80,8 @@ jobs:
           heap-size: 512M
           disable-animations: true
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          # swangle, not swiftshader: with the old renderer this emulator crashes, most times, as the keyboard first slides up.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           # Each line of script runs on its own, so the whole run is one bash script.
           script: bash tools/robot/run_on_emulator.sh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ci-out/seed ci-out/emulator app/build/outputs/apk/mini/app-mini.apk
 
@@ -90,6 +91,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 68
         uses: reactivecircus/android-emulator-runner@v2.38.0
+        env:
+          KEYS: hard # no keyboard on the screen: with it, this renderer crashes
         with:
           api-level: 35
           target: google_apis
@@ -98,6 +101,7 @@ jobs:
           cores: 3
           ram-size: 4096M
           heap-size: 512M
+          enable-hw-keyboard: true
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none

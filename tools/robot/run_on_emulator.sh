@@ -104,6 +104,10 @@ device_setup() {
   adb shell settings put system screen_off_timeout 2147483647 >>"$LOG" 2>&1
   adb shell settings put secure immersive_mode_confirmations confirmed >>"$LOG" 2>&1
   adb shell svc power stayon true >>"$LOG" 2>&1
+  # Nothing here needs a network, and Google's Messages app would fetch hundreds of emoji in the middle of a test.
+  adb shell cmd connectivity airplane-mode enable >>"$LOG" 2>&1
+  adb shell pm disable-user --user 0 com.google.android.apps.messaging >>"$LOG" 2>&1
+  [ "${KEYS:-soft}" = hard ] && adb shell settings put secure show_ime_with_hard_keyboard 0 >>"$LOG" 2>&1
   adb shell input keyevent KEYCODE_WAKEUP >>"$LOG" 2>&1
   adb shell wm dismiss-keyguard >>"$LOG" 2>&1
 }

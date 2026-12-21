@@ -48,3 +48,13 @@ Gotchas and their fixes. Added with `log.py issue`.
 - **Seen:** 2026-12-21
 - **What happens:** tools/check.py cannot see that width or size is not imported
 - **Fix or workaround:** run python3 tools/imports_check.py too
+
+### The CI emulator died in most runs, about 90 seconds in, always as the keyboard first slid up
+- **Seen:** 2026-12-21
+- **What happens:** Android emulator 37.3.10 with -gpu swiftshader_indirect crashes on the host (7 of 11 runs). Network, memory and the app were ruled out by a probe with 14 emulators
+- **Fix or workaround:** Both workflows use -gpu swangle_indirect; the second try uses the old renderer with no on-screen keyboard (KEYS=hard)
+
+### The repository is public, so signing/app.jks and its password are public too
+- **Seen:** 2026-12-21
+- **What happens:** Anyone could sign an update for the installed app, and take the paid app from the build branch for free
+- **Fix or workaround:** Play release: let Google create the app signing key, never upload app.jks as signing key; make the repository private (docs/play-store/steps.md)
