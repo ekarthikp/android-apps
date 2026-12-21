@@ -29,10 +29,13 @@
 - 2026-12-04 - Stability steps 2-4: CI runs 92 Robolectric tests, 10 Compose screen tests and a 3x6000-event monkey robot on an emulator; all green on e8f409a
 - 2026-12-05 - Brief 023: Brief A of docs/text-editor-design.md is implemented: TextEngine.kt (pure Kotlin engine exactly as the spec's engine API), Fs.readBytes/Fs.…
 - 2026-12-05 - Brief 024: Brief B of docs/text-editor-design.md is implemented: the rewritten TextEditor.kt keeping the contract plus onOpenHex: ((String) -> Unit)? …
+- 2026-12-21 - Unicorn 2.0: new look and shell, Theme Studio, search in plain words, reliable copies with history and undo, swipe to tidy, Unicorn Text as its own app, books and Word files, drives detected as they are plugged in, setups that move between phones
 
 ## Next
 
-- Device feedback on 1.1; then index database for instant search, RAR5, OCR and semantic search
+- Karthik: make the GitHub repository private, give a support email (res/values/strings.xml support_email, privacy policy, store page), then follow docs/play-store/steps.md
+- Feedback from the real phone on 2.0: glass bar, drives, Shizuku, Gemma, long copies with the app swiped away
+
 
 
 ## Log
@@ -41,3 +44,4 @@
 - 2026-11-26 - v1.0 built on CI (commit d2e8512b38f15cfad9f43c9644c7da9a863459e0): 12 briefs accepted, 10 reviewed, contract audit clean. Open: device testing; v2 = network features, background music service, RAR5.
 - 2026-11-26 - v1.1 built on CI (commit 15f8872): briefs 013-019 accepted and reviewed, audit-1.1 clean after 6 fixes. Open: device test of the Shizuku helper, Media3 playback, bundle installs and the Claude hand-off.
 - 2026-12-04 - Stability plan steps 2-4 done and green; fixed toast off main thread, drawer snap with animations off, vault/editor stuck states in tests
+- 2026-12-21 - 2.0.0 (versionCode 7) finished on 548f3ee: 190 unit tests, 37 screen tests, 28,000 robot taps, no crash. Found and fixed on the way: drives unheard after reopening, copies stopped by swiping the app away, bins orphaned by a reinstall. Not yet run on a real phone
