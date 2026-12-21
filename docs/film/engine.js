@@ -8,9 +8,9 @@ export const lin=(h)=>{const n=parseInt(h.slice(1),16);const f=(v)=>{v/=255;retu
 export const mixc=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 
 const COMMON=`precision highp float;precision highp int;precision highp sampler2DShadow;precision highp sampler2DArray;
-uniform sampler2D env;uniform sampler2DShadow shK,shA;uniform vec3 L,La,keyC,ambC;uniform float keyI,ambI,envI,aW;uniform vec3 eye;uniform vec2 kTx;uniform float turn;uniform vec4 wave;
+uniform sampler2D env;uniform sampler2DShadow shK,shA;uniform vec3 L,La,keyC,ambC;uniform float keyI,ambI,envI,envS,aW;uniform vec3 eye;uniform vec2 kTx;uniform float turn;uniform vec4 wave;
 in vec3 vP;in vec3 vN;in vec4 vK;in vec4 vA;
-vec3 E(vec3 d,float r){d/=abs(d.x)+abs(d.y)+abs(d.z);vec2 e=d.y>=0.?d.xz:(1.-abs(d.zx))*vec2(d.x<0.?-1.:1.,d.z<0.?-1.:1.);vec3 c=textureLod(env,e*.5+.5,r*6.).rgb;return c*c*3.4;}
+vec3 E(vec3 d,float r){d/=abs(d.x)+abs(d.y)+abs(d.z);vec2 e=d.y>=0.?d.xz:(1.-abs(d.zx))*vec2(d.x<0.?-1.:1.,d.z<0.?-1.:1.);vec3 c=textureLod(env,e*.5+.5,max(r,envS*1.12)*6.).rgb;c*=c*3.4;return mix(c,dot(c,vec3(.3,.5,.2))*vec3(.86,.88,1.16),envS);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float inBox(vec3 q){return step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.)*step(q.z,1.);}
 float keyS2(vec3 N,float rad){vec3 q=vK.xyz/vK.w*.5+.5;float b=.0016+.004*(1.-max(dot(N,L),0.));float a=(ign(gl_FragCoord.xy)+turn)*6.2831853;vec2 o=vec2(cos(a),sin(a))*kTx*rad;float s=texture(shK,vec3(q.xy+o,q.z-b))+texture(shK,vec3(q.xy-o,q.z-b));return mix(1.,s*.5,inBox(q));}
@@ -56,7 +56,7 @@ export class Stage{
     const sm=n=>{const t=new THREE.WebGLRenderTarget(n,n,{depthTexture:new THREE.DepthTexture(n,n,THREE.UnsignedIntType)});t.depthTexture.compareFunction=THREE.LessEqualCompare;t.depthTexture.minFilter=t.depthTexture.magFilter=THREE.LinearFilter;return t};
     this.sK=sm(shadow);this.sA=sm(ambShadow);this.lc=new THREE.OrthographicCamera(-1,1,1,-1,1,80);
     this.cam=new THREE.PerspectiveCamera(26,W/H,.5,120);this.scene=new THREE.Scene();
-    this.G={env:{value:this.studio()},shK:{value:this.sK.depthTexture},shA:{value:this.sA.depthTexture},lmK:{value:new THREE.Matrix4()},lmA:{value:new THREE.Matrix4()},L:{value:new V3()},La:{value:new V3(0,0,1)},keyC:{value:new V3(1,.97,.93)},ambC:{value:new V3(.75,.78,1)},keyI:{value:1.7},ambI:{value:.62},envI:{value:1},aW:{value:.72},eye:{value:new V3()},turn:{value:0},kTx:{value:new THREE.Vector2(1/shadow,1/shadow)},wave:{value:new THREE.Vector4(0,0,-10,1)}};
+    this.G={env:{value:this.studio()},shK:{value:this.sK.depthTexture},shA:{value:this.sA.depthTexture},lmK:{value:new THREE.Matrix4()},lmA:{value:new THREE.Matrix4()},L:{value:new V3()},La:{value:new V3(0,0,1)},keyC:{value:new V3(1,.97,.93)},ambC:{value:new V3(.75,.78,1)},keyI:{value:1.7},ambI:{value:.62},envI:{value:1},envS:{value:0},aW:{value:.72},eye:{value:new V3()},turn:{value:0},kTx:{value:new THREE.Vector2(1/shadow,1/shadow)},wave:{value:new THREE.Vector4(0,0,-10,1)}};
     this.key=new V3(-.42,.62,.78).normalize();this.exposure=1;this.bloom=.10;this.vig=.32;this.grain=1;
     const tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
     this.fs=new THREE.Mesh(tri);this.fs.frustumCulled=false;this.fsS=new THREE.Scene();this.fsS.add(this.fs);this.fsC=new THREE.Camera();

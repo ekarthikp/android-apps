@@ -129,6 +129,8 @@ function room(t){const far=Math.hypot(PW,PH)*.62;const w=(a,b,t0,d,c)=>({a,b,r:t
 export const waveNow=t=>room(t);
 const proj=v=>{const c=S.cam;c.updateMatrixWorld();v.project(c);return[(v.x*.5+.5)*PW,(v.y*.5+.5)*PH]};
 export function set(t){const tf=S.frameT??t;t=snap(t,tf);const G=S.G,c=S.cam;
+  // while the phone spins its flat sides mirror one studio light after the other: silver then, not green and brown
+  G.envS.value=smooth(seg(t,6.98,7.08))*(1-smooth(seg(t,7.48,7.58)));
   c.fov=26;c.up.set(0,1,0);S.vig=.32;S.exposure=1;S.bloom=.10;
   let camX=0,camY=0,push=1,lookY=0;
   if(t<DROP)push=mix(1.03,.975,smooth(seg(t,0,DROP)));else if(t<DOCK)push=mix(.975,1.0,smoother(seg(t,DROP,4.9)));
