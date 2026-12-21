@@ -40,6 +40,16 @@ import kotlinx.coroutines.launch
  * process alive and show it in a notification while the user is in another app.
  */
 object OpBus {
+    internal const val CHANNEL = "file_ops"
+
+    internal fun channel(nm: NotificationManager) {
+        if (nm.getNotificationChannel(CHANNEL) != null) return
+        val ch = NotificationChannel(CHANNEL, "File operations", NotificationManager.IMPORTANCE_LOW)
+        ch.description = "Progress of copy, move, delete and zip"
+        ch.setShowBadge(false)
+        nm.createNotificationChannel(ch)
+    }
+
     /** The view model mirrors its op state here. null = nothing running. */
     val state: MutableStateFlow<OpState?> = MutableStateFlow(null)
 
@@ -73,6 +83,31 @@ object OpBus {
     }
 }
 
+/** Says how a long job ended when nobody was looking. Without a sound: it waits in the shade, and a tap opens the app. */
+object JobDone {
+    private const val ID = 4102
+
+    fun tell(ctx: Context, text: String, bad: Boolean) {
+        try {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            OpBus.channel(nm)
+            val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            val pi = PendingIntent.getActivity(ctx, 2, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            nm.notify(
+                ID,
+                NotificationCompat.Builder(ctx, OpBus.CHANNEL).setSmallIcon(R.drawable.ic_tile)
+                    .setContentTitle(if (bad) "Not everything went through" else "Finished").setContentText(text)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                    .setContentIntent(pi).setAutoCancel(true).setSilent(true).setPriority(NotificationCompat.PRIORITY_LOW).build(),
+            )
+        } catch (t: Throwable) { } // not allowed to notify: the app itself says it when it opens
+    }
+
+    fun clear(ctx: Context) {
+        try { (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(ID) } catch (t: Throwable) { }
+    }
+}
+
 /**
  * Foreground service (type dataSync) that only reflects [OpBus.state]: it does not run the operation.
  * Android 14+: needs FOREGROUND_SERVICE_DATA_SYNC and the type in the manifest.
@@ -81,7 +116,6 @@ object OpBus {
  */
 class OpService : Service() {
     companion object {
-        private const val CHANNEL = "file_ops"
         private const val NOTIFICATION_ID = 4101
         private const val ACTION_CANCEL = "com.karthik.unicorn.OP_CANCEL"
         private const val MIN_UPDATE_MS = 500L
@@ -165,16 +199,7 @@ class OpService : Service() {
     }
 
     private fun ensureChannel() {
-        if (Build.VERSION.SDK_INT < 26) return
-        try {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (nm.getNotificationChannel(CHANNEL) == null) {
-                val ch = NotificationChannel(CHANNEL, "File operations", NotificationManager.IMPORTANCE_LOW)
-                ch.description = "Progress of copy, move, delete and zip"
-                ch.setShowBadge(false)
-                nm.createNotificationChannel(ch)
-            }
-        } catch (t: Throwable) { }
+        try { OpBus.channel(getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager) } catch (t: Throwable) { }
     }
 
     private fun build(st: OpState?): Notification {
@@ -183,7 +208,7 @@ class OpService : Service() {
         val openPi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val cancel = Intent(this, OpService::class.java).setAction(ACTION_CANCEL)
         val cancelPi = PendingIntent.getService(this, 1, cancel, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val b = NotificationCompat.Builder(this, CHANNEL)
+        val b = NotificationCompat.Builder(this, OpBus.CHANNEL)
             .setSmallIcon(R.drawable.ic_tile)
             .setContentTitle(st?.title ?: "Working")
             .setContentText(st?.detail ?: "")

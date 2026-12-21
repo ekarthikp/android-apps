@@ -112,8 +112,15 @@ class MainActivity : ComponentActivity() {
         vm.onResume()
     }
 
+    override fun onStart() {
+        super.onStart()
+        Jobs.visible = true
+        JobDone.clear(this)
+    }
+
     override fun onStop() {
         super.onStop()
+        Jobs.visible = false
         // Leaving the app locks the vault.
         // (Skipped once when a vault file was just handed to another app, or that app could not read it.)
         if (!isChangingConfigurations && !vm.consumeVaultHold()) {

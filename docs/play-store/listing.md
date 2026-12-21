@@ -21,7 +21,7 @@ FIND THINGS
 MOVE THINGS WITHOUT WORRY
 • Undo a delete, a move, a rename or a copy, even days later, from History
 • Moving to another drive? Each file is read back and compared before the original goes
-• If a copy is cut short, Unicorn offers to carry on and skips what already made it
+• Copies go on when you close the app, and tell you how they went. If one is cut short, Unicorn offers to carry on and skips what already made it
 • It warns you before a copy, not after: not enough room, a file too big for the card, a name the drive can't hold
 • Deleted files wait 30 days in the bin
 

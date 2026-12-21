@@ -4,10 +4,16 @@ import android.content.Context
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.sync.Mutex
 
 enum class OpPhase { WAITING, RUNNING, PAUSED, DONE, FAILED, STOPPED }
 
@@ -45,6 +51,29 @@ class Op(val id: Int, val title: String, val big: Boolean) {
                 else -> "${s / 3600} h ${(s % 3600) / 60} min left"
             }
         }
+}
+
+/**
+ * Jobs live here and not in a window: a copy goes on when the app is swiped away ([OpService] keeps the process
+ * alive), and the next window finds it still running. Main thread.
+ */
+internal object Jobs {
+    val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val ops: SnapshotStateList<Op> = mutableStateListOf<Op>()
+    val bigLane = Mutex()
+    val quickLane = Mutex()
+    private var last = 0
+
+    /** The window that is open now; it is told how a job ended. */
+    var window: ExplorerViewModel? = null
+
+    /** The app is on screen. When it is not, a long job says in a notification how it went. */
+    var visible = false
+
+    /** A job that ended with failures while no window was open: shown when one opens. */
+    var missed: Op? = null
+
+    fun add(title: String, big: Boolean): Op = Op(++last, title, big).also { ops.add(it) }
 }
 
 /** Bytes per second, smoothed so the time left does not jump about. */

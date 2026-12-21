@@ -23,3 +23,4 @@ What is settled, with the date and why. Added with `log.py decision`.
 | 2026-12-21 | An AI answer can be flagged and hidden inside the app; sending the report is up to the person | Google Play wants in-app flagging for generated text, and the app has no internet permission |
 | 2026-12-21 | The bin keeps a list of its files inside itself (.UnicornTrash/.where) | After a reinstall, or with a drive unplugged while the bin was open, deleted files were left on the drive unseen and took room for ever |
 | 2026-12-21 | A setup file (.unicorn) carries colours, tags, places and folder looks to another phone | Android backup is off for privacy; people lose their set-up when they change phones, and the Play version needs one reinstall |
+| 2026-12-21 | Jobs belong to the app, not to the window (Ops.kt, Jobs) | Swiping the app away silently stopped a copy; now it goes on, the next window shows it, and a quiet notification says how it ended |

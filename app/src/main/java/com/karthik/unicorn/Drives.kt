@@ -29,11 +29,18 @@ object Drives {
     private var receiver: BroadcastReceiver? = null
     private var callback: Any? = null
 
-    /** `onChange` runs on the main thread, a moment after the last thing that happened. Safe to call twice. */
-    fun watch(ctx: Context, onChange: () -> Unit) {
-        val app = ctx.applicationContext
-        if (receiver != null) return
-        val tell = Runnable { try { onChange() } catch (t: Throwable) { } }
+    /** Every open window that wants to know. A closed one takes itself off, a new one puts itself on. */
+    private val listeners = LinkedHashSet<() -> Unit>()
+
+    /** Main thread. `onChange` runs there too, a moment after the last thing that happened. Call what comes back to stop. */
+    fun watch(ctx: Context, onChange: () -> Unit): () -> Unit {
+        listeners.add(onChange)
+        if (receiver == null) register(ctx.applicationContext)
+        return { listeners.remove(onChange) }
+    }
+
+    private fun register(app: Context) {
+        val tell = Runnable { for (l in listeners.toList()) try { l() } catch (t: Throwable) { } }
         val later = { ms: Long ->
             main.removeCallbacks(tell)
             main.postDelayed(tell, ms)

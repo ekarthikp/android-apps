@@ -63,3 +63,8 @@ Gotchas and their fixes. Added with `log.py issue`.
 - **Seen:** 2026-12-21
 - **What happens:** With swiftshader_indirect: frosted glass on, 15 of 19 runs died as the keyboard came up; glass off, 0 of 4; stock apps' keyboards, 0 of 4; glass on without an on-screen keyboard, 0 of 4. With swangle_indirect and glass on, 0 of 3
 - **Fix or workaround:** Test on swangle_indirect. The old software renderer is at fault, not a phone's; the glass now rests while a keyboard is up anyway
+
+### Only the first window of a process heard about drives being plugged in
+- **Seen:** 2026-12-21
+- **What happens:** Drives.watch kept the first listener for ever; after closing and reopening the app nothing was detected. DriveScreenTest failed in the full run and passed alone
+- **Fix or workaround:** Drives keeps a list of listeners; a window takes itself off in onCleared. A singleton must never keep the first screen's callback

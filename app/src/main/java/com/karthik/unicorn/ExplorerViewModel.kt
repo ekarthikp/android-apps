@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -20,7 +21,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -243,10 +243,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     var confirmPrompt by mutableStateOf<ConfirmPrompt?>(null)
 
     /** Jobs waiting, running or just finished with something to say. Big ones (copies, zips) run one after another. */
-    val ops = mutableStateListOf<Op>()
-    private var nextOp = 1
-    private val bigLane = Mutex()
-    private val quickLane = Mutex()
+    val ops: SnapshotStateList<Op> get() = Jobs.ops
     val messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 16)
 
     /** Drives that are plugged in but cannot be opened. */
@@ -262,6 +259,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     /** One found on the phone right after installing, offered on the home screen. */
     var setupFound: SetupFile? by mutableStateOf<SetupFile?>(null)
         private set
+    private var stopWatching: () -> Unit = {}
     private var started = false
     /** Per pane id: the visible list last seen and its paths, so pruning does not rebuild the set on every tap. */
     private val visiblePathSets = HashMap<Int, Pair<List<FileItem>, HashSet<String>>>()
@@ -272,7 +270,8 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         panes.add(Pane(0, Loc.Dir(Fs.primaryRoot())))
         try { Access.init(app) } catch (t: Throwable) { }
         try { Gemma.init(app) } catch (t: Throwable) { }
-        Drives.watch(app) { refreshVolumes(tell = true) }
+        Jobs.window = this
+        stopWatching = Drives.watch(app) { refreshVolumes(tell = true) }
         // Selection that cannot lie: whenever a pane's visible items change (hidden files switched off,
         // filter changed, reload), drop selected paths that are no longer shown, so the bars and the
         // actions always count the same items.
@@ -335,6 +334,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 if (n != null && ops.none { it.big && it.active }) unfinished = n
             }
             if (LookStore.newHere) offerSetup()
+            Jobs.missed?.let { showProblems = it; Jobs.missed = null }
             for (p in panes) load(p)
             later?.let { it(); later = null }
         } else if (dest is Dest.Browser) {
@@ -378,6 +378,12 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         setupAsked = null
         setupFound = null
         LookStore.settledIn()
+    }
+
+    /** The window is closed for good. Jobs go on without it (see Jobs). */
+    override fun onCleared() {
+        stopWatching()
+        if (Jobs.window === this) Jobs.window = null
     }
 
     /** tell = say it when a drive appeared or went away since the last look. */
@@ -832,10 +838,9 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
      * (rename, bin, new folder) run at once in their own lane, so nothing waits for a long copy.
      */
     private fun runOp(title: String, big: Boolean = false, verify: Boolean = false, skipSame: Boolean = false, fixName: ((String) -> String)? = null, body: (OpCtx) -> UiMessage?) {
-        val op = Op(nextOp++, title, big)
-        ops.add(op)
-        viewModelScope.launch {
-            (if (big) bigLane else quickLane).withLock {
+        val op = Jobs.add(title, big)
+        Jobs.scope.launch {
+            (if (big) Jobs.bigLane else Jobs.quickLane).withLock {
                 if (op.stop.get()) { ops.remove(op); return@withLock }
                 op.phase = if (op.hold.get()) OpPhase.PAUSED else OpPhase.RUNNING
                 val startedAt = SystemClock.uptimeMillis()
@@ -901,18 +906,22 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 op.phase = if (problems.isNotEmpty()) OpPhase.FAILED else if (op.stop.get()) OpPhase.STOPPED else OpPhase.DONE
                 // Jobs with failures stay in the list until they have been looked at.
                 if (problems.isEmpty()) ops.remove(op)
-                reloadAll(silent = true)
-                for (p in panes) if (p.filtering && (p.searchEverywhere || p.loc is Loc.Dir)) runSearch(p, keep = true)
-                refreshVolumes()
-                val msg = result
-                when {
-                    problems.isNotEmpty() -> messages.tryEmit(
-                        UiMessage(if (fatal != null) fatal.reason + ". " + (msg?.text ?: "") else msg?.text ?: "Some files failed", "See which", bad = true) { showProblems = op },
-                    )
-                    msg != null -> messages.tryEmit(msg)
-                }
+                val said = result
+                val text = if (problems.isEmpty()) said?.text ?: "" else if (fatal != null) fatal.reason + ". " + (said?.text ?: "") else said?.text ?: "Some files failed"
+                val window = Jobs.window
+                if (window != null) window.jobEnded(op, text, said) else if (problems.isNotEmpty()) Jobs.missed = op
+                if (big && !Jobs.visible && (!op.stop.get() || fatal != null) && SystemClock.uptimeMillis() - startedAt > 3000) JobDone.tell(ctx, text.ifEmpty { op.title }, problems.isNotEmpty() || said?.bad == true)
             }
         }
+    }
+
+    /** A job is over, started here or in a window that has been closed since. */
+    private fun jobEnded(op: Op, text: String, said: UiMessage?) {
+        reloadAll(silent = true)
+        for (p in panes) if (p.filtering && (p.searchEverywhere || p.loc is Loc.Dir)) runSearch(p, keep = true)
+        refreshVolumes()
+        if (op.problems.isNotEmpty()) messages.tryEmit(UiMessage(text, "See which", bad = true) { showProblems = op })
+        else if (said != null) messages.tryEmit(said)
     }
 
     /** The finished job whose failures are being shown. */
@@ -1046,7 +1055,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 CopyNote.clear(ctx)
                 val stopped = !o.cb.isActive()
                 MediaSync.scan(ctx, made.map { it.second } + (if (move) made.map { it.first.path } else emptyList()), wait = false)
-                if (failed.isNotEmpty()) o.retry = { transfer(failed.mapNotNull { Fs.itemOf(it.path) }, dest, move, Conflict.REPLACE, true) { } }
+                if (failed.isNotEmpty()) o.retry = { (Jobs.window ?: this@ExplorerViewModel).transfer(failed.mapNotNull { Fs.itemOf(it.path) }, dest, move, Conflict.REPLACE, true) { } }
                 o.onMain {
                     if (move) for ((src, np) in made) Store.pathChanged(src.path, np)
                     done()

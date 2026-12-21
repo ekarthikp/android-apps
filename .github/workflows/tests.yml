@@ -4,6 +4,7 @@ name: Tests
 on:
   push:
     branches-ignore: ["apk-builds-*", "test-results-*", "screens-*"]
+    paths-ignore: ["docs/**", ".omega/**", ".claude/**", "*.md"] # words alone do not need a new build
   workflow_dispatch:
 permissions:
   contents: write

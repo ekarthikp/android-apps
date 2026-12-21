@@ -36,7 +36,7 @@ Design rules are in `docs/design.md`. Where things live now:
 | `MainActivity.kt`, `Dock.kt`, `HomeScreen.kt`, `ToolsScreen.kt` | The frame, the bar at the bottom (go, act on a selection, drop), Home and Tools |
 | `BrowserScreen/List/Dialogs.kt` | Folders, search and the photo wall. `viewOf(loc)` says how a place is shown |
 | `Drives.kt` | Which drives are plugged in, and why one cannot be read |
-| `Ops.kt`, `History.kt`, `Recents.kt` | Running jobs with pause and resume; the last 300 things done, with undo; what was opened and where it was left |
+| `Ops.kt`, `History.kt`, `Recents.kt` | Running jobs with pause and resume (`Jobs` outlives the window, so a copy goes on when the app is swiped away); the last 300 things done, with undo; what was opened and where it was left |
 | `SmartQuery.kt`, `InsideSearch.kt`, `MediaIndex.kt` | Search in plain words, words inside files, the phone's own media index |
 | `Pad.kt`, `NoteText/Ink/Spans.kt`, `TextExtras.kt` | Unicorn Text: its shelf, notes that look finished while they are written, read aloud, print |
 | `DocRich.kt`, `DocView.kt`, `OfficeViewer.kt` | Word, OpenDocument, RTF and EPUB as headings, lists, tables and pictures |
