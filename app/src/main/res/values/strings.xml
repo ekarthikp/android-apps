@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Unicorn Explorer</string>
+    <!-- Where questions and reports go. While it is empty, "Write to us" is not shown. -->
+    <string name="support_email" translatable="false"></string>
     <string name="text_app_name">Unicorn Text</string>
     <string name="tile_label">Unicorn Explorer</string>
     <string name="save_to_label">Save to a folder</string>

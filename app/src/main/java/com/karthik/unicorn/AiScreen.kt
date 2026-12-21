@@ -2,6 +2,7 @@
 
 package com.karthik.unicorn
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -66,7 +67,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
-private class AiMsg(val id: Long, val fromUser: Boolean, val text: String, val error: Boolean = false)
+private class AiMsg(val id: Long, val fromUser: Boolean, val text: String, val error: Boolean = false, val hidden: Boolean = false)
 
 private enum class AiPurpose { CHAT, NAME }
 
@@ -290,6 +291,7 @@ private fun AiChatPane(filePath: String?, state: GemmaState, onRenamed: (String,
     var suggestion: String? by remember { mutableStateOf<String?>(null) }
     var renaming: Boolean by remember { mutableStateOf(false) }
     var nextId: Long by remember { mutableStateOf(1L) }
+    var flagged: AiMsg? by remember { mutableStateOf<AiMsg?>(null) }
     val listState = rememberLazyListState()
     val busy = job != null
 
@@ -324,7 +326,7 @@ private fun AiChatPane(filePath: String?, state: GemmaState, onRenamed: (String,
         for (i in 0 until msgs.size - 1) {
             val a = msgs[i]
             val b = msgs[i + 1]
-            if (a.fromUser && !b.fromUser && !b.error && b.text.isNotBlank()) history.add(a.text to b.text)
+            if (a.fromUser && !b.fromUser && !b.error && !b.hidden && b.text.isNotBlank()) history.add(a.text to b.text)
         }
         msgs.add(AiMsg(nextId++, true, req.display))
         val replyId = nextId++
@@ -423,8 +425,10 @@ private fun AiChatPane(filePath: String?, state: GemmaState, onRenamed: (String,
             else LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(msgs.toList(), key = { x: AiMsg -> x.id }) { m: AiMsg ->
                     val last = m === msgs.lastOrNull()
+                    val done = !m.fromUser && !m.error && !m.hidden && !(busy && last) && m.text.isNotBlank()
                     AiBubble(
                         msg = m, writing = busy && last && !m.fromUser,
+                        onCopy = if (done) ({ copyText(ctx, "Answer", m.text) }) else null, onFlag = if (done) ({ flagged = m }) else null,
                         onRetry = if (m.error && last && lastFailed != null && !busy) ({
                             val req = lastFailed
                             if (req != null) {
@@ -435,6 +439,12 @@ private fun AiChatPane(filePath: String?, state: GemmaState, onRenamed: (String,
                     )
                 }
             }
+        }
+
+        val bad = flagged
+        if (bad != null) FlagSheet(bad.text, { flagged = null }) {
+            val i = msgs.indexOfFirst { it.id == bad.id }
+            if (i >= 0) msgs[i] = AiMsg(bad.id, false, "", hidden = true)
         }
 
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom) {
@@ -459,8 +469,53 @@ private fun AiChatPane(filePath: String?, state: GemmaState, onRenamed: (String,
     }
 }
 
+/** An answer someone does not want to see: it goes at once, the reason stays on the phone, and it can be sent to the maker. */
 @Composable
-private fun AiBubble(msg: AiMsg, writing: Boolean, onRetry: (() -> Unit)?) {
+private fun FlagSheet(answer: String, onDismiss: () -> Unit, onFlag: () -> Unit) {
+    val ctx = LocalContext.current
+    val look = LocalLook.current
+    val scope = rememberCoroutineScope()
+    var why: String? by remember { mutableStateOf<String?>(null) }
+    val reason = why
+    USheet(onDismiss, if (reason == null) "What's wrong with this answer?" else "It's hidden") {
+        if (reason == null) {
+            for (r in listOf("Offensive or hurtful", "Dangerous or illegal", "Sexual", "Wrong or made up")) SheetRow(Ic.Flag, r) {
+                why = r
+                onFlag()
+                scope.launch(Dispatchers.IO) { AiFlags.add(ctx, r, answer) }
+            }
+            Text("The answer disappears and Gemma won't build on it.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+        } else {
+            Text("Gemma won't build on it any more. Unicorn can't go online, so nothing was sent. If you want us to know, send it yourself.", style = look.body, modifier = Modifier.padding(horizontal = 20.dp))
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Btn("Send the report", Modifier.weight(1f), kind = BtnKind.SOFT) { if (!AiFlags.send(ctx, reason, answer)) toast(ctx, "No app here can send it"); onDismiss() }
+                Btn("Done", Modifier.weight(1f)) { onDismiss() }
+            }
+        }
+    }
+}
+
+/** Flagged answers, kept in a small file on the phone. */
+internal object AiFlags {
+    private const val MAX = 200_000L
+
+    /** Blocking. */
+    fun add(ctx: Context, why: String, answer: String) {
+        try {
+            val f = File(ctx.filesDir, "ai_flags.txt")
+            if (f.length() > MAX) f.delete()
+            f.appendText(java.util.Date().toString() + "\n" + why + "\n" + answer.take(4000) + "\n\n")
+        } catch (t: Throwable) { }
+    }
+
+    fun send(ctx: Context, why: String, answer: String): Boolean {
+        val text = "Flagged as: $why\n\nThe answer:\n" + answer.take(4000)
+        return Opener.write(ctx, "Unicorn: a flagged AI answer", text)
+    }
+}
+
+@Composable
+private fun AiBubble(msg: AiMsg, writing: Boolean, onCopy: (() -> Unit)?, onFlag: (() -> Unit)?, onRetry: (() -> Unit)?) {
     val look = LocalLook.current
     val fg = if (msg.fromUser) look.onAccentSoft else if (msg.error) look.onDangerSoft else look.ink
     Box(Modifier.fillMaxWidth(), contentAlignment = if (msg.fromUser) Alignment.CenterEnd else Alignment.CenterStart) {
@@ -469,9 +524,14 @@ private fun AiBubble(msg: AiMsg, writing: Boolean, onRetry: (() -> Unit)?) {
             (if (msg.fromUser) Modifier.widthIn(max = 320.dp).clip(look.panelShape).background(look.accentSoft) else if (msg.error) Modifier.fillMaxWidth().clip(look.panelShape).background(look.dangerSoft) else Modifier.fillMaxWidth())
                 .padding(horizontal = if (msg.fromUser || msg.error) 15.dp else 4.dp, vertical = 10.dp),
         ) {
-            if (msg.text.isEmpty() && writing) HornProgress(-1f, Modifier.width(110.dp), height = 14.dp)
+            if (msg.hidden) Text("You flagged this answer, so it's hidden.", style = look.small)
+            else if (msg.text.isEmpty() && writing) HornProgress(-1f, Modifier.width(110.dp), height = 14.dp)
             else SelectionContainer { Text(msg.text, style = look.body.copy(color = fg)) }
             if (onRetry != null) Btn("Try again", Modifier.padding(top = 8.dp), kind = BtnKind.SOFT, small = true, onClick = onRetry)
+            if (onCopy != null && onFlag != null) Row(Modifier.padding(top = 2.dp)) {
+                IconButton(onClick = onCopy) { Icon(Ic.Copy, contentDescription = "Copy the answer", tint = look.mute, modifier = Modifier.size(19.dp)) }
+                IconButton(onClick = onFlag) { Icon(Ic.Flag, contentDescription = "Flag the answer", tint = look.mute, modifier = Modifier.size(19.dp)) }
+            }
         }
     }
 }

@@ -169,6 +169,15 @@ internal fun recentGroups(items: List<FileItem>, now: Long): List<RecentGroup> {
     return groups.map { (k, v) -> RecentGroup(k, v) }
 }
 
+/** On a wall of photos a heading over a single picture is a hole in the wall, so the small groups of this month become one. */
+internal fun wallGroups(g: List<RecentGroup>): List<RecentGroup> {
+    val near = setOf("Today", "Yesterday", "Earlier this week", "Earlier this month")
+    val head = g.takeWhile { it.label in near }
+    if (head.size < 2 || head.all { it.items.size >= 6 }) return g
+    val label = when (head.last().label) { "Earlier this month" -> "This month"; "Earlier this week" -> "This week"; else -> "Today and yesterday" }
+    return listOf(RecentGroup(label, head.flatMap { it.items })) + g.drop(head.size)
+}
+
 /** Headings for a sorted folder: by month, by size, by type. Null when headings would not help. */
 internal fun listSections(items: List<FileItem>, by: SortBy, now: Long): List<RecentGroup>? {
     if (by == SortBy.NAME || items.size < 12) return null
@@ -352,6 +361,8 @@ internal fun BrowserPaneContent(vm: ExplorerViewModel, pane: Pane, desk: Browser
                 val own: FolderViewPref? = viewOf(loc)
                 val grid = (own?.grid ?: s.grid) && !(filtering && pane.snippets.isNotEmpty())
                 val saving = !filtering
+                // Nothing but photos and videos: a wall of pictures, without a name under each.
+                val wall = grid && !filtering && !look.prefs.photoNames && s.thumbs && remember(items) { items.all { !it.isDir && (it.kind == FileKind.IMAGE || it.kind == FileKind.VIDEO) } }
                 val by: SortBy = when {
                     !filtering && loc == Loc.Cat(Category.RECENT) -> SortBy.DATE
                     !filtering && loc == Loc.Cat(Category.LARGE) -> SortBy.SIZE
@@ -361,7 +372,7 @@ internal fun BrowserPaneContent(vm: ExplorerViewModel, pane: Pane, desk: Browser
                 val groups: List<RecentGroup>? = when {
                     filtering -> null
                     timeline -> remember(items) { recentGroups(items, System.currentTimeMillis()) }
-                    look.prefs.headings -> remember(items, by) { listSections(items, by, System.currentTimeMillis()) }
+                    look.prefs.headings -> remember(items, by, wall) { listSections(items, by, System.currentTimeMillis())?.let { if (wall && by == SortBy.DATE) wallGroups(it) else it } }
                     else -> null
                 }
                 val kinds: List<Pair<FileKind, Int>> = if (loc is Loc.Dir && !filtering) remember(listing, s.showHidden) { kindCounts(listing.items, s.showHidden) } else emptyList()
@@ -393,7 +404,7 @@ internal fun BrowserPaneContent(vm: ExplorerViewModel, pane: Pane, desk: Browser
                             }
                         }
                         Box(Modifier.fillMaxSize()) {
-                            GridBody(vm, pane, items, groups, kinds, st, bottom, footer, anchor, s.gridSize.coerceIn(0, 2), desk)
+                            GridBody(vm, pane, items, groups, kinds, st, bottom, footer, anchor, s.gridSize.coerceIn(0, 2), wall)
                             if (fast) FastScroller(null, st, labelAt, bottom)
                         }
                     } else {
@@ -797,7 +808,7 @@ internal fun SwipeRow(right: SwipeAct, left: SwipeAct, modifier: Modifier = Modi
 @Composable
 private fun GridBody(
     vm: ExplorerViewModel, pane: Pane, items: List<FileItem>, groups: List<RecentGroup>?, kinds: List<Pair<FileKind, Int>>, state: LazyGridState,
-    bottom: Dp, hiddenFooter: Int, anchor: MutableState<String?>, size: Int, desk: BrowserDesk,
+    bottom: Dp, hiddenFooter: Int, anchor: MutableState<String?>, size: Int, wall: Boolean,
 ) {
     val look = LocalLook.current
     val sel = pane.selection
@@ -807,8 +818,6 @@ private fun GridBody(
         val room = maxWidth - side * 2
         val columns = (room / GridCell[size]).toInt().coerceAtLeast(2)
         val cell = room / columns
-        // Nothing but photos and videos: a wall of pictures, without a name under each.
-        val wall = !look.prefs.photoNames && !pane.filtering && Store.settings.thumbs && remember(items) { items.all { !it.isDir && (it.kind == FileKind.IMAGE || it.kind == FileKind.VIDEO) } }
         val sidePx = with(LocalDensity.current) { side.toPx() }
         val pick = remember { DragPick() }
         val hit: (Offset) -> String? = { p ->

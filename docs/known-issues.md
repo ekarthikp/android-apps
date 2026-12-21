@@ -33,3 +33,18 @@ Gotchas and their fixes. Added with `log.py issue`.
 - **Seen:** 2026-12-05
 - **What happens:** Library views list from MediaStore; a file moved back out of the .nomedia recycle bin was not re-indexed, so Undo seemed to do nothing
 - **Fix or workaround:** Trash.moveToTrash/restore call MediaSync.scan
+
+### Compose test clock
+- **Seen:** 2026-12-21
+- **What happens:** delays and animations never finish while a test only sleeps, so notices stay and the job bar never shows
+- **Fix or workaround:** advance rule.mainClock while waiting (ShotsTour.rest)
+
+### Line heights in em and sp mixed
+- **Seen:** 2026-12-21
+- **What happens:** a text field label crashes with 'Cannot perform operation for Em and Sp' when it animates
+- **Fix or workaround:** give every Typography style its line height in em (own() in Theme.kt)
+
+### Missing imports of Modifier helpers
+- **Seen:** 2026-12-21
+- **What happens:** tools/check.py cannot see that width or size is not imported
+- **Fix or workaround:** run python3 tools/imports_check.py too

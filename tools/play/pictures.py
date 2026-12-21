@@ -64,9 +64,9 @@ CSS = f"""
 h1{{font:800 96px/1.0 Gabarito;letter-spacing:-.025em;text-wrap:balance}}
 .sub{{font:400 40px/1.3 Atkinson;color:{MUTE};text-wrap:balance}}
 .phone{{position:absolute;border-radius:74px;background:#0B0A16;padding:14px;box-shadow:0 0 0 2px {LINE}}}
-.phone div{{position:relative;border-radius:60px;overflow:hidden}}
-.phone img{{display:block;width:100%}}
-.bar{{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;font:600 26px Atkinson;border-radius:0!important}}
+.phone .screen{{position:relative;border-radius:60px;overflow:hidden}}
+.phone .screen>img{{display:block;width:100%}}
+.bar{{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;font:600 26px Atkinson}}
 """
 
 def status(img, width):
@@ -82,7 +82,7 @@ def status(img, width):
 
 def phone(name, width, style):
     f = os.path.join(SHOTS, name + ".png")
-    return f'<div class="phone" style="width:{width}px;{style}"><div><img src="file://{f}">{status(f, width - 28)}</div></div>'
+    return f'<div class="phone" style="width:{width}px;{style}"><div class="screen"><img src="file://{f}">{status(f, width - 28)}</div></div>'
 
 def page_html(i, page):
     files, cap, sub = page
@@ -92,14 +92,13 @@ def page_html(i, page):
         a, b, c = files
         phones = phone(a, 560, "left:-90px;top:640px;transform:rotate(-7deg)") + phone(c, 560, "left:610px;top:640px;transform:rotate(7deg)") + phone(b, 600, "left:240px;top:520px")
     else:
-        phones = phone(files, 780, "left:150px;top:510px")
+        phones = phone(files, 820, "left:130px;top:500px")
     return f'<style>{CSS}</style><div class="page" style="width:{W}px;height:{H}px">{whole}<div style="position:absolute;left:84px;right:84px;top:96px"><h1>{cap}</h1><p class="sub" style="margin-top:26px">{sub}</p></div>{phones}</div>'
 
 def feature_html():
     icon = "".join(f'<path fill="{c}" d="{d}"/>' for c, d in app_icons.explorer())
-    h = horn(1500, 560, 26, 11, [TEAL, TEAL, BLUE, VIOLET, PINK, AMBER], "position:absolute;left:-60px;top:170px;transform:rotate(-9deg)")
+    h = horn(1000, 236, 26, 7, [TEAL, TEAL, BLUE, VIOLET, PINK, AMBER], "position:absolute;left:-14px;top:232px")
     return f'''<style>{CSS}</style><div class="page" style="width:1024px;height:500px">{h}
-      <div style="position:absolute;inset:0;background:linear-gradient(180deg,{BG} 0,{BG} 40%,rgba(24,22,44,0) 66%)"></div>
       <div style="position:absolute;left:64px;top:52px;display:flex;align-items:center;gap:30px">
         <svg width="132" height="132" viewBox="28 16 52 66">{icon}</svg>
         <div><h1 style="font-size:92px">Unicorn</h1><p class="sub" style="font-size:33px;color:{INK};margin-top:12px">Files, notes and books. No ads, no internet.</p></div>

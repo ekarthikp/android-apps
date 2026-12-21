@@ -29,7 +29,7 @@ class DocPara(
     val picture: String = "",
 )
 
-class RichDoc(val title: String, val paras: List<DocPara>, val chapters: List<Pair<String, Int>> = emptyList(), val book: Boolean = false)
+class RichDoc(val title: String, val paras: List<DocPara>, val chapters: List<Pair<String, Int>> = emptyList(), val book: Boolean = false, val author: String = "")
 
 private const val PARA_CAP = 60_000
 
@@ -330,10 +330,10 @@ object DocRich {
     }
 
     /** Title from the first heading, and headings as chapters when there are enough of them to jump between. */
-    internal fun finished(paras: List<DocPara>, title: String = "", chapters: List<Pair<String, Int>> = emptyList(), book: Boolean = false): RichDoc {
+    internal fun finished(paras: List<DocPara>, title: String = "", chapters: List<Pair<String, Int>> = emptyList(), book: Boolean = false, author: String = ""): RichDoc {
         val heads = if (chapters.isNotEmpty()) chapters else paras.withIndex().filter { it.value.kind == ParaKind.H1 || it.value.kind == ParaKind.H2 || it.value.kind == ParaKind.TITLE }.map { it.value.text.replace('\n', ' ') to it.index }
         val last = paras.indexOfLast { it.text.isNotEmpty() || it.picture.isNotEmpty() }
-        return RichDoc(title, if (last >= 0) paras.subList(0, last + 1) else emptyList(), if (heads.size >= 3) heads else emptyList(), book)
+        return RichDoc(title, if (last >= 0) paras.subList(0, last + 1) else emptyList(), if (heads.size >= 3) heads else emptyList(), book, author)
     }
 
     // ------------------------------------------------------------------ OpenDocument
@@ -709,7 +709,9 @@ internal object Epub {
         val spine = ArrayList<String>()
         var title = ""
         var toc = ""
+        var author = ""
         var inTitle = false
+        var inAuthor = false
         DocParsers.scanXml(opf, object : DocParsers.XmlSink {
             override fun start(name: String, body: String, selfClosing: Boolean) {
                 val a = DocParsers.attrs(body)
@@ -718,10 +720,11 @@ internal object Epub {
                     "itemref" -> a["idref"]?.let { spine.add(it) }
                     "spine" -> toc = a["toc"] ?: ""
                     "title" -> if (!selfClosing && title.isEmpty()) inTitle = true
+                    "creator" -> if (!selfClosing && author.isEmpty()) inAuthor = true
                 }
             }
-            override fun end(name: String) { if (name.substringAfter(':') == "title") inTitle = false }
-            override fun text(raw: String) { if (inTitle) title += DocParsers.decodeEntities(raw) }
+            override fun end(name: String) { val n = name.substringAfter(':'); if (n == "title") inTitle = false; if (n == "creator") inAuthor = false }
+            override fun text(raw: String) { if (inTitle) title += DocParsers.decodeEntities(raw) else if (inAuthor) author += DocParsers.decodeEntities(raw) }
         })
 
         val p = ParaMaker()
@@ -747,7 +750,7 @@ internal object Epub {
         val ncx = items[toc] ?: items.values.firstOrNull { it.type.contains("ncx") }
         if (nav != null) text(nav.path)?.let { x -> navLinks(x) { label, link -> add(label, nav.path, link) } }
         if (chapters.isEmpty() && ncx != null) text(ncx.path)?.let { x -> ncxLinks(x) { label, link -> add(label, ncx.path, link) } }
-        DocRich.finished(p.out, title.trim(), chapters.distinctBy { it.first + it.second }.sortedBy { it.second }, book = true)
+        DocRich.finished(p.out, title.trim(), chapters.distinctBy { it.first + it.second }.sortedBy { it.second }, book = true, author = author.trim())
     }
 
     private fun navLinks(xml: String, found: (String, String) -> Unit) {

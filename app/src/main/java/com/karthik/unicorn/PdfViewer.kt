@@ -323,9 +323,19 @@ private fun PdfPages(doc: PdfDoc, zoom: Float, setZoom: (Float) -> Unit, listSta
     }
 }
 
-/** White becomes nearly black and black nearly white: easy on the eyes at night, without pure black on pure white. */
+/**
+ * White becomes nearly black and black nearly white, without pure black on pure white. Turning light into dark also
+ * swaps every colour for its opposite, so the hues are turned half way round again: red stays red.
+ */
 private val NightPages = ColorFilter.colorMatrix(
-    ColorMatrix(floatArrayOf(-0.86f, 0f, 0f, 0f, 238f, 0f, -0.86f, 0f, 0f, 238f, 0f, 0f, -0.86f, 0f, 238f, 0f, 0f, 0f, 1f, 0f)),
+    ColorMatrix(
+        floatArrayOf(
+            0.494f, -1.230f, -0.124f, 0f, 238f,
+            -0.366f, -0.370f, -0.124f, 0f, 238f,
+            -0.366f, -1.230f, 0.736f, 0f, 238f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
 )
 
 @Composable

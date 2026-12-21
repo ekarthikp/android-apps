@@ -98,6 +98,7 @@ device_setup() {
   adb shell settings put secure stylus_handwriting_enabled 0 >>"$LOG" 2>&1
   adb shell settings put system screen_off_timeout 2147483647 >>"$LOG" 2>&1
   adb shell settings put secure immersive_mode_confirmations confirmed >>"$LOG" 2>&1
+  adb shell settings put global hide_error_dialogs 1 >>"$LOG" 2>&1
   adb shell svc power stayon true >>"$LOG" 2>&1
   adb shell input keyevent KEYCODE_WAKEUP >>"$LOG" 2>&1
   adb shell wm dismiss-keyguard >>"$LOG" 2>&1

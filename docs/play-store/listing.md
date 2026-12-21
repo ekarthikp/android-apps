@@ -20,7 +20,8 @@ FIND THINGS
 
 MOVE THINGS WITHOUT WORRY
 • Undo a delete, a move, a rename or a copy, even days later, from History
-• Copies are checked. If one is cut short, Unicorn offers to carry on and skips what already made it
+• Moving to another drive? Each file is read back and compared before the original goes
+• If a copy is cut short, Unicorn offers to carry on and skips what already made it
 • It warns you before a copy, not after: not enough room, a file too big for the card, a name the drive can't hold
 • Deleted files wait 30 days in the bin
 
@@ -34,12 +35,13 @@ MAKE ROOM
 • A map that shows which folders take the most room
 
 OPEN NEARLY ANYTHING
-• Photos, videos with subtitles, music, PDFs, Word, Excel and PowerPoint files, e-books, zip, 7z and rar archives, web pages and code
+• Photos, videos with subtitles, music, PDFs, Word and Excel files, the text of PowerPoint slides, e-books (EPUB), web pages and code
+• Zip, 7z and rar archives, disc images and a dozen rarer kinds, without extracting them first
 • Films, books and PDFs open where you left them
 • Dark pages for reading at night, and documents read aloud
 
 UNICORN TEXT, THE EDITOR INSIDE
-• Its own app with its own icon: notes, to-do lists you can tick, and more than 40 kinds of code
+• Its own app with its own icon: notes, to-do lists you can tick, and code in colour for more than 25 languages
 • Notes look finished while you write them, and stay plain text files that any app can read
 • Nothing is lost: it saves as you type and keeps unsaved work
 
@@ -50,8 +52,9 @@ MAKE IT YOURS
 
 ALSO
 • A vault with a PIN or fingerprint
-• An app list with real sizes, and backup of the apps you installed
-• An optional AI that runs on the phone itself. You fetch its file once, and it works without internet
+• Share a photo without the place it was taken
+• An app list with real sizes, and a backup of the app files you installed
+• An optional AI that runs on the phone itself, for phones with plenty of memory. You fetch its file once, and it works without internet
 
 WHAT IT ASKS FOR, AND WHY
 Unicorn asks for “All files access”, because showing, moving and tidying your files is all it does. It has no ads, no accounts and no tracking. You pay once.

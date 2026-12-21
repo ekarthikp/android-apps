@@ -233,7 +233,7 @@ def main():
     text(f"{OUT}/Documents/Recipes/Dal.txt", "Dal\n\nRinse the lentils until the water runs clear.\n")
     text(f"{OUT}/Documents/Code/hello.py", 'from pathlib import Path\n\nTIDY = {".jpg": "Photos", ".pdf": "Papers"}\n\ndef tidy(folder: Path) -> int:\n    """Moves files into folders by type."""\n    moved = 0\n    for f in folder.iterdir():\n        target = TIDY.get(f.suffix.lower())\n        if target is None:\n            continue\n        (folder / target).mkdir(exist_ok=True)\n        f.rename(folder / target / f.name)\n        moved += 1\n    return moved\n\nif __name__ == "__main__":\n    print(tidy(Path.home() / "Downloads"), "files moved")\n')
     notes = f"{OUT}/Documents/Unicorn Notes"
-    text(f"{notes}/Packing for Taipei.md", "# Packing for Taipei\n\n- [x] Passport\n- [x] Charger and adapter\n- [ ] Rain jacket\n- [ ] Camera\n\nThe night market is **ten minutes** from the hotel.\n")
+    text(f"{notes}/Packing for Taipei.md", "# Packing for Taipei\n\n- [x] Passport\n- [x] Charger and adapter\n- [ ] Rain jacket\n- [ ] Camera\n\n## First evening\n\nThe night market is **ten minutes** from the hotel. Go before *eight*, it gets busy.\n\n1. Pepper buns at the east gate\n2. Papaya milk\n3. Walk back along the river\n\n> Ask for a room on the quiet side.\n")
     text(f"{notes}/Ideas.txt", "Ideas\n\nA lamp that dims with the sunset.\nA map of every bench in the park.\n")
     text(f"{notes}/Meeting, Tuesday.md", "# Meeting, Tuesday\n\nWho: Priya, Tom\n\n## Notes\n\n- Ship the new home page on Friday\n- Tom checks the photos\n")
     text(f"{notes}/Books to read.txt", "Books to read\n\n1. The one about bees\n2. The long one about whales\n")

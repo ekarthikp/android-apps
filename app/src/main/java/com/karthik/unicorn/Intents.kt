@@ -53,6 +53,18 @@ object Opener {
      * With stripLocation = true, JPEG photos are copied first and their GPS position, camera model
      * and timestamps are removed from the copy. Blocking when stripLocation is true: call off the main thread.
      */
+    /** A message to the people who make Unicorn: straight to their address when the app knows it, else through any app. */
+    fun write(ctx: Context, subject: String, text: String): Boolean {
+        val to = ctx.getString(R.string.support_email)
+        val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).putExtra(Intent.EXTRA_EMAIL, arrayOf(to)).putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text)
+        if (to.isNotBlank()) try { ctx.startActivity(mail.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true } catch (t: Throwable) { }
+        return try {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text)
+            ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (t: Throwable) { false }
+    }
+
     fun share(ctx: Context, paths: List<String>, stripLocation: Boolean = false): Boolean = try {
         val files = paths.map { File(it) }.filter { it.isFile }
         if (files.isEmpty()) false else {

@@ -84,13 +84,16 @@ def text(mono=False):
 def vector(paths, size=108, w=108, tint=None):
     x = ['<?xml version="1.0" encoding="utf-8"?>', '<!-- Made by tools/design/app_icons.py -->', '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
          f'    android:width="{size}dp" android:height="{size}dp"', f'    android:viewportWidth="{w}" android:viewportHeight="{w}">']
-    for c, d in paths: x.append(f'    <path android:fillColor="{c}" android:pathData="{d}" />')
+    # A little smaller than the canvas allows, so the tip of the horn stays clear of round masks.
+    x.append('    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.92" android:scaleY="0.92">')
+    for c, d in paths: x.append(f'        <path android:fillColor="{c}" android:pathData="{d}" />')
+    x.append('    </group>')
     x.append('</vector>')
     return "\n".join(x) + "\n"
 
 def svg(paths, bg, r, crop=True, size=512):
-    vb = "18 18 72 72" if crop else "0 0 108 108"
-    clip = f'<clipPath id="c"><rect x="18" y="18" width="72" height="72" rx="{r}"/></clipPath>' if crop else ""
+    vb = "14.9 14.9 78.2 78.2" if crop else "0 0 108 108"
+    clip = f'<clipPath id="c"><rect x="14.9" y="14.9" width="78.2" height="78.2" rx="{r}"/></clipPath>' if crop else ""
     body = "".join(f'<path fill="{c}" d="{d}"/>' for c, d in paths)
     g = f'<g clip-path="url(#c)"><rect width="108" height="108" fill="{bg}"/>{body}</g>' if crop else f'<rect width="108" height="108" fill="{bg}"/>{body}'
     return f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="{vb}">{clip}{g}</svg>'

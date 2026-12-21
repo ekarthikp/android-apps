@@ -24,13 +24,33 @@ Hard product rules:
 5. **Never lose user data.** Deletes go through `Trash` when it is enabled and possible. Writes to
    an existing file go to a temp file first, then replace. Ask before anything destructive.
 
+## What 2.0 changed (21 December 2026)
+
+The look and the shell of the app are new; `Fs`, `Trash`, `Vault`, `Shell`, `Cleaner` and `TextEngine` keep the contracts below.
+Design rules are in `docs/design.md`. Where things live now:
+
+| File | Job |
+|---|---|
+| `ColorEngine.kt`, `Palettes.kt`, `Look.kt`, `Theme.kt` | Four picked colours in, a readable theme out. `LookStore` keeps palettes, folder styles and every look setting |
+| `Horn.kt`, `Motion.kt`, `Icons.kt`, `UiKit.kt` | The horn (gauge, progress, seek bar), motion and touch, the icon set, shared rows, buttons and sheets |
+| `MainActivity.kt`, `Dock.kt`, `HomeScreen.kt`, `ToolsScreen.kt` | The frame, the bar at the bottom (go, act on a selection, drop), Home and Tools |
+| `BrowserScreen/List/Dialogs.kt` | Folders, search and the photo wall. `viewOf(loc)` says how a place is shown |
+| `Drives.kt` | Which drives are plugged in, and why one cannot be read |
+| `Ops.kt`, `History.kt`, `Recents.kt` | Running jobs with pause and resume; the last 300 things done, with undo; what was opened and where it was left |
+| `SmartQuery.kt`, `InsideSearch.kt`, `MediaIndex.kt` | Search in plain words, words inside files, the phone's own media index |
+| `Pad.kt`, `NoteText/Ink/Spans.kt`, `TextExtras.kt` | Unicorn Text: its shelf, notes that look finished while they are written, read aloud, print |
+| `DocRich.kt`, `DocView.kt`, `OfficeViewer.kt` | Word, OpenDocument, RTF and EPUB as headings, lists, tables and pictures |
+| `Archives.kt` | One walker per format; RAR 5, disc images, cab, lzh, zst, deb and rpm go through libarchive (native) |
+| `OpenFile.kt`, `SaveTo.kt` | "Open with" and "Save to" from other apps |
+| `tools/shots`, `tools/play`, `docs/play-store` | Pictures of every screen, the store pictures made from them, and the store page |
+
 ## Build facts (do not change)
 
 - Kotlin 2.4.0 (required by litertlm-android), AGP 8.13.2, Compose BOM 2025.08.00 (Compose UI 1.9, Material 3 1.3.x).
 - Dependencies available: compose ui, material3, material-icons-**core**, activity-compose 1.10.1,
   core-ktx 1.16.0, lifecycle-runtime-compose and lifecycle-viewmodel-compose 2.9.2,
   kotlinx-coroutines (transitive), Shizuku api+provider 13.1.5, zip4j 2.11.5,
-  commons-compress 1.28.0 (+ xz 1.10), junrar 7.5.5, litertlm-android 0.18.0,
+  commons-compress 1.28.0 (+ xz 1.10), junrar 7.5.5, libarchive-android 1.1.6, litertlm-android 0.18.0,
   androidx.media3 1.11.1 (exoplayer, session, ui).
 - **Do not add dependencies or touch Gradle files, the manifest or resources.** If you truly need
   a manifest entry or dependency, say so in your report; the orchestrator adds it.

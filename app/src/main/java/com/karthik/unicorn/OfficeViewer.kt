@@ -151,7 +151,7 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
     val rich = d as? OfficeDoc.Rich
     KeepAwake(awake && rich != null)
     DisposableEffect(path, rich) {
-        onDispose { if (rich != null && rich.doc.paras.size > 40) Recents.keepSpot(path, if (place.canScrollForward) place.firstVisibleItemIndex.toLong() else 0L, rich.doc.paras.size.toLong()) }
+        onDispose { if (rich != null && rich.doc.paras.size > 12) Recents.keepSpot(path, if (place.canScrollForward) place.firstVisibleItemIndex.toLong() else 0L, rich.doc.paras.size.toLong()) }
     }
     val at: Int by remember { derivedStateOf { place.firstVisibleItemIndex } }
     LaunchedEffect(query, findOpen, d, sheetIndex) {
@@ -165,8 +165,8 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
     fun openWith() { if (!Opener.openWith(ctx, path)) toast(ctx, "No app can open this file") }
 
     Scaffold(topBar = {
-        UnicornTopBar(title = rich?.doc?.title?.ifEmpty { null } ?: nameOf(path), onBack = onBack, subtitle = if (rich != null) docSubtitle(rich.doc, at, rich.words) else subtitleOf(d, sheetIndex)) {
-            if (rich != null && rich.doc.chapters.isNotEmpty()) IconButton(onClick = { contents = true }) { Icon(Ic.Bullets, contentDescription = "Contents") }
+        UnicornTopBar(title = rich?.doc?.title?.ifEmpty { null } ?: nameOf(path), onBack = onBack, fileName = rich?.doc?.title.isNullOrEmpty(), subtitle = if (rich != null) docSubtitle(rich.doc, at, rich.words) else subtitleOf(d, sheetIndex)) {
+            if (rich != null && rich.doc.book && rich.doc.chapters.isNotEmpty()) IconButton(onClick = { contents = true }) { Icon(Ic.Bullets, contentDescription = "Contents") }
             if (rich != null) IconButton(onClick = { looks = true }) { Icon(Ic.FormatSize, contentDescription = "Letter size and font") }
             if (d != null && d !is OfficeDoc.Unsupported && d !is OfficeDoc.Failed && rich?.doc?.book != true) {
                 IconButton(onClick = { findOpen = !findOpen; if (!findOpen) query = "" }) { Icon(Ic.Search, contentDescription = "Find") }
@@ -179,6 +179,7 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (rich != null) {
                         if (rich.doc.book) DropdownMenuItem(text = { Text("Find") }, onClick = { menu = false; findOpen = true })
+                        else if (rich.doc.chapters.isNotEmpty()) DropdownMenuItem(text = { Text("Contents") }, onClick = { menu = false; contents = true })
                         DropdownMenuItem(text = { Text(if (reader.on) "Stop reading aloud" else "Read aloud from here") }, onClick = {
                             menu = false
                             if (reader.on) reader.stop() else reader.start(rich.doc.paras.map { it.text }, place.firstVisibleItemIndex)

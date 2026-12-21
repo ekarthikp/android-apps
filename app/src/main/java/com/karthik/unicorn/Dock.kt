@@ -89,7 +89,7 @@ fun DockShade(modifier: Modifier = Modifier) {
     val h = DockHeight + DockGap + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(
         modifier.fillMaxWidth().height(h).background(
-            Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.5f), 0.8f to bg.copy(alpha = 0.93f), 1f to bg.copy(alpha = 0.97f)),
+            Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.4f to bg.copy(alpha = 0.55f), 0.72f to bg.copy(alpha = 0.97f), 1f to bg),
         ),
     )
 }

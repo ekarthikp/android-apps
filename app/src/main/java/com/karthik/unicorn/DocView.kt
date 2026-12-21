@@ -236,6 +236,7 @@ private fun docPicture(file: String, name: String): ImageBitmap? = try {
 internal fun docSubtitle(d: RichDoc, at: Int, words: Int): String {
     if (!d.book) return if (words == 1) "1 word" else countLabel(words) + " words"
     val part = (at * 100f / d.paras.size.coerceAtLeast(1)).roundToInt()
+    if (at == 0) return d.author.ifEmpty { "Not started yet" }
     val chapter = d.chapters.lastOrNull { it.second <= at }?.first
     return if (chapter == null) "$part% read" else "$chapter, $part%"
 }

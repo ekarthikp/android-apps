@@ -15,6 +15,9 @@ for d in "$SEED"/*/; do adb push "$d" /sdcard/ >/dev/null; done
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null
 adb shell settings put system screen_off_timeout 2147483647
 adb shell settings put secure immersive_mode_confirmations confirmed
+# a slow emulator's own launcher must not put "isn't responding" over the pictures
+adb shell settings put global hide_error_dialogs 1
+adb shell am force-stop com.google.android.apps.nexuslauncher
 adb shell cmd uimode night yes
 # a tidy status bar: full battery, full signal, 9:30
 adb shell settings put global sysui_demo_allowed 1

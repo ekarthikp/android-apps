@@ -90,7 +90,7 @@ PICTURE word/media/image1.png""", d.show(),
     @Test fun eBook_chaptersInReadingOrder() {
         val f = zip(
             "META-INF/container.xml" to """<container><rootfiles><rootfile full-path="OEBPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>""",
-            "OEBPS/book.opf" to """<package><metadata><dc:title>The Lamp &amp; the Sea</dc:title></metadata><manifest><item id="b" href="Text/two.xhtml" media-type="application/xhtml+xml"/><item id="a" href="Text/one.xhtml" media-type="application/xhtml+xml"/>
+            "OEBPS/book.opf" to """<package><metadata><dc:title>The Lamp &amp; the Sea</dc:title><dc:creator>A. Writer</dc:creator></metadata><manifest><item id="b" href="Text/two.xhtml" media-type="application/xhtml+xml"/><item id="a" href="Text/one.xhtml" media-type="application/xhtml+xml"/>
 <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="i" href="Images/sea%201.jpg" media-type="image/jpeg"/></manifest><spine toc="ncx"><itemref idref="a"/><itemref idref="b"/></spine></package>""",
             "OEBPS/toc.ncx" to """<ncx><navMap><navPoint><navLabel><text>One</text></navLabel><content src="Text/one.xhtml"/></navPoint><navPoint><navLabel><text>Two</text></navLabel><content src="Text/two.xhtml"/></navPoint>
 <navPoint><navLabel><text>Later</text></navLabel><content src="Text/two.xhtml#late"/></navPoint></navMap></ncx>""",
@@ -101,6 +101,7 @@ PICTURE word/media/image1.png""", d.show(),
         )
         val d = DocRich.read(f, "epub")!!
         assertEquals("The Lamp & the Sea", d.title)
+        assertEquals("A. Writer", d.author)
         assertEquals(
             "H1 One\nBODY It was dark — and wet.\nPICTURE OEBPS/Images/sea 1.jpg\nLIST[•] rope\nLIST[•] oil\nH2 Two\nQUOTE Hold on.\nRULE \nBODY Morning\ncame.\nROW a | b", d.show(),
         )

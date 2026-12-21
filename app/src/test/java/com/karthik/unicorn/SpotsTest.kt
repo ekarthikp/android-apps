@@ -38,6 +38,15 @@ class SpotsTest {
         assertNull(Recents.spots["/f129"])
     }
 
+    @Test fun aWallHasNoHolesInIt() {
+        fun g(l: String, n: Int) = RecentGroup(l, List(n) { FileItem("/$l$it", "$it.jpg", false, 1, 1) })
+        assertEquals(listOf("This week" to 7, "November" to 9), wallGroups(listOf(g("Today", 1), g("Yesterday", 1), g("Earlier this week", 5), g("November", 9))).map { it.label to it.items.size })
+        assertEquals(listOf("Today and yesterday"), wallGroups(listOf(g("Today", 2), g("Yesterday", 1))).map { it.label })
+        assertEquals("big groups stay apart", 3, wallGroups(listOf(g("Today", 8), g("Yesterday", 9), g("November", 9))).size)
+        assertEquals(1, wallGroups(listOf(g("Today", 1))).size)
+        assertTrue(wallGroups(emptyList()).isEmpty())
+    }
+
     @Test fun picturesStartAsAWall_untilSomeoneChoosesOtherwise() {
         val pics = Loc.Cat(Category.IMAGES)
         assertEquals(true, viewOf(pics)!!.grid)

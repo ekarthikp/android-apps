@@ -200,13 +200,15 @@ fun UnicornTopBar(
     title: String,
     onBack: (() -> Unit)?,
     subtitle: String? = null,
+    /** File names keep their ending in sight; the title of a book reads from the start. */
+    fileName: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val look = LocalLook.current
     TopAppBar(
         title = {
             Column(Modifier.padding(start = if (onBack == null) 4.dp else 0.dp)) {
-                if (title.isNotEmpty()) Text(title, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, style = look.heading, modifier = Modifier.semantics { heading() })
+                if (title.isNotEmpty()) Text(title, maxLines = 1, overflow = if (fileName) TextOverflow.MiddleEllipsis else TextOverflow.Ellipsis, style = look.heading, modifier = Modifier.semantics { heading() })
                 if (!subtitle.isNullOrEmpty()) Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = look.small)
             }
         },

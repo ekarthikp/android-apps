@@ -113,6 +113,9 @@ fun SettingsScreen(vm: ExplorerViewModel, onBack: () -> Unit) {
             SectionTitle("About")
             Group {
                 SettingRow("Unicorn Explorer", "Version $version", Ic.Info)
+                if (ctx.getString(R.string.support_email).isNotBlank()) SettingRow("Write to us", "Something broken, missing or lovely", Ic.Chat, onClick = {
+                    if (!Opener.write(ctx, "Unicorn $version", "\n\n\nUnicorn $version, Android ${android.os.Build.VERSION.RELEASE}, ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")) toast(ctx, "No app here can send it")
+                })
                 SettingRow("Licences", "The fonts and libraries inside", Ic.License, onClick = { vm.go(Dest.Licences) })
             }
         }

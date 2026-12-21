@@ -163,6 +163,10 @@ def main():
     for x in glob.glob(os.path.join(ROOT, "app/src/main/**/*.xml"), recursive=True):
         try: xml.dom.minidom.parse(x)
         except Exception as e: fails.append(f"{os.path.relpath(x, ROOT)}: XML does not parse: {e}")
+    # Compose helpers that share their name with a member (width, size, alpha...): the compiler pass above has to let them by.
+    import subprocess
+    more = subprocess.run([sys.executable, os.path.join(ROOT, "tools/imports_check.py")], capture_output=True, text=True).stdout.splitlines()
+    fails += [x for x in more if x not in ("PASS", "FAIL")]
     if review:
         print(f"-- {len(review)} other compiler messages (usually noise from the missing Android SDK; skim the first few):")
         for x in review[:4]: print("   " + x)
