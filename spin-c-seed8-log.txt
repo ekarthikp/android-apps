@@ -1,0 +1,15 @@
+12-21 19:18:45.605 I/HWUI    (  950): Davey! duration=706ms; Flags=0, FrameTimelineVsyncId=17598, IntendedVsync=10730723
+12-21 19:18:48.194 I/InputDispatcher(  570):       mNumSkippedSlowEvents = 0
+12-21 19:18:48.201 I/InputDispatcher(  570):       mNumSkippedSlowEvents = 0
+12-21 19:18:49.101 I/Choreographer( 4190): Skipped 42 frames!  The application may be doing too much work on its main th
+12-21 19:18:49.165 I/Choreographer( 3945): Skipped 63 frames!  The application may be doing too much work on its main th
+12-21 19:18:49.319 I/HWUI    ( 4190): Davey! duration=881ms; Flags=0, FrameTimelineVsyncId=18259, IntendedVsync=11107390
+12-21 19:18:50.738 I/HWUI    ( 4190): Davey! duration=1045ms; Flags=1, FrameTimelineVsyncId=18707, IntendedVsync=1123072
+12-21 19:18:51.076 I/Choreographer( 4190): Skipped 76 frames!  The application may be doing too much work on its main th
+12-21 19:18:52.158 I/HWUI    ( 4190): Davey! duration=2112ms; Flags=0, FrameTimelineVsyncId=18760, IntendedVsync=1124905
+12-21 19:18:52.800 I/HWUI    ( 3945): Davey! duration=4597ms; Flags=1, FrameTimelineVsyncId=18165, IntendedVsync=1107905
+12-21 19:18:54.884 I/WindowManager(  570): ANR in Window{d520607 u0 com.karthik.unicorn.test/com.karthik.unicorn.bare.Ba
+12-21 19:18:55.185 E/ActivityManager(  570): ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unico
+12-21 19:18:55.187 W/Monkey  ( 4174): ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare
+12-21 19:18:55.223 I/Choreographer( 3945): Skipped 362 frames!  The application may be doing too much work on its main t
+12-21 19:18:55.357 I/HWUI    ( 3945): Davey! duration=6161ms; Flags=0, FrameTimelineVsyncId=18600, IntendedVsync=1118739

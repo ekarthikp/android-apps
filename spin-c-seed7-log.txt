@@ -1,0 +1,25 @@
+12-21 19:18:10.224 I/HWUI    ( 3740): Davey! duration=747ms; Flags=1, FrameTimelineVsyncId=11080, IntendedVsync=72007239
+12-21 19:18:15.836 I/HWUI    ( 3824): Davey! duration=1713ms; Flags=0, FrameTimelineVsyncId=12233, IntendedVsync=7677390
+12-21 19:18:16.291 I/Choreographer( 1490): Skipped 97 frames!  The application may be doing too much work on its main th
+12-21 19:18:17.122 I/Choreographer( 3740): Skipped 37 frames!  The application may be doing too much work on its main th
+12-21 19:18:17.434 I/HWUI    ( 3824): Davey! duration=1135ms; Flags=0, FrameTimelineVsyncId=12802, IntendedVsync=7855723
+12-21 19:18:17.779 I/Choreographer( 3824): Skipped 70 frames!  The application may be doing too much work on its main th
+12-21 19:18:17.964 I/HWUI    ( 3740): Davey! duration=1405ms; Flags=0, FrameTimelineVsyncId=13097, IntendedVsync=7919057
+12-21 19:18:17.964 I/HWUI    ( 3740): Davey! duration=1205ms; Flags=0, FrameTimelineVsyncId=13097, IntendedVsync=7919057
+12-21 19:18:20.526 I/Choreographer(  950): Skipped 60 frames!  The application may be doing too much work on its main th
+12-21 19:18:20.877 I/HWUI    (  950): Davey! duration=1040ms; Flags=1, FrameTimelineVsyncId=13628, IntendedVsync=8219057
+12-21 19:18:21.082 I/HWUI    (  950): Davey! duration=1532ms; Flags=0, FrameTimelineVsyncId=13635, IntendedVsync=8220723
+12-21 19:18:21.123 I/Choreographer(  950): Skipped 32 frames!  The application may be doing too much work on its main th
+12-21 19:18:21.625 I/Choreographer( 3740): Skipped 246 frames!  The application may be doing too much work on its main t
+12-21 19:18:21.797 I/HWUI    ( 3740): Davey! duration=4330ms; Flags=0, FrameTimelineVsyncId=13227, IntendedVsync=7982390
+12-21 19:18:22.028 I/HWUI    ( 3740): Davey! duration=1368ms; Flags=0, FrameTimelineVsyncId=13227, IntendedVsync=7982390
+12-21 19:18:22.149 I/HWUI    ( 3740): Davey! duration=4356ms; Flags=0, FrameTimelineVsyncId=13266, IntendedVsync=8020723
+12-21 19:18:22.292 I/WindowManager(  570): ANR in Window{ceb38fb u0 InputMethod}. Reason:Input dispatching timed out (ce
+12-21 19:18:22.651 I/HWUI    (  950): Davey! duration=815ms; Flags=0, FrameTimelineVsyncId=13955, IntendedVsync=84373905
+12-21 19:18:22.739 I/Choreographer(  950): Skipped 56 frames!  The application may be doing too much work on its main th
+12-21 19:18:22.946 I/HWUI    ( 3740): Davey! duration=785ms; Flags=0, FrameTimelineVsyncId=14066, IntendedVsync=84540572
+12-21 19:18:23.404 I/HWUI    (  950): Davey! duration=736ms; Flags=0, FrameTimelineVsyncId=13969, IntendedVsync=84390572
+12-21 19:18:23.440 I/HWUI    (  950): Davey! duration=1269ms; Flags=0, FrameTimelineVsyncId=14021, IntendedVsync=8449057
+12-21 19:18:23.733 E/ActivityManager(  570): ANR in com.google.android.inputmethod.latin
+12-21 19:18:23.735 W/Monkey  ( 3802): ANR in com.google.android.inputmethod.latin
+12-21 19:18:24.143 I/HWUI    ( 3740): Davey! duration=937ms; Flags=0, FrameTimelineVsyncId=14348, IntendedVsync=85823905

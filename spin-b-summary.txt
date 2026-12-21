@@ -1,0 +1,3 @@
+spin-b seed 4: Events injected: 144; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-b seed 5: Events injected: 5591; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-b seed 6: Events injected: 1646; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)

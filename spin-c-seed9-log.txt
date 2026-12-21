@@ -1,0 +1,6 @@
+12-21 19:19:08.105 I/HWUI    ( 4465): Davey! duration=716ms; Flags=1, FrameTimelineVsyncId=20242, IntendedVsync=12994057
+12-21 19:19:12.642 I/HWUI    ( 4546): Davey! duration=854ms; Flags=0, FrameTimelineVsyncId=21213, IntendedVsync=13400723
+12-21 19:19:15.834 I/Choreographer( 3945): Skipped 171 frames!  The application may be doing too much work on its main t
+12-21 19:19:18.052 I/WindowManager(  570): ANR in Window{ed74365 u0 com.karthik.unicorn.test/com.karthik.unicorn.bare.Ba
+12-21 19:19:18.520 E/ActivityManager(  570): ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unico
+12-21 19:19:18.524 W/Monkey  ( 4531): ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare

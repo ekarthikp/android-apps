@@ -1,0 +1,68 @@
+12-21 19:17:44.209 I/Choreographer( 3878): Skipped 38 frames!  The application may be doing too much work on its main th
+12-21 19:17:45.386 I/Choreographer( 3878): Skipped 68 frames!  The application may be doing too much work on its main th
+12-21 19:17:45.670 I/HWUI    ( 3878): Davey! duration=1841ms; Flags=1, FrameTimelineVsyncId=9924, IntendedVsync=60152477
+12-21 19:17:45.877 I/HWUI    ( 3878): Davey! duration=1583ms; Flags=0, FrameTimelineVsyncId=10204, IntendedVsync=6083581
+12-21 19:17:52.343 I/Choreographer( 3803): Skipped 32 frames!  The application may be doing too much work on its main th
+12-21 19:17:53.038 I/Choreographer(  946): Skipped 57 frames!  The application may be doing too much work on its main th
+12-21 19:17:53.144 I/HWUI    (  946): Davey! duration=944ms; Flags=0, FrameTimelineVsyncId=12005, IntendedVsync=68485810
+12-21 19:17:53.599 I/HWUI    (  946): Davey! duration=1292ms; Flags=0, FrameTimelineVsyncId=12052, IntendedVsync=6866914
+12-21 19:17:53.627 I/Choreographer(  946): Skipped 34 frames!  The application may be doing too much work on its main th
+12-21 19:17:53.725 I/HWUI    (  946): Davey! duration=1268ms; Flags=0, FrameTimelineVsyncId=12052, IntendedVsync=6866914
+12-21 19:17:53.861 I/HWUI    (  946): Davey! duration=730ms; Flags=0, FrameTimelineVsyncId=12330, IntendedVsync=69635810
+12-21 19:17:53.972 I/HWUI    (  946): Davey! duration=771ms; Flags=0, FrameTimelineVsyncId=12330, IntendedVsync=69635810
+12-21 19:18:00.916 I/Choreographer( 3878): Skipped 33 frames!  The application may be doing too much work on its main th
+12-21 19:18:04.191 I/Choreographer( 3878): Skipped 31 frames!  The application may be doing too much work on its main th
+12-21 19:18:04.536 I/HWUI    ( 3878): Davey! duration=862ms; Flags=0, FrameTimelineVsyncId=16442, IntendedVsync=80252476
+12-21 19:18:05.399 I/Choreographer( 3878): Skipped 32 frames!  The application may be doing too much work on its main th
+12-21 19:18:07.313 I/Choreographer( 3878): Skipped 30 frames!  The application may be doing too much work on its main th
+12-21 19:18:20.770 I/HWUI    (  946): Davey! duration=897ms; Flags=1, FrameTimelineVsyncId=23617, IntendedVsync=96252476
+12-21 19:18:20.770 I/HWUI    (  946): Davey! duration=898ms; Flags=1, FrameTimelineVsyncId=23617, IntendedVsync=96252476
+12-21 19:18:21.526 I/HWUI    ( 3878): Davey! duration=803ms; Flags=0, FrameTimelineVsyncId=23931, IntendedVsync=97052476
+12-21 19:18:21.881 I/HWUI    ( 3878): Davey! duration=765ms; Flags=0, FrameTimelineVsyncId=24036, IntendedVsync=97169142
+12-21 19:18:21.881 I/HWUI    (  946): Davey! duration=711ms; Flags=0, FrameTimelineVsyncId=24177, IntendedVsync=97435809
+12-21 19:18:21.882 I/HWUI    (  946): Davey! duration=969ms; Flags=0, FrameTimelineVsyncId=24177, IntendedVsync=97435809
+12-21 19:18:22.058 I/Choreographer(  946): Skipped 30 frames!  The application may be doing too much work on its main th
+12-21 19:18:22.224 I/Choreographer( 3878): Skipped 70 frames!  The application may be doing too much work on its main th
+12-21 19:18:22.527 I/HWUI    (  946): Davey! duration=813ms; Flags=0, FrameTimelineVsyncId=24334, IntendedVsync=97935809
+12-21 19:18:22.718 I/Choreographer(  946): Skipped 39 frames!  The application may be doing too much work on its main th
+12-21 19:18:22.867 I/HWUI    (  946): Davey! duration=706ms; Flags=0, FrameTimelineVsyncId=24414, IntendedVsync=98135809
+12-21 19:18:23.228 I/HWUI    (  946): Davey! duration=1320ms; Flags=0, FrameTimelineVsyncId=24414, IntendedVsync=9813580
+12-21 19:18:23.242 I/HWUI    (  946): Davey! duration=846ms; Flags=0, FrameTimelineVsyncId=24511, IntendedVsync=98652476
+12-21 19:18:23.641 I/HWUI    (  946): Davey! duration=987ms; Flags=0, FrameTimelineVsyncId=24511, IntendedVsync=98652476
+12-21 19:18:24.213 I/HWUI    (  946): Davey! duration=1735ms; Flags=1, FrameTimelineVsyncId=24511, IntendedVsync=9865247
+12-21 19:18:24.609 I/Choreographer(  946): Skipped 112 frames!  The application may be doing too much work on its main t
+12-21 19:18:25.528 I/HWUI    (  946): Davey! duration=2170ms; Flags=0, FrameTimelineVsyncId=24724, IntendedVsync=9931914
+12-21 19:18:25.542 I/HWUI    (  946): Davey! duration=2525ms; Flags=0, FrameTimelineVsyncId=24724, IntendedVsync=9931914
+12-21 19:18:25.555 I/Choreographer(  946): Skipped 56 frames!  The application may be doing too much work on its main th
+12-21 19:18:25.689 I/HWUI    (  946): Davey! duration=2800ms; Flags=0, FrameTimelineVsyncId=24724, IntendedVsync=9931914
+12-21 19:18:25.923 I/HWUI    (  946): Davey! duration=1063ms; Flags=0, FrameTimelineVsyncId=25085, IntendedVsync=1012024
+12-21 19:18:26.196 I/Choreographer(  946): Skipped 37 frames!  The application may be doing too much work on its main th
+12-21 19:18:26.451 I/HWUI    (  946): Davey! duration=772ms; Flags=0, FrameTimelineVsyncId=25342, IntendedVsync=10215247
+12-21 19:18:32.056 I/Choreographer(  946): Skipped 31 frames!  The application may be doing too much work on its main th
+12-21 19:18:42.529 I/Choreographer(  946): Skipped 31 frames!  The application may be doing too much work on its main th
+12-21 19:18:42.947 I/HWUI    (  946): Davey! duration=794ms; Flags=0, FrameTimelineVsyncId=31726, IntendedVsync=11858580
+12-21 19:18:43.701 I/HWUI    (  946): Davey! duration=705ms; Flags=0, FrameTimelineVsyncId=31900, IntendedVsync=11953580
+12-21 19:18:45.617 I/Choreographer( 3878): Skipped 34 frames!  The application may be doing too much work on its main th
+12-21 19:18:46.105 I/HWUI    ( 3878): Davey! duration=894ms; Flags=0, FrameTimelineVsyncId=32705, IntendedVsync=12163580
+12-21 19:18:46.448 I/Choreographer( 3878): Skipped 48 frames!  The application may be doing too much work on its main th
+12-21 19:18:46.623 I/HWUI    ( 3878): Davey! duration=930ms; Flags=0, FrameTimelineVsyncId=32959, IntendedVsync=12221914
+12-21 19:18:46.745 I/HWUI    ( 3878): Davey! duration=1011ms; Flags=0, FrameTimelineVsyncId=32959, IntendedVsync=1222191
+12-21 19:18:49.651 I/Choreographer( 3878): Skipped 34 frames!  The application may be doing too much work on its main th
+12-21 19:18:49.928 I/HWUI    ( 3878): Davey! duration=750ms; Flags=0, FrameTimelineVsyncId=34232, IntendedVsync=12566914
+12-21 19:18:51.667 I/Choreographer( 3878): Skipped 45 frames!  The application may be doing too much work on its main th
+12-21 19:18:51.991 I/HWUI    ( 3878): Davey! duration=917ms; Flags=0, FrameTimelineVsyncId=34904, IntendedVsync=12750247
+12-21 19:18:52.156 I/HWUI    ( 3878): Davey! duration=1142ms; Flags=0, FrameTimelineVsyncId=34904, IntendedVsync=1275024
+12-21 19:18:53.563 I/Choreographer( 3878): Skipped 30 frames!  The application may be doing too much work on its main th
+12-21 19:18:53.906 I/HWUI    ( 3878): Davey! duration=772ms; Flags=0, FrameTimelineVsyncId=35427, IntendedVsync=12963580
+12-21 19:18:55.735 I/Choreographer( 1372): Skipped 74 frames!  The application may be doing too much work on its main th
+12-21 19:18:56.016 I/HWUI    ( 1372): Davey! duration=1447ms; Flags=0, FrameTimelineVsyncId=36104, IntendedVsync=1310858
+12-21 19:18:57.083 I/Choreographer( 1372): Skipped 80 frames!  The application may be doing too much work on its main th
+12-21 19:18:57.251 I/HWUI    ( 1372): Davey! duration=1420ms; Flags=0, FrameTimelineVsyncId=36653, IntendedVsync=1323358
+12-21 19:18:58.353 I/Choreographer( 1372): Skipped 75 frames!  The application may be doing too much work on its main th
+12-21 19:18:58.539 I/HWUI    ( 1372): Davey! duration=1424ms; Flags=0, FrameTimelineVsyncId=37346, IntendedVsync=1336858
+12-21 19:19:02.793 I/Choreographer( 3878): Skipped 61 frames!  The application may be doing too much work on its main th
+12-21 19:19:07.439 I/Choreographer(  946): Skipped 37 frames!  The application may be doing too much work on its main th
+12-21 19:19:07.530 I/HWUI    (  946): Davey! duration=728ms; Flags=0, FrameTimelineVsyncId=40698, IntendedVsync=14338580
+12-21 19:19:07.904 I/WindowManager(  569): ANR in Window{631f2dc u0 com.karthik.unicorn/com.karthik.unicorn.MainActivity
+12-21 19:19:08.242 E/ActivityManager(  569): ANR in com.karthik.unicorn (com.karthik.unicorn/.MainActivity)
+12-21 19:19:08.244 W/Monkey  ( 3954): ANR in com.karthik.unicorn (com.karthik.unicorn/.MainActivity)

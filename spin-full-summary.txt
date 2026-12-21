@@ -1,0 +1,3 @@
+spin-full seed 1: Events injected: 492; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-full seed 2: Events injected: 319; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-full seed 3: Events injected: 2494; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)

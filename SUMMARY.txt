@@ -1,0 +1,15 @@
+app-c seed 7: Events injected: 2609; 1 freezes; 0 crashes; ANR in com.karthik.unicorn (com.karthik.unicorn/.MainActivity)
+app-c seed 8: Events injected: 1691; 1 freezes; 0 crashes; ANR in com.karthik.unicorn (com.karthik.unicorn/.MainActivity)
+app-c seed 9: Events injected: 6000; 0 freezes; 0 crashes; 
+spin-a seed 1: Events injected: 3912; 1 freezes; 0 crashes; ANR in com.google.android.inputmethod.latin
+spin-a seed 2: Events injected: 903; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-a seed 3: Events injected: 1763; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-b seed 4: Events injected: 144; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-b seed 5: Events injected: 5591; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-b seed 6: Events injected: 1646; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-c seed 7: Events injected: 141; 1 freezes; 0 crashes; ANR in com.google.android.inputmethod.latin
+spin-c seed 8: Events injected: 99; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-c seed 9: Events injected: 93; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-full seed 1: Events injected: 492; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-full seed 2: Events injected: 319; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)
+spin-full seed 3: Events injected: 2494; 1 freezes; 0 crashes; ANR in com.karthik.unicorn.test (com.karthik.unicorn.test/com.karthik.unicorn.bare.BareActivity)

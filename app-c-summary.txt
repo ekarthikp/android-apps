@@ -1,0 +1,3 @@
+app-c seed 7: Events injected: 2609; 1 freezes; 0 crashes; ANR in com.karthik.unicorn (com.karthik.unicorn/.MainActivity)
+app-c seed 8: Events injected: 1691; 1 freezes; 0 crashes; ANR in com.karthik.unicorn (com.karthik.unicorn/.MainActivity)
+app-c seed 9: Events injected: 6000; 0 freezes; 0 crashes; 
