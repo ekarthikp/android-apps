@@ -50,6 +50,11 @@ fi
 
 sh_q() { adb shell "$@" 2>&1 | tr -d '\r'; }
 
+# Now and then the emulator itself dies. adb would wait for it for ever, so say so and stop: the workflow starts a new one.
+rm -f "$OUT/emulator-died"
+alive() { timeout 40 adb shell true >/dev/null 2>&1; }
+give_up() { log "the emulator died $1"; echo "$1" > "$OUT/emulator-died"; exit 1; }
+
 # ---------------------------------------------------------------- device helpers
 wait_boot() {
   timeout 300 adb wait-for-device || log "wait-for-device timed out"
@@ -98,7 +103,6 @@ device_setup() {
   adb shell settings put secure stylus_handwriting_enabled 0 >>"$LOG" 2>&1
   adb shell settings put system screen_off_timeout 2147483647 >>"$LOG" 2>&1
   adb shell settings put secure immersive_mode_confirmations confirmed >>"$LOG" 2>&1
-  adb shell settings put global hide_error_dialogs 1 >>"$LOG" 2>&1
   adb shell svc power stayon true >>"$LOG" 2>&1
   adb shell input keyevent KEYCODE_WAKEUP >>"$LOG" 2>&1
   adb shell wm dismiss-keyguard >>"$LOG" 2>&1
@@ -180,7 +184,7 @@ if [ -d "$SEED_DIR/RobotSeed" ]; then
   adb push "$SEED_DIR/RobotSeed" /sdcard/ 2>&1 | tail -n 3 | tee -a "$LOG"
   for f in office/document.docx office/sheet.xlsx office/slides.pptx pdf/one-page.pdf pdf/corrupt.pdf \
            archives/zip-slip.zip archives/duplicate-names.zip archives/truncated-corrupt.zip \
-           apps/fake.apk apps/fake.xapk images/gradient.png images/corrupt.jpg text/notes.md \
+           apps/fake.apk apps/fake.xapk images/gradient.png images/corrupt.jpg text/notes.md office/book.epub archives/five.rar \
            media/random-bytes.mp4 media/random-bytes.srt media/tone.wav; do
     adb shell cp "/sdcard/RobotSeed/$f" /sdcard/Download/ >>"$LOG" 2>&1
   done
@@ -197,6 +201,7 @@ if [ "$APP_OK" = yes ] && [ "$TEST_OK" = yes ]; then
   adb logcat -b all -c >/dev/null 2>&1
   timeout 1200 adb shell am instrument -w -r -e notClass com.karthik.unicorn.ShotsTour "$TEST_PKG/$RUNNER" 2>&1 | tr -d '\r' > "$OUT/screen/instrument.txt"
   RC=${PIPESTATUS[0]}
+  alive || give_up "during the screen tests"
   adb logcat -d -b crash > "$OUT/screen/logcat-crash-buffer.txt" 2>&1
   adb logcat -d -v threadtime UnicornScreenTest:V AndroidRuntime:V System.err:W "*:E" 2>&1 | tr -d '\r' | tail -n 4000 > "$OUT/screen/logcat.txt"
   S="$OUT/screen/instrument.txt"
@@ -325,6 +330,7 @@ run_attempt() {
     -v -v "$EVENTS" 2>&1 | tr -d '\r' > "$d/monkey.txt"
   local mrc=${PIPESTATUS[0]}
   [ "$mrc" -eq 124 ] && echo "TIMEOUT: monkey did not finish in $MONKEY_TIMEOUT s" >> "$d/monkey.txt"
+  alive || give_up "during robot seed $seed"
 
   adb logcat -d -b crash 2>&1 | tr -d '\r' > "$d/logcat-crash-buffer.txt"
   adb logcat -d 2>&1 | tr -d '\r' | grep -E "FATAL EXCEPTION|ANR in |AndroidRuntime" > "$d/logcat-crash-lines.txt"

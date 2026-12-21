@@ -236,6 +236,12 @@ class ShotsTour {
         step("welcome") {
             ui { act!!.setContent { ThemedActivity(act!!) { WelcomeScreen(vm()) } } }; shot("59-welcome", 1500)
             sc.recreate(); sc.onActivity { act = it }; rest(1500)
+            sc.onActivity { a ->
+                val r = androidx.core.view.ViewCompat.getRootWindowInsets(a.window.decorView)
+                val c = a.findViewById<android.view.View>(android.R.id.content)
+                Log.i("Shots", "after recreate: nav " + r?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()) + " ime " + r?.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()) + " content " + c.height + " of " + a.window.decorView.height)
+            }
+            ui { vm().go(Dest.Settings) }; shot("51-settings-again", 900); back()
         }
         step("licences") { ui { vm().go(Dest.Licences) }; shot("51-licences", 700); back() }
         sc.close()

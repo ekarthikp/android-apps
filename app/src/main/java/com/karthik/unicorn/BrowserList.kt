@@ -193,8 +193,12 @@ internal fun listSections(items: List<FileItem>, by: SortBy, now: Long): List<Re
             for ((k, v) in m) out.add(RecentGroup(k, v))
         }
     }
-    // Labels are list keys: the same one twice (folders mixed in with files) would crash the list.
-    return if (out.size < 2 || out.distinctBy { it.label }.size != out.size) null else out
+    // Labels are list keys: the same one twice (folders mixed in with files) would crash the list. And headings only
+    // go between the rows: where they would have to move one, there are none.
+    if (out.size < 2 || out.distinctBy { it.label }.size != out.size) return null
+    var i = 0
+    for (g in out) for (f in g.items) if (items[i++] !== f) return null
+    return out
 }
 
 /** Removes the longest matching storage root from a folder path: "/storage/emulated/0/Download/X" -> "Download/X". */
@@ -482,8 +486,8 @@ private fun catHint(cat: Category): String? = when (cat) {
 }
 
 @Composable
-private fun KindChips(pane: Pane, kinds: List<Pair<FileKind, Int>>) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun KindChips(pane: Pane, kinds: List<Pair<FileKind, Int>>, inset: Dp = 16.dp) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = inset, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((k, n) in kinds) {
             val on = pane.quickKind == k
             Chip(k.label, on, trailing = countLabel(n)) { pane.quickKind = if (on) null else k }
@@ -618,9 +622,9 @@ private fun ListBody(
 }
 
 @Composable
-private fun GroupHeading(label: String, count: Int, bg: Color) {
+private fun GroupHeading(label: String, count: Int, bg: Color, inset: Dp = 20.dp) {
     val look = LocalLook.current
-    Row(Modifier.fillMaxWidth().background(bg).padding(start = 20.dp, end = 18.dp, top = 12.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().background(bg).padding(start = inset, end = inset - 2.dp, top = 12.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = look.subheading, modifier = Modifier.weight(1f))
         Text(countLabel(count), style = look.figures)
     }
@@ -830,10 +834,10 @@ private fun GridBody(
             modifier = Modifier.fillMaxSize().pinchToResize().dragSelect(pick, vm, pane, items, hit) { d -> state.scrollBy(d) },
             contentPadding = PaddingValues(start = side, end = side, top = 4.dp, bottom = bottom),
         ) {
-            if (kinds.size >= 2) item(key = "kinds", span = { GridItemSpan(maxLineSpan) }, contentType = "kinds") { KindChips(pane, kinds) }
+            if (kinds.size >= 2) item(key = "kinds", span = { GridItemSpan(maxLineSpan) }, contentType = "kinds") { KindChips(pane, kinds, inset = 4.dp) }
             if (groups != null) {
                 for (g in groups) {
-                    item(key = "h:" + g.label, span = { GridItemSpan(maxLineSpan) }, contentType = "header") { GroupHeading(g.label, g.items.size, look.bg) }
+                    item(key = "h:" + g.label, span = { GridItemSpan(maxLineSpan) }, contentType = "header") { GroupHeading(g.label, g.items.size, look.bg, inset = 8.dp) }
                     items(g.items, key = { f: FileItem -> f.path }, contentType = { _: FileItem -> if (wall) "photo" else "file" }) { item: FileItem ->
                         if (wall) WallTile(vm, pane, item, items, item.path in sel, anchor, cell, Modifier.animateItem())
                         else GridTile(vm, pane, item, items, item.path in sel, selecting, anchor, cell, Modifier.animateItem())

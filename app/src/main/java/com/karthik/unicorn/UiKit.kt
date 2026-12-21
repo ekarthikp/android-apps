@@ -509,8 +509,11 @@ fun Field(
             Spacer(Modifier.width(11.dp))
         }
         val base = Modifier.weight(1f).testTag(tag)
+        // Words put in from outside (a suggestion that was tapped) leave the cursor after them, ready to go on typing.
+        var held: TextFieldValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
         BasicTextField(
-            value = value, onValueChange = onChange, singleLine = true, textStyle = look.name, cursorBrush = SolidColor(look.accent),
+            value = if (held.text == value) held else TextFieldValue(value, TextRange(value.length)),
+            onValueChange = { v: TextFieldValue -> held = v; if (v.text != value) onChange(v.text) }, singleLine = true, textStyle = look.name, cursorBrush = SolidColor(look.accent),
             keyboardOptions = KeyboardOptions(imeAction = ime),
             keyboardActions = KeyboardActions(onAny = { onIme() }),
             modifier = if (focus != null) base.focusRequester(focus) else base,

@@ -7,6 +7,7 @@ Everything goes under <dir>/RobotSeed (removed and rebuilt each run). Pure stand
 The same input always gives the same bytes: fixed seeds for random data and fixed timestamps
 inside zip, tar and gzip files. Total size stays around 25 MB.
 """
+import base64
 import gzip
 import io
 import json
@@ -233,6 +234,29 @@ def pptx_bytes():
                       ("ppt/slides/slide10.xml", slide([]))])
 
 
+# RAR 5 with four small files, from libarchive's own tests (BSD licence).
+RAR5 = (
+        "UmFyIRoHAQAJ78hvCwEFBwQGAQGAgIAAGYyU/ycCAwv5AgSAIKSDAsayE36AHQEJdGVzdDEuYmluCgMTZ1+sWxpanhDJ53UBGGVUZSb0gFf18+"
+        "fPkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkv885nDWtl1e+1F08qTnVyzt8e57rfRrMzrw8/HdNt72b6d/x"
+        "jNZ55rDOrM6c/B3AAIAIAbDDfz8e/u7ezr6uno5+bl5OPi4eDf3t3c29rZ2NfW1dTT0tHQz87NzMvKycjHxsXEw8LBwL++vby7urm4t7a1tLOy"
+        "sbCvrq2sq6qpqKempaSjoqGgn56dnJuamZiXlpWUk5KRkI+OjYyLiomIh4aFhIOCgYB/fn18e3p5eP//v7/P372Y9gpnCmWvV8oojX8kIW1wFt"
+        "xYDE0aLZQlkTKA5tgxgxNmyIiWkIW1wF+YsBiaNFsoSyJlAc/IMYMTbyRES0hC2uAvxFgMTRotlCWRMoDn4BjBibeCIiWkIW1wF94sBiaNFsoS"
+        "yJlAaYdeFfmOuV99xavpt6r5i+pz15Tl7inI2visX+ADtz4pEnAgMLmQAEgCCkgwLLr2bxwB0BCXRlc3QyLmJpbgoDE3pfrFstVHMXQQ0WcAAg"
+        "AgBqX8f3ueDF6n8w68O/j+X+AJaUzIcnAgMLqgAEgCCkgwLZI7GfwB0BCXRlc3QzLmJpbgoDE35frFvQPQADQD0ncAAgAgBt1/H98w/vTQ8rKB"
+        "9IY7gh9IY7gh9IY7gh7mHXh38fy/wAjXhTbCcCAwuZAASAIKSDAtQ+xBDAHQEJdGVzdDQuYmluCgMTgV+sW6EmHRJCDhZwACACAG2X8f3s8GL2"
+        "P5h14d/H8v8AHXdWUQMFBAA=")
+
+
+def epub_bytes():
+    pages = "".join("<p>Paragraph %d of a very short book.</p>" % i for i in range(60))
+    return zip_bytes([
+        ("META-INF/container.xml", '<container><rootfiles><rootfile full-path="b.opf"/></rootfiles></container>'),
+        ("b.opf", '<package><metadata><title>Robot</title></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>'
+                  '<item id="c" href="cover.png" media-type="image/png"/></manifest><spine><itemref idref="a"/></spine></package>'),
+        ("a.xhtml", '<html><body><h1>One</h1><img src="cover.png"/>' + pages + "<h1>Two</h1><h1>Three</h1></body></html>"),
+        ("cover.png", png_bytes(120, 180))])
+
+
 def tar_gz_bytes(entries):
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as t:
@@ -364,6 +388,9 @@ def build(s):
     s.write("archives/bundle.tar.gz", tar_gz_bytes([("bundle/", None), ("bundle/one.txt", "one\n"),
                                                      ("bundle/sub/", None), ("bundle/sub/two.txt", "two\n"),
                                                      ("bundle/é中.txt", "unicode\n")]))
+    s.write("archives/five.rar", base64.b64decode(RAR5))
+    s.write("archives/broken-five.rar", base64.b64decode(RAR5)[:300])
+    s.write("archives/not-really.iso", b"no disc in here\n" * 40)
     s.write("archives/corrupt.tar.gz", b"\x1f\x8b\x08\x00" + bytes(rnd.getrandbits(8) for _ in range(512)))
 
     # Images
@@ -384,6 +411,9 @@ def build(s):
     s.write("office/document.docx", docx_bytes())
     s.write("office/sheet.xlsx", xlsx_bytes())
     s.write("office/slides.pptx", pptx_bytes())
+    s.write("office/letter.rtf", r"{\rtf1\ansi{\fonttbl{\f0 Arial;}}\b Dear robot\b0\par Press \'e9verything twice.\par}")
+    s.write("office/book.epub", epub_bytes())
+    s.write("office/corrupt.epub", b"PK\x03\x04" + bytes(rnd.getrandbits(8) for _ in range(700)))
     s.write("office/corrupt.docx", b"PK\x03\x04" + bytes(rnd.getrandbits(8) for _ in range(1024)))
     s.write("office/empty-zip.xlsx", zip_bytes([]))
 

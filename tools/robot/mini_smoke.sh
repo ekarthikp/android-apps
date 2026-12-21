@@ -28,6 +28,9 @@ open $D/document.docx application/vnd.openxmlformats-officedocument.wordprocessi
 open $D/sheet.xlsx application/vnd.openxmlformats-officedocument.spreadsheetml.sheet OpenActivity
 open $D/slides.pptx application/vnd.openxmlformats-officedocument.presentationml.presentation OpenActivity
 open $D/tone.wav audio/wav OpenActivity
+open /sdcard/RobotSeed/office/book.epub application/epub+zip OpenActivity
+open /sdcard/RobotSeed/office/letter.rtf application/rtf OpenActivity
+open /sdcard/RobotSeed/office/corrupt.epub application/epub+zip OpenActivity
 open $D/notes.md text/markdown TextEditActivity
 for a in $(adb shell ls /sdcard/RobotSeed/archives | tr -d '\r'); do open "/sdcard/RobotSeed/archives/$a" application/zip OpenActivity; done
 adb shell am start -W -n $PKG/.PadActivity >/dev/null; sleep 4

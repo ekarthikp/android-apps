@@ -16,7 +16,7 @@ W, H = 1080, 1920
 
 # file, caption, second line. A list of files shows several phones.
 PAGES = [
-    ("01-home", "All your files on one calm page", "How much room is left, what just came in, where things are"),
+    ("75-continue", "All your files on one calm page", "What just came in, and where you stopped reading"),
     ("12-photos", "Photos first, names later", "A wall of pictures, newest at the top"),
     ("14-search", "Search the way you talk", "“photos this month”, “videos over 500 mb”"),
     ("25-swipe-2", "Swipe to make room", "Keep or bin, one at a time. It can all be undone"),

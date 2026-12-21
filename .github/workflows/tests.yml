@@ -13,7 +13,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 130
     env:
       APP_APK: app/build/outputs/apk/debug/app-debug.apk
       TEST_APK: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -84,6 +84,26 @@ jobs:
           # Each line of script runs on its own, so the whole run is one bash script.
           script: bash tools/robot/run_on_emulator.sh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ci-out/seed ci-out/emulator app/build/outputs/apk/mini/app-mini.apk
 
+      - name: 4b. The same on a new emulator, when the first one died
+        id: emulator2
+        if: steps.build.outcome == 'success' && hashFiles('ci-out/emulator/emulator-died') != ''
+        continue-on-error: true
+        timeout-minutes: 68
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 4096M
+          heap-size: 512M
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          # Each line of script runs on its own, so the whole run is one bash script.
+          script: bash tools/robot/run_on_emulator.sh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ci-out/seed ci-out/emulator app/build/outputs/apk/mini/app-mini.apk
+
       - name: 5. Publish test-results branch
         id: publish
         if: always()
@@ -92,7 +112,7 @@ jobs:
           UNIT_OUTCOME: ${{ steps.unit.outcome }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
           SEED_OUTCOME: ${{ steps.seed.outcome }}
-          EMULATOR_OUTCOME: ${{ steps.emulator.outcome }}
+          EMULATOR_OUTCOME: ${{ steps.emulator2.outcome == 'skipped' && steps.emulator.outcome || steps.emulator2.outcome }}
         run: |
           OUT_BRANCH="test-results-$(echo "$GITHUB_REF_NAME" | tr '/' '-')"
           OUT_DIR="$(mktemp -d)"

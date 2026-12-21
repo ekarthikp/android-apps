@@ -74,7 +74,7 @@ import kotlinx.coroutines.withContext
 // check:allow maxWidth
 
 /** Where a find match is: paragraph and letter. */
-internal class DocHit(val block: Int, val pos: Int)
+internal data class DocHit(val block: Int, val pos: Int)
 
 private class DocType(look: Look) {
     private val s: Float = look.prefs.readScale

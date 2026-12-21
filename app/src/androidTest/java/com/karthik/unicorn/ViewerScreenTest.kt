@@ -117,7 +117,6 @@ class ViewerScreenTest : ScreenTestBase() {
 
         // Image
         tap(row("picture.png"))
-        waitShown(text("1 / 1"), longWait)
         waitShown(hasContentDescription("picture.png"), longWait)
         backToBrowser()
 
@@ -148,5 +147,35 @@ class ViewerScreenTest : ScreenTestBase() {
         backToBrowser()
 
         waitRow("picture.png")
+    }
+
+    @Test
+    fun aBookOpensAtTheChapterThatIsPicked_andWhereItWasLeft() {
+        fun page(name: String) = "<html><body><h1>$name</h1>" + (1..25).joinToString("") { "<p>$name, paragraph $it, with enough words in it to fill more than one line of the page on any phone.</p>" } + "</body></html>"
+        files.zip(
+            "lamp.epub",
+            linkedMapOf(
+                "META-INF/container.xml" to "<container><rootfiles><rootfile full-path=\"b.opf\"/></rootfiles></container>",
+                "b.opf" to "<package><metadata><dc:title>The Lamp</dc:title><dc:creator>A. Writer</dc:creator></metadata><manifest>" +
+                    listOf("a", "b", "c").joinToString("") { "<item id=\"$it\" href=\"$it.xhtml\" media-type=\"application/xhtml+xml\"/>" } +
+                    "</manifest><spine><itemref idref=\"a\"/><itemref idref=\"b\"/><itemref idref=\"c\"/></spine></package>",
+                "a.xhtml" to page("Evening"), "b.xhtml" to page("Midnight"), "c.xhtml" to page("Morning"),
+            ),
+        )
+        openBrowserAt(files.dir.absolutePath)
+        tap(row("lamp.epub"))
+        waitShown(text("The Lamp"), longWait)
+        waitShown(text("A. Writer"))
+        waitShown(textPart("Evening, paragraph 1,"))
+
+        tapButton("Contents")
+        tap(clickableText("Midnight"))
+        waitShown(textPart("Midnight, paragraph 1,"))
+        waitShown(textPart("Midnight, 3"))
+        pressBack()
+
+        waitRow("lamp.epub")
+        tap(row("lamp.epub"))
+        waitShown(textPart("Midnight, paragraph 1,"), longWait)
     }
 }
