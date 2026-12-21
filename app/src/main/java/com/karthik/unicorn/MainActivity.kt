@@ -179,8 +179,8 @@ fun AppRoot(vm: ExplorerViewModel) {
     val music by MusicPlayer.state.collectAsStateWithLifecycle()
     val mini = music.queue.isNotEmpty() && d.root
     val typing = WindowInsets.isImeVisible
-    // While a keyboard slides in or out the page changes height in every frame. The glass is solid until that is over:
-    // blurring each of those frames is wasted work, and one graphics driver was seen to crash on it.
+    // While a keyboard slides in or out the page changes height in every frame, and while it is up the dock is away.
+    // The glass rests until that is over: drawing the page twice and blurring it would be wasted work.
     var calm: Boolean by remember { mutableStateOf(true) }
     LaunchedEffect(typing) { if (typing) calm = false else if (!calm) { delay(500); calm = true } }
     val glass = rememberGlass()

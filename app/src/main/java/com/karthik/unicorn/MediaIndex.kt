@@ -139,6 +139,9 @@ object MediaIndex {
     /** A new file and the app that saved it ("" when Android does not say). */
     class Fresh(val item: FileItem, val app: String, val added: Long)
 
+    /** Downloads that aren't finished and scraps that apps leave behind: nobody is waiting to open those. */
+    private val HALF_DONE = setOf("tmp", "temp", "part", "partial", "crdownload", "download")
+
     /** The newest files that arrived on the phone, whatever folder they went to. */
     fun justIn(ctx: Context, limit: Int): List<Fresh> {
         val out = ArrayList<Fresh>()
@@ -147,7 +150,7 @@ object MediaIndex {
         val cols = if (owner) arrayOf("_data", "_size", "date_modified", "date_added", "owner_package_name") else arrayOf("_data", "_size", "date_modified", "date_added")
         scan(ctx, cols, "_size > 0 AND mime_type IS NOT NULL", emptyArray(), "date_added DESC", { true }) { c ->
             val path = c.getString(0)
-            if (path != null && !path.contains(TRASH_SEGMENT) && !path.contains("/.") && !path.contains("/Android/") && seen.add(path)) {
+            if (path != null && !path.contains(TRASH_SEGMENT) && !path.contains("/.") && !path.contains("/Android/") && extOf(nameOf(path)) !in HALF_DONE && seen.add(path)) {
                 val f = File(path)
                 if (f.isFile) {
                     val pkg = if (owner && !c.isNull(4)) c.getString(4) else null

@@ -22,6 +22,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -83,6 +84,7 @@ class Look(val c: ThemeColors, val prefs: LookPrefs) {
     private fun title(size: Int, weight: Int, line: Int) = TextStyle(
         fontFamily = titleFont, fontWeight = FontWeight(weight), fontSize = size.sp, lineHeight = line.sp,
         letterSpacing = (-0.02).em, lineHeightStyle = tight, color = ink,
+        lineBreak = LineBreak.Heading, // two even lines instead of one long one and a single word
     )
 
     private fun text(size: Float, weight: Int, line: Int, color: Color = ink) = TextStyle(

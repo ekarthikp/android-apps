@@ -58,3 +58,8 @@ Gotchas and their fixes. Added with `log.py issue`.
 - **Seen:** 2026-12-21
 - **What happens:** Anyone could sign an update for the installed app, and take the paid app from the build branch for free
 - **Fix or workaround:** Play release: let Google create the app signing key, never upload app.jks as signing key; make the repository private (docs/play-store/steps.md)
+
+### More on the emulator crash: it takes the app's blur and a keyboard together
+- **Seen:** 2026-12-21
+- **What happens:** With swiftshader_indirect: frosted glass on, 15 of 19 runs died as the keyboard came up; glass off, 0 of 4; stock apps' keyboards, 0 of 4; glass on without an on-screen keyboard, 0 of 4. With swangle_indirect and glass on, 0 of 3
+- **Fix or workaround:** Test on swangle_indirect. The old software renderer is at fault, not a phone's; the glass now rests while a keyboard is up anyway
