@@ -5,7 +5,7 @@
 2. **Payments profile.** Needed before an app can cost money. Play then shows your address on the page, and from 1 March 2027 a phone number too for people who sell. If you don't want your home address there, sort out a business address first.
 3. **Create the app.** Name from `listing.md`, type **App**, **Paid**. Say paid now: a free app can never be changed to paid.
 4. **Signing.** Upload `app.aab`. When Play App Signing asks, let **Google create the app signing key** (its own suggestion). Do not upload `signing/app.jks` as the signing key: it has been public, so someone else could sign a fake update with it. `app.aab` is signed with it only as the upload key, which Play Console can replace later under App integrity, Request upload key reset.
-5. **Store page.** Text from `listing.md`, pictures from `graphics/`.
+5. **Store page.** Text from `listing.md`, pictures from `graphics/`. For the film: upload it to YouTube as **unlisted** (or public), with ads off and no age limit, and paste its plain link (no `&t=` at the end) into Preview video. Upright and wide are both accepted. It starts without sound, so the words on it carry the story.
 6. **App content.** Answers from `declarations.md`, privacy policy address, two short clips.
 7. **Closed test.** A personal account made after 13 November 2023 needs at least 12 testers who stay signed up for 14 days in a row before Play lets it go public. Ask 15 to 20 people, because some drop out.
 8. **Ask for production.** Play asks what the testers said and what you changed. Then it reviews the app; the file access form is read by a person.

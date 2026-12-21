@@ -13,7 +13,7 @@
 # entry, or one of the app's own crash files) or an ANR whose trace shows our main thread busy.
 # Not against the app ("emulator problem", a warning): "System appears to have crashed", an ANR of
 # another process, an app ANR with the main thread idle in nativePollOnce/epoll (the window never
-# got focus), or monkey stopping early for no app reason. After an emulator problem the emulator is
+# got focus) or waiting for a display that stopped, or monkey stopping early for no app reason. After an emulator problem the emulator is
 # recovered and the seed retried once; twice in a row makes the seed "inconclusive (emulator)".
 # The robot is ok when no seed found an app problem and at least one seed completed.
 set -u
@@ -110,6 +110,15 @@ device_setup() {
   [ "${KEYS:-soft}" = hard ] && adb shell settings put secure show_ime_with_hard_keyboard 0 >>"$LOG" 2>&1
   adb shell input keyevent KEYCODE_WAKEUP >>"$LOG" 2>&1
   adb shell wm dismiss-keyguard >>"$LOG" 2>&1
+}
+
+# The screen tests need still pages; real phones animate, so the robot does too. A quarter of the pixels, because this
+# emulator draws with the processor: at full size its display stands still for seconds and everything waits for it.
+robot_screen() {
+  adb shell settings put global animator_duration_scale 1 >>"$LOG" 2>&1
+  adb shell wm size 540x1200 >>"$LOG" 2>&1
+  adb shell wm density 210 >>"$LOG" 2>&1
+  sleep 3
 }
 
 grant() {
@@ -248,6 +257,10 @@ import os, re, sys
 
 d, pkg, report = sys.argv[1], sys.argv[2], sys.argv[3]
 IDLE = ("nativePollOnce", "epoll_pwait", "epoll_wait", "Looper::pollOnce")
+# The main thread waits inside Android for the drawing thread, which waits for the display to take its last picture. No
+# code of ours is running then: this emulator paints with the processor and falls behind (system windows freeze with it).
+# A page that is really too heavy still shows, because then no robot run gets to its end.
+DRAWS = ("RenderProxy::", "DrawFrameTask::drawFrame")
 sources = [os.path.join(d, "monkey.txt")]
 anr_dir = os.path.join(d, "anr")
 if os.path.isdir(anr_dir):
@@ -268,6 +281,7 @@ for path in sources:
         subject = lines[s][8:].strip() if lines and lines[s].startswith("Subject:") else "(no subject)"
         key = proc = None
         main = None
+        draw = []
         i = s
         while i < e:
             l = lines[i]
@@ -287,7 +301,13 @@ for path in sources:
                         frames.append(t)
                     j += 1
                 main = frames
-                break
+                i = j
+                continue
+            elif main is not None and l.startswith('"RenderThread" ') and not draw:
+                j = i + 1
+                while j < e and lines[j].strip():
+                    draw.append(lines[j].strip())
+                    j += 1
             i += 1
         if key is None or key in seen:
             continue
@@ -296,6 +316,9 @@ for path in sources:
         if proc != pkg:
             other += 1
             notes.append("emulator problem: ANR in %s, %s: %s" % (proc or "unknown process", where, subject))
+        elif main and any(m in f for f in main[:10] for m in DRAWS):
+            other += 1
+            notes.append("emulator problem: waiting for the display, %s: %s\n    drawing thread: %s" % (where, subject, " < ".join(re.sub(r"^.*?\((.*?)[+)].*", r"\1", f) for f in draw if f.startswith("native:"))[:300]))
         elif main is not None and main and not any(m in f for f in main[:6] for m in IDLE):
             busy += 1
             notes.append("APP FREEZE: main thread busy, %s: %s\n    %s" % (where, subject, "\n    ".join(main[:15])))
@@ -322,8 +345,7 @@ run_attempt() {
   device_setup
   grant
   adb logcat -b all -c >/dev/null 2>&1
-  # The screen tests need still pages. Real phones animate, so the robot does too.
-  adb shell settings put global animator_duration_scale 1 >>"$LOG" 2>&1
+  robot_screen
   start_app
 
   log "robot seed $seed: monkey, $EVENTS events, throttle $THROTTLE ms"
@@ -441,6 +463,7 @@ if [ -n "$MINI" ]; then
   if [ -f "$MINI" ]; then
     log "store build: opening one file of each kind, then the robot"
     device_setup
+    robot_screen
     bash "$(dirname "$0")/mini_smoke.sh" "$MINI" "$SEED_DIR" "$OUT" 2>&1 | tail -n 40 | tee -a "$LOG"
   else
     mkdir -p "$OUT/mini"; echo "not built" > "$OUT/mini/summary.txt"; echo failed > "$OUT/mini.status"

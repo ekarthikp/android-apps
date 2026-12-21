@@ -74,4 +74,5 @@ Unicorn 2.0 is new from top to bottom: a new home page, search in your own words
 | Email | yours; it is shown on the page |
 | Website | optional |
 | Privacy policy | a web address where privacy-policy.html is published |
+| Preview video | the link of the film on YouTube, unlisted or public, ads off |
 | Pictures | graphics/icon-512.png, graphics/feature-1024x500.png, graphics/screen-1.png to screen-8.png |
