@@ -5,6 +5,9 @@ import com.github.junrar.exception.InitDeciphererFailedException
 import com.github.junrar.exception.RarException
 import com.github.junrar.exception.UnsupportedRarV5Exception
 import com.github.junrar.rarfile.FileHeader as RarHeader
+import me.zhanghai.android.libarchive.Archive as Lib
+import me.zhanghai.android.libarchive.ArchiveEntry as LibEntry
+import me.zhanghai.android.libarchive.ArchiveException as LibException
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
 import net.lingala.zip4j.model.FileHeader
@@ -38,17 +41,20 @@ class ArchivePasswordException(val wrongPassword: Boolean) : Exception()
 
 /**
  * Reading and writing archives: zip/jar (zip4j), 7z (commons-compress), tar and its compressed
- * variants, plain gz/bz2/xz (one entry), and rar 4 (junrar). All functions are blocking.
+ * variants, plain gz/bz2/xz (one entry), rar 4 (junrar), and rar 5, disc images, cab, lzh, zst, deb, rpm and
+ * the like (libarchive, native). All functions are blocking.
  */
 object Archives {
     private val EXTS = setOf("zip", "jar", "7z", "rar", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz")
+    /** One file squeezed on its own, or a tar inside. */
+    private val SQUEEZED = setOf("zst", "lz4", "lzma", "lz", "z")
     private val SUFFIXES = listOf(
-        ".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".txz", ".tar",
-        ".zip", ".jar", ".7z", ".rar", ".gz", ".bz2", ".xz",
+        ".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tar.lz4", ".tar.lzma", ".tar.lz", ".tar.z", ".tgz", ".tbz2", ".txz", ".tzst", ".tlz", ".tar",
+        ".zip", ".jar", ".7z", ".rar", ".gz", ".bz2", ".xz", ".zst", ".lz4", ".lzma", ".lz", ".z",
     )
     private const val BUF = 64 * 1024
 
-    private enum class Fmt { ZIP, SEVEN_Z, RAR, TAR, TGZ, TBZ2, TXZ, GZ, BZ2, XZ, NONE }
+    private enum class Fmt { ZIP, SEVEN_Z, RAR, TAR, TGZ, TBZ2, TXZ, GZ, BZ2, XZ, OTHER, NONE }
 
     /** One raw entry as a format reports it, after path normalisation. skip = link, unsafe path or special file. */
     private class Raw(
@@ -68,7 +74,7 @@ object Archives {
     /** Stops a password probe after the first decrypted byte. */
     private class Enough : IOException("Enough")
 
-    fun isArchive(name: String): Boolean = extOf(name) in EXTS
+    fun isArchive(name: String): Boolean = extOf(name) in EXTS || extOf(name) in MORE_ARCHIVES
 
     /** "photos.tar.gz" -> "photos". Never empty. */
     fun baseName(name: String): String {
@@ -94,6 +100,7 @@ object Archives {
                 low.endsWith(".apks") || low.endsWith(".xapk") || low.endsWith(".apkm") -> Fmt.ZIP
             low.endsWith(".7z") -> Fmt.SEVEN_Z
             low.endsWith(".rar") -> Fmt.RAR
+            extOf(low) in MORE_ARCHIVES -> Fmt.OTHER
             else -> Fmt.NONE
         }
     }
@@ -119,7 +126,7 @@ object Archives {
             Fmt.ZIP -> ZipFile(f).use { it.isEncrypted }
             Fmt.SEVEN_Z -> sevenNeedsPassword(f)
             Fmt.RAR -> {
-                if (rarHeadersEncrypted(f)) true else {
+                if (isRar5(f)) false else if (rarHeadersEncrypted(f)) true else {
                     val a = Archive(f)
                     try { a.isPasswordProtected } finally { try { a.close() } catch (t: Throwable) { } }
                 }
@@ -381,7 +388,8 @@ object Archives {
         when (fmtOf(f.name)) {
             Fmt.ZIP -> walkZip(f, password, onEntry)
             Fmt.SEVEN_Z -> walk7z(f, password, onEntry)
-            Fmt.RAR -> walkRar(f, password, onEntry)
+            Fmt.RAR -> if (isRar5(f)) walkNative(f, onEntry) else walkRar(f, password, onEntry)
+            Fmt.OTHER -> walkNative(f, onEntry)
             Fmt.TAR -> walkStream(f, Fmt.TAR, true, onEntry)
             Fmt.TGZ -> walkStream(f, Fmt.GZ, true, onEntry)
             Fmt.TBZ2 -> walkStream(f, Fmt.BZ2, true, onEntry)
@@ -524,14 +532,78 @@ object Archives {
         }
     }
 
-    // ---- rar (junrar, RAR 4 only)
+    // ---- rar 5, disc images, cab, lzh, zst, deb and others (libarchive)
+
+    /** RAR changed completely with version 5; the first eight bytes say which one a file is. */
+    internal fun isRar5(f: File): Boolean = try {
+        val head = ByteArray(8)
+        RandomAccessFile(f, "r").use { it.readFully(head) }
+        head.contentEquals(byteArrayOf(0x52, 0x61, 0x72, 0x21, 0x1A, 0x07, 0x01, 0x00))
+    } catch (t: Throwable) { false }
+
+    private fun nativeProblem(e: Throwable): Throwable {
+        if (e is Stop || e is Enough || e is ArchivePasswordException) return e
+        if ((e.message ?: "").contains("ncrypt")) return IOException("This one is locked with a password in a way Unicorn can't open yet. It can open locked zip, 7z and older RAR files.")
+        if (e is LibException) return IOException("The archive is damaged, or of a kind Unicorn doesn't know", e)
+        return e
+    }
+
+    private fun walkNative(f: File, onEntry: (Raw, (OutputStream) -> Unit) -> Boolean) {
+        val utf8 = Charsets.UTF_8
+        val a: Long = try { Lib.readNew() } catch (t: Throwable) { throw IOException("This kind of archive can't be opened on this phone", t) }
+        try {
+            Lib.setCharset(a, utf8.name().toByteArray(utf8))
+            Lib.readSupportFilterAll(a)
+            Lib.readSupportFormatAll(a)
+            // "notes.txt.zst" is one squeezed file, not a box of files.
+            val single = extOf(f.name) in SQUEEZED
+            if (single) Lib.readSupportFormatRaw(a)
+            Lib.readOpenFileName(a, f.absolutePath.toByteArray(utf8), BUF.toLong())
+            val buf = java.nio.ByteBuffer.allocateDirect(BUF)
+            val chunk = ByteArray(BUF)
+            while (true) {
+                val e: Long = try { Lib.readNextHeader(a) } catch (w: LibException) {
+                    // A name that can't be written in Unicode is a warning, not the end of the archive.
+                    if (w.code == Lib.ERRNO_WARN || w.code == Lib.ERRNO_RETRY) continue else throw w
+                }
+                if (e == 0L) break
+                val given: String = LibEntry.pathnameUtf8(e) ?: LibEntry.pathname(e)?.let { String(it, utf8) } ?: ""
+                val name = if (single && Lib.format(a) == Lib.FORMAT_RAW) baseName(f.name) else given
+                val type = LibEntry.filetype(e)
+                val dir = type == LibEntry.AE_IFDIR
+                val special = !dir && type != LibEntry.AE_IFREG && type != 0
+                val locked = try { LibEntry.isEncrypted(e) } catch (t: Throwable) { false }
+                val size = if (dir) 0L else if (LibEntry.sizeIsSet(e)) LibEntry.size(e) else -1L
+                val at = if (LibEntry.mtimeIsSet(e)) LibEntry.mtime(e) * 1000L else 0L
+                val go = onEntry(raw(name, dir, size, at, special, false)) { os ->
+                    if (locked) throw nativeProblem(IOException("encrypted"))
+                    while (true) {
+                        buf.clear()
+                        Lib.readData(a, buf)
+                        buf.flip()
+                        val n = buf.remaining()
+                        if (n == 0) break
+                        buf.get(chunk, 0, n)
+                        os.write(chunk, 0, n)
+                    }
+                }
+                if (!go) break
+            }
+        } catch (t: Throwable) {
+            throw nativeProblem(t)
+        } finally {
+            try { Lib.free(a) } catch (t: Throwable) { }
+        }
+    }
+
+    // ---- rar 4 (junrar)
 
     private fun openRar(f: File, password: CharArray?): Archive {
         val pw: String? = if (password == null) null else String(password)
         try {
             return Archive(f, pw)
         } catch (e: UnsupportedRarV5Exception) {
-            throw IOException("RAR5 archives are not supported yet. Extract this one with another app.")
+            throw IOException("This RAR file starts with something Unicorn doesn't know", e)
         } catch (e: RarException) {
             // Encrypted headers: no password -> junrar fails to build the decipherer; wrong one -> garbage headers.
             if (rarHeadersEncrypted(f)) throw ArchivePasswordException(password != null)
@@ -564,7 +636,6 @@ object Archives {
         var depth = 0
         while (c != null && depth < 8) {
             if (c is Stop || c is Enough || c is ArchivePasswordException) return c
-            if (c is UnsupportedRarV5Exception) return IOException("RAR5 archives are not supported yet. Extract this one with another app.")
             c = c.cause
             depth++
         }

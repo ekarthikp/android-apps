@@ -123,6 +123,8 @@ dependencies {
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("org.tukaani:xz:1.10")
     implementation("com.github.junrar:junrar:7.5.5")
+    // RAR 5, disc images, cab, lzh, zst, deb, rpm (native; works offline like the rest)
+    implementation("me.zhanghai.android.libarchive:library:1.1.6")
     // Playback: background music service and the video player (local files only)
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")

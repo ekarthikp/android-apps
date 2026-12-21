@@ -35,6 +35,7 @@ private val Credits = listOf(
     Credit("Apache Commons Compress", "7z, tar and more", "commons-compress-notice.txt"),
     Credit("XZ for Java", "xz files", "xz.txt"),
     Credit("junrar", "rar files", "junrar.txt"),
+    Credit("libarchive", "Newer rar files, disc images and more, with bzip2, LZ4, Zstandard, XZ and Mbed TLS", "libarchive.txt"),
     Credit("Shizuku API", "Access to app data", "shizuku-api.txt"),
 )
 

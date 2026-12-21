@@ -106,7 +106,9 @@ private val CODE_EXT = setOf(
     "go", "rs", "rb", "php", "sh", "bash", "bat", "ps1", "sql", "css", "scss", "gradle", "swift", "dart", "lua", "pl", "r", "smali"
 )
 private val WEB_EXT = setOf("html", "htm", "xhtml", "mht", "mhtml")
-private val ARCHIVE_EXT = setOf("zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "jar")
+/** Archives read by the native library: disc images, cab, lzh, zst, Linux packages and so on. */
+internal val MORE_ARCHIVES = setOf("iso", "cab", "lzh", "lha", "tzst", "tlz", "cpio", "deb", "rpm", "xar", "zst", "lz4", "lzma", "lz", "z")
+private val ARCHIVE_EXT = setOf("zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "tbz2", "xz", "txz", "jar") + MORE_ARCHIVES
 private val MODEL_EXT = setOf("litertlm", "task", "gguf", "tflite")
 
 fun extOf(name: String): String {

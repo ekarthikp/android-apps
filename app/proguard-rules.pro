@@ -16,6 +16,8 @@
 -keep class com.google.ai.edge.litertlm.** { *; }
 -keepclasseswithmembernames class * { native <methods>; }
 
+-keep class me.zhanghai.android.libarchive.** { *; }
+
 # Optional parts of the archive libraries that are not in the app
 -dontwarn org.apache.commons.compress.**
 -dontwarn com.github.luben.zstd.**

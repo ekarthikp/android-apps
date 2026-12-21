@@ -10,7 +10,7 @@ import java.io.File
 object MediaIndex {
     private val DOC_EXTS = listOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "txt", "rtf", "epub", "csv")
     private val APK_EXTS = listOf("apk")
-    private val ARCHIVE_EXTS = listOf("zip", "rar", "7z", "tar", "gz")
+    private val ARCHIVE_EXTS = listOf("zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "zst", "iso", "cab", "lzh", "deb", "rpm")
     private const val LARGE_BYTES = 52428800L
     private const val TRASH_SEGMENT = "/" + Trash.DIR_NAME + "/"
 

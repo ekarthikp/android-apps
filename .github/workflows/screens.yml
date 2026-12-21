@@ -62,7 +62,7 @@ jobs:
           OUT_DIR="$(mktemp -d)"
           mkdir -p shots
           cp shots/*.png shots/*.txt "$OUT_DIR/" 2>/dev/null || true
-          grep -E "^e: |What went wrong|error:|FAILED" build-log.txt | head -n 200 > "$OUT_DIR/errors.txt" || true
+          (grep -E "^e: |error:|FAILED" build-log.txt; grep -A 14 "What went wrong" build-log.txt) | head -n 200 > "$OUT_DIR/errors.txt" || true
           if ls "$OUT_DIR"/*.png >/dev/null 2>&1; then echo ok > "$OUT_DIR/STATUS"; else echo failed > "$OUT_DIR/STATUS"; fi
           echo "$GITHUB_SHA" > "$OUT_DIR/SOURCE_SHA"
           cd "$OUT_DIR"
