@@ -2,6 +2,7 @@ package com.karthik.unicorn
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.ui.test.hasClickAction
@@ -105,6 +106,50 @@ class PadScreenTest {
         wait("the tick off again") { f.readText() == "# Zebra list\n\n- [ ] Milk\n- [ ] Eggs\n" }
         s.close()
         f.delete()
+    }
+
+    /** The colour in the top left of the tick box on this line, where neither the outline nor the tick is. */
+    private fun insideBox(s: ActivityScenario<PadActivity>, words: String): Int {
+        var x = 0
+        var y = 0
+        s.onActivity { a ->
+            val e = findCodeEditText(a.window.decorView)!!
+            val span = e.text.getSpans(e.text.indexOf(words) - 2, e.text.indexOf(words), BoxSpan::class.java).first()
+            val size = span.look.em * 1.12f
+            val at = IntArray(2)
+            e.getLocationOnScreen(at)
+            val line = e.layout.getLineForOffset(e.text.indexOf(words))
+            x = (at[0] + e.paddingLeft + span.look.dp * 0.9f + size * 0.24f).toInt()
+            y = (at[1] + e.paddingTop + e.layout.getLineBaseline(line) + (e.paint.fontMetrics.ascent + e.paint.fontMetrics.descent) / 2f - size * 0.24f).toInt()
+        }
+        val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+        return shot.getPixel(x, y)
+    }
+
+    /** Every other test runs with animations off. The tick draws itself in, and once it did not show until the page was drawn again. */
+    @Test fun tickedBox_isFilled_withAnimationsOn() {
+        files.shell("settings put global animator_duration_scale 1")
+        Thread.sleep(800)
+        dir.mkdirs()
+        val f = File(dir, "Zebra list.md")
+        f.writeText("# Zebra list\n\n- [ ] Milk\n- [ ] Eggs\n")
+        try {
+            val s = open()
+            tap("Zebra list")
+            wait("the note") { var ok = false; s.onActivity { a -> ok = (findCodeEditText(a.window.decorView)?.text?.length ?: 0) > 10 && findCodeEditText(a.window.decorView)?.layout != null }; ok }
+            Thread.sleep(1200)
+            val before = insideBox(s, "Eggs")
+            touchStart(s, "Eggs")
+            wait("the tick on disk") { f.readText() == "# Zebra list\n\n- [ ] Milk\n- [x] Eggs\n" }
+            Thread.sleep(1200)
+            val after = insideBox(s, "Eggs")
+            val moved = listOf(16, 8, 0).sumOf { kotlin.math.abs((before shr it and 0xff) - (after shr it and 0xff)) }
+            assertTrue("the box is filled: was ${Integer.toHexString(before)}, is ${Integer.toHexString(after)}", moved > 90)
+            s.close()
+        } finally {
+            files.shell("settings put global animator_duration_scale 0")
+            f.delete()
+        }
     }
 
     @Test fun oneDelete_takesTheWholeBox_andUndoBringsItBack() {
