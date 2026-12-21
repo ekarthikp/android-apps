@@ -1,0 +1,3 @@
+import { chromium } from 'playwright-core'; import fs from 'fs'; import { serve } from './srv.mjs';
+const [fmt,out]=process.argv.slice(2); const port=9600+Math.floor(Math.random()*300); const s=await serve(port); const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox','--enable-webgl']}); const p=await br.newPage(); p.on('pageerror',e=>console.log('PAGE',e.message));
+await p.goto(`http://127.0.0.1:${port}/film.html?fmt=${fmt}`); await p.waitForFunction('window.ready||window.boom',null,{timeout:120000}); fs.writeFileSync(out,Buffer.from(await p.evaluate(()=>{film.poster();return film.jpg(.95)}),'base64')); await br.close(); s.close();

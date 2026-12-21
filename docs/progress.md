@@ -30,6 +30,7 @@
 - 2026-12-05 - Brief 023: Brief A of docs/text-editor-design.md is implemented: TextEngine.kt (pure Kotlin engine exactly as the spec's engine API), Fs.readBytes/Fs.…
 - 2026-12-05 - Brief 024: Brief B of docs/text-editor-design.md is implemented: the rewritten TextEditor.kt keeping the contract plus onOpenHex: ((String) -> Unit)? …
 - 2026-12-21 - Unicorn 2.0: new look and shell, Theme Studio, search in plain words, reliable copies with history and undo, swipe to tidy, Unicorn Text as its own app, books and Word files, drives detected as they are plugged in, setups that move between phones
+- 2026-12-21 - The film for the store page and for posting: upright and wide, 25 s, source in docs/film
 
 ## Next
 

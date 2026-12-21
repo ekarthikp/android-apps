@@ -1,0 +1,7 @@
+<!doctype html><html><body style="margin:0"><script type="module">
+import {ART,TILES,fonts} from './art.js';
+await fonts();
+window.big=(n)=>ART[n](1080,1350).toDataURL('image/jpeg',.95);
+window.tiles=()=>TILES().map(([n,c,k])=>[n,k,c.width,c.height,c.toDataURL('image/png')]);
+window.ready=1;
+</script></body></html>
