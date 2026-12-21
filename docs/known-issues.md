@@ -73,3 +73,13 @@ Gotchas and their fixes. Added with `log.py issue`.
 - **Seen:** 2026-12-21
 - **What happens:** With animations on, the line was struck through but the box looked unticked until the page was redrawn. Every CI phone ran with animations off, so no test saw it; the film shoot did.
 - **Fix or workaround:** TextCodeView.pop puts the span back with setSpan on every step (an editable TextView replays a recorded block of text; invalidate() alone does not redraw it). Test: tickedBox_isFilled_withAnimationsOn. The robot now runs with animations on.
+
+### Pages kept drawing with nobody there
+- **Seen:** 2026-12-21
+- **What happens:** HornProgress ran its endless pulse even at a fixed value, so Swipe to tidy and a finished Tidy up scan redrew the screen for ever.
+- **Fix or workaround:** The pulse runs only while something is running (live, or fraction below 0). RestTest counts the frames of 16 pages with animations on: none at rest, four in two seconds for a blinking cursor.
+
+### The robot freezes the emulator once animations are on
+- **Seen:** 2026-12-21
+- **What happens:** The main thread waits inside Android (RenderProxy) for the drawing thread, and that one for the display. 10 of 12 runs at full size, 1 of 6 at a quarter of the pixels; Google's Contacts under the same robot froze the system's own window once in 6.
+- **Fix or workaround:** The robot runs with animations on and a quarter of the pixels; a wait for the display counts as an emulator problem and the run is repeated. A run that ends is still needed for a pass.
