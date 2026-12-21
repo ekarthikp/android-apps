@@ -28,11 +28,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: bare-a, what: robot, keys: soft, glass: "on", hw: false, size: "540x1200:210", seeds: "1 2 3", robot: com.karthik.unicorn.test }
-          - { name: bare-b, what: robot, keys: soft, glass: "on", hw: false, size: "540x1200:210", seeds: "4 5 6", robot: com.karthik.unicorn.test }
-          - { name: bare-full, what: robot, keys: soft, glass: "on", hw: false, size: "", seeds: "1 2 3", robot: com.karthik.unicorn.test }
-          - { name: app-a, what: robot, keys: soft, glass: "on", hw: false, size: "540x1200:210", seeds: "1 2 3", robot: com.karthik.unicorn }
-          - { name: app-b, what: robot, keys: soft, glass: "on", hw: false, size: "540x1200:210", seeds: "4 5 6", robot: com.karthik.unicorn }
+          - { name: spin-a, what: robot, keys: soft, glass: "on", hw: false, size: "540x1200:210", seeds: "1 2 3", robot: com.karthik.unicorn.test }
+          - { name: spin-b, what: robot, keys: soft, glass: "on", hw: false, size: "540x1200:210", seeds: "4 5 6", robot: com.karthik.unicorn.test }
+          - { name: spin-c, what: robot, keys: soft, glass: "on", hw: false, size: "540x1200:210", seeds: "7 8 9", robot: com.karthik.unicorn.test }
+          - { name: spin-full, what: robot, keys: soft, glass: "on", hw: false, size: "", seeds: "1 2 3", robot: com.karthik.unicorn.test }
+          - { name: app-c, what: robot, keys: soft, glass: "on", hw: false, size: "540x1200:210", seeds: "7 8 9", robot: com.karthik.unicorn }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
