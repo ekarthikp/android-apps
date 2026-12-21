@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,19 +76,22 @@ import kotlinx.coroutines.withContext
 /** Where a find match is: paragraph and letter. */
 internal class DocHit(val block: Int, val pos: Int)
 
-private class DocType(private val look: Look) {
-    private val s = look.prefs.readScale
-    private val font = Fonts.text(look.prefs.readFont)
-    private val titles = Fonts.title(look.prefs.readFont)
-    val body = TextStyle(fontFamily = font, fontSize = (17f * s).sp, lineHeight = 1.58.em, color = look.ink)
-    val quote = body.copy(fontStyle = FontStyle.Italic, color = look.mute)
-    val code = TextStyle(fontFamily = Fonts.mono, fontSize = (14f * s).sp, lineHeight = 1.5.em, color = look.ink)
-    val cell = body.copy(fontSize = (15f * s).sp, lineHeight = 1.4.em)
-    private fun head(size: Float) = TextStyle(fontFamily = titles, fontWeight = FontWeight.Bold, fontSize = (size * s).sp, lineHeight = 1.2.em, letterSpacing = (-0.012).em, color = look.ink)
-    val title = head(31f)
-    val h1 = head(25f)
-    val h2 = head(21f)
-    val h3 = head(18f)
+private class DocType(look: Look) {
+    private val s: Float = look.prefs.readScale
+    private val font: FontFamily = Fonts.text(look.prefs.readFont)
+    private val titles: FontFamily = Fonts.title(look.prefs.readFont)
+    private val ink: Color = look.ink
+    val body: TextStyle = TextStyle(fontFamily = font, fontSize = (17f * s).sp, lineHeight = 1.58.em, color = ink)
+    val quote: TextStyle = body.copy(fontStyle = FontStyle.Italic, color = look.mute)
+    val code: TextStyle = TextStyle(fontFamily = Fonts.mono, fontSize = (14f * s).sp, lineHeight = 1.5.em, color = ink)
+    val cell: TextStyle = body.copy(fontSize = (15f * s).sp, lineHeight = 1.4.em)
+    val title: TextStyle = head(31f)
+    val h1: TextStyle = head(25f)
+    val h2: TextStyle = head(21f)
+    val h3: TextStyle = head(18f)
+
+    private fun head(size: Float): TextStyle =
+        TextStyle(fontFamily = titles, fontWeight = FontWeight.Bold, fontSize = (size * s).sp, lineHeight = 1.2.em, letterSpacing = (-0.012).em, color = ink)
 }
 
 /** Letters `from` until `to` of a paragraph, dressed, with the words being looked for marked. */

@@ -5,3 +5,4 @@ local.properties
 *.iml
 .omega/logs/
 .strata/
+__pycache__/
