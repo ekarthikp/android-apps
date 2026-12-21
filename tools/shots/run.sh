@@ -26,9 +26,23 @@ D="adb shell am broadcast -a com.android.systemui.demo -e command"
 $D enter >/dev/null; $D clock -e hhmm 0930 >/dev/null; $D battery -e level 100 -e plugged false >/dev/null
 $D network -e wifi show -e level 4 -e fully true >/dev/null; $D network -e mobile show -e datatype 5g -e level 4 -e fully true >/dev/null; $D notifications -e visible false >/dev/null
 adb logcat -c
+# What the phone said until its last second, and how much memory the computer had left: the only clues when an emulator dies.
+adb logcat -v time > "$OUT/live-log.txt" 2>/dev/null &
+LIVE=$!
+( while true; do echo "$(date -u +%H:%M:%S) $(free -m | awk '/Mem:/{print "used " $3 " free " $7}') emulator $(ps -o rss= -C qemu-system-x86_64 -C qemu-system-x86_64-headless | sort -n | tail -1)"; sleep 5; done ) > "$OUT/host-memory.txt" 2>/dev/null &
+WATCH=$!
 timeout 1500 adb shell am instrument -w -e class com.karthik.unicorn.ShotsTour $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/instrument.txt"
 # If the emulator died, do not wait for it for ever: the workflow tries once more on a new one.
-timeout 40 adb shell true >/dev/null 2>&1 || { echo "died" > "$OUT/emulator-died"; exit 1; }
+ALIVE=yes; timeout 40 adb shell true >/dev/null 2>&1 || ALIVE=no
+kill $LIVE $WATCH 2>/dev/null
+if [ $ALIVE = no ]; then
+  echo "died" > "$OUT/emulator-died"
+  { date -u; free -m; ps aux --sort=-rss | head -8 | cut -c1-200; sudo dmesg -T | tail -n 40; ls -la /tmp/android-runner; } > "$OUT/host-at-death.txt" 2>&1
+  tail -n 400 "$OUT/live-log.txt" > "$OUT/last-words.txt"; rm -f "$OUT/live-log.txt"
+  mv "$OUT/last-words.txt" "$OUT/last-words-$(date +%s).txt"; mv "$OUT/host-at-death.txt" "$OUT/host-at-death-$(date +%s).txt"; mv "$OUT/host-memory.txt" "$OUT/host-memory-$(date +%s).txt"
+  exit 1
+fi
+rm -f "$OUT/live-log.txt"
 timeout 120 adb pull /sdcard/Android/data/$PKG/files/shots/. "$OUT/" 2>&1 | tail -n 2
 timeout 60 adb logcat -d -v time Shots:V AndroidRuntime:E "*:F" | tail -n 600 > "$OUT/logcat.txt"
 ls "$OUT" | wc -l
