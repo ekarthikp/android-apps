@@ -248,7 +248,7 @@ private fun DriveRow(vm: ExplorerViewModel, v: Volume) {
             Spacer(Modifier.height(7.dp))
             HornGauge(listOf(HornPart(if (v.total > 0) v.used.toFloat() / v.total else 0f, look.accent)), Modifier.padding(end = 4.dp), ridges = 26, height = 17.dp, empty = look.top)
         }
-        IconButton(onClick = { vm.eject(v) }) { Icon(Ic.Export, contentDescription = "Eject " + v.label, tint = look.mute) }
+        IconButton(onClick = { vm.eject(v) }) { Icon(Ic.Eject, contentDescription = "Eject " + v.label, tint = look.mute) }
     }
 }
 
@@ -299,7 +299,7 @@ private fun JustIn(vm: ExplorerViewModel) {
             if (list == null) items(4) { Column { Box(Modifier.size(104.dp).clip(look.panelShape).background(look.panel)); Text(" ", style = look.small); Text(" ", style = look.tiny, modifier = Modifier.padding(top = 6.dp)) } }
             else items(list.distinctBy { it.item.path }, key = { f: MediaIndex.Fresh -> f.item.path }) { f: MediaIndex.Fresh ->
                 Column(
-                    Modifier.width(104.dp).animateItem().press(look.control, shrink = 0.95f, onLong = { vm.browsePath(f.item.parent); vm.reveal(vm.current, f.item.path) }) {
+                    Modifier.width(104.dp).animateItem().press(shrink = 0.95f, onLong = { vm.browsePath(f.item.parent); vm.reveal(vm.current, f.item.path) }) {
                         vm.open(f.item, list.map { it.item })
                     },
                 ) {

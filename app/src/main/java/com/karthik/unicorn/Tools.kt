@@ -339,8 +339,11 @@ private fun modeName(m: RenameMode): String = when (m) {
 fun BatchRenameDialog(items: List<FileItem>, onDismiss: () -> Unit, onApply: (List<Pair<FileItem, String>>) -> Unit) {
     val look = LocalLook.current
     var mode: RenameMode by remember { mutableStateOf(RenameMode.PATTERN) }
-    // The folder's name with a counter is what most people want for a set of photos.
-    var pattern: String by remember { mutableStateOf("{parent} {n" + (if (items.size > 999) ":4" else if (items.size > 99) ":3" else if (items.size > 9) ":2" else "") + "}") }
+    // The folder's name with a number is what most people want for a set of photos.
+    var base: String by remember { mutableStateOf(items.map { nameOf(it.parent) }.distinct().singleOrNull()?.takeIf { it.length < 40 } ?: "") }
+    var numberFirst: Boolean by remember { mutableStateOf(false) }
+    val digits = "{n" + (if (items.size > 999) ":4" else if (items.size > 99) ":3" else if (items.size > 9) ":2" else "") + "}"
+    val pattern = if (base.contains("{n")) base else if (base.isBlank()) digits else if (numberFirst) digits + " " + base.trim() else base.trim() + " " + digits
     var startText: String by remember { mutableStateOf("1") }
     var find: String by remember { mutableStateOf("") }
     var replace: String by remember { mutableStateOf("") }
@@ -384,10 +387,11 @@ fun BatchRenameDialog(items: List<FileItem>, onDismiss: () -> Unit, onApply: (Li
                     Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         when (mode) {
                             RenameMode.PATTERN -> {
-                                Field(pattern, { pattern = it }, "New name", icon = Ic.Rename, ime = ImeAction.Done, tag = "pattern")
+                                Field(base, { base = it }, "New name", icon = Ic.Rename, ime = ImeAction.Done, tag = "pattern")
+                                Segmented(listOf("Number after", "Number in front"), if (numberFirst) 1 else 0) { i: Int -> numberFirst = i == 1 }
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Add", style = look.small)
-                                    for ((t, l) in listOf("{n:3}" to "Number", "{name}" to "Old name", "{date}" to "Date", "{parent}" to "Folder")) Chip(l, false) { pattern += t }
+                                    Text("Put in", style = look.small)
+                                    for ((t, l) in listOf("{name}" to "The old name", "{date}" to "The date")) Chip(l, base.contains(t)) { base = if (base.contains(t)) base.replace(t, "").replace("  ", " ").trim() else (base.trim() + " " + t).trim() }
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("Start counting at", style = look.name, modifier = Modifier.weight(1f))

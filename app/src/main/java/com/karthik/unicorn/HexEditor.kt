@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +22,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -337,14 +335,14 @@ fun HexEditorScreen(path: String, onBack: () -> Unit) {
                         }
                     }
                     Row(Modifier.padding(bottom = 6.dp)) {
-                        FilterChip(selected = !hexMode, onClick = { hexMode = false; matchAt = -1 }, label = { Text("Text") })
+                        Chip("Text", !hexMode) { hexMode = false; matchAt = -1 }
                         Spacer(Modifier.width(8.dp))
-                        FilterChip(selected = hexMode, onClick = { hexMode = true; matchAt = -1 }, label = { Text("Hex") })
+                        Chip("Hex", hexMode) { hexMode = true; matchAt = -1 }
                     }
                 }
             }
             when {
-                size < 0 && readable -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                size < 0 && readable -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Busy() }
                 !readable -> EmptyState(Ic.Hex, "This file cannot be read", "The hex editor needs direct read access to the file.")
                 size == 0L -> EmptyState(Ic.Hex, "This file is empty")
                 else -> {

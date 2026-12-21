@@ -2,6 +2,7 @@ package com.karthik.unicorn
 
 import android.app.AppOpsManager
 import android.app.usage.StorageStatsManager
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -78,6 +79,13 @@ object Apps {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
     }
     private val iconGate = Semaphore(4)
+
+    /** Blocking. When each app was last on screen. Empty without usage access. Android remembers about two years. */
+    fun lastUsed(ctx: Context): Map<String, Long> = try {
+        val m = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val now = System.currentTimeMillis()
+        m.queryAndAggregateUsageStats(now - 730L * 86_400_000L, now).mapNotNull { (pkg, u) -> if (u.lastTimeUsed > 86_400_000L) pkg to u.lastTimeUsed else null }.toMap()
+    } catch (t: Throwable) { emptyMap() }
 
     // ---------------------------------------------------------------- installed apps
 

@@ -864,7 +864,7 @@ private fun GridTile(
             if (tag != null) Box(Modifier.align(Alignment.TopEnd).padding(5.dp)) { TagDot(tag, 11) }
         }
         Text(
-            item.name, style = look.small.copy(color = look.ink), maxLines = 2, minLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            item.name, style = look.small.copy(color = look.ink), maxLines = 1, overflow = TextOverflow.MiddleEllipsis, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().alpha(if (item.isHidden) 0.55f else 1f).padding(horizontal = 2.dp),
         )
         if (!item.isDir) Text(formatSize(item.size), style = look.tiny, maxLines = 1)

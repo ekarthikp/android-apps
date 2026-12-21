@@ -632,6 +632,12 @@ fun ProgressDialog(state: OpState, onCancel: (() -> Unit)?) {
     )
 }
 
+/** "Working on it", for the middle of a page that has nothing to show yet. */
+@Composable
+fun Busy(modifier: Modifier = Modifier, color: Color = LocalLook.current.accent, track: Color = LocalLook.current.raised) {
+    HornProgress(-1f, modifier.width(130.dp), color = color, track = track, height = 16.dp)
+}
+
 /** A number that counts up to its value instead of jumping. */
 @Composable
 fun CountUp(value: Long, style: TextStyle, modifier: Modifier = Modifier, format: (Long) -> String) {

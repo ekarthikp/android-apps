@@ -7,12 +7,19 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
+import android.net.Uri
+import android.content.Intent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,25 +33,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,10 +55,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -104,25 +99,25 @@ fun AiScreen(filePath: String?, onBack: () -> Unit, onRenamed: (oldPath: String,
     }
 
     val subtitle = when {
-        !showChat -> "On-device AI"
+        !showChat -> ""
         curPath != null -> nameOf(curPath ?: "")
-        st.status == GemmaStatus.LOADING -> "Loading..."
-        st.status == GemmaStatus.GENERATING -> "Writing..."
+        st.status == GemmaStatus.LOADING -> "Waking up"
+        st.status == GemmaStatus.GENERATING -> "Writing"
         st.status == GemmaStatus.READY -> "On this phone, " + Gemma.backendInUse
         else -> "On this phone"
     }
 
     Scaffold(topBar = {
-        UnicornTopBar(title = "Gemma", onBack = onBack, subtitle = subtitle, actions = {
+        UnicornTopBar(title = "Private AI", onBack = onBack, subtitle = subtitle, actions = {
             if (showChat) {
-                IconButton(onClick = { chatKey++ }) { Icon(Ic.Add, contentDescription = "New chat") }
+                IconButton(onClick = { chatKey++ }) { Icon(Ic.Add, contentDescription = "Start over") }
                 Box {
                     IconButton(onClick = { menuOpen = true }) { Icon(Ic.MoreVert, contentDescription = "More") }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(text = { Text("New chat") }, onClick = { menuOpen = false; chatKey++ })
+                        DropdownMenuItem(text = { Text("Start over") }, onClick = { menuOpen = false; chatKey++ })
                         val gpu = Store.settings.aiUseGpu
                         DropdownMenuItem(
-                            text = { Text(if (gpu) "Run on CPU" else "Run on GPU") },
+                            text = { Text(if (gpu) "Slower but steadier (CPU)" else "Faster (GPU)") },
                             onClick = {
                                 menuOpen = false
                                 Store.update { it.copy(aiUseGpu = !gpu) }
@@ -130,12 +125,12 @@ fun AiScreen(filePath: String?, onBack: () -> Unit, onRenamed: (oldPath: String,
                                 chatKey++
                             },
                         )
-                        DropdownMenuItem(text = { Text("Unload model") }, onClick = {
+                        DropdownMenuItem(text = { Text("Free its memory") }, onClick = {
                             menuOpen = false
                             Gemma.unload()
-                            toast(ctx, "Model unloaded. It loads again when you ask something.")
+                            toast(ctx, "Done. It wakes up again when you ask something.")
                         })
-                        DropdownMenuItem(text = { Text("Change model") }, onClick = {
+                        DropdownMenuItem(text = { Text("Use another model") }, onClick = {
                             menuOpen = false
                             changing = true
                         })
@@ -147,8 +142,8 @@ fun AiScreen(filePath: String?, onBack: () -> Unit, onRenamed: (oldPath: String,
         Box(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad)) {
             when {
                 !supported -> EmptyState(
-                    Ic.Sparkle, "This phone can't run Gemma",
-                    "The on-device AI engine needs a 64-bit ARM or x86_64 processor. Everything else in the app works as usual.",
+                    Ic.Sparkle, "This phone can't run it",
+                    "The AI needs a newer kind of processor. Everything else in Unicorn works as usual.",
                 )
                 !showChat -> AiSetupPane(
                     current = st,
@@ -186,106 +181,74 @@ private fun AiSetupPane(current: GemmaState, onChosen: (String) -> Unit) {
     val ram = remember { Gemma.deviceRamBytes(ctx) }
     val access = remember { Fs.hasStorageAccess(ctx) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-            ) {
-                Column(Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Ic.Sparkle, contentDescription = null, tint = LocalExtra.current.accent, modifier = Modifier.size(28.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Text("Set up Gemma", fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "Gemma is an AI model that runs right here on your phone. Nothing you ask and no file you open is uploaded. " +
-                            "This app can't even go online.",
-                        fontSize = 14.sp,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        "So the model is a one-time download you do yourself in your browser:",
-                        fontSize = 14.sp,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text("1. On Hugging Face, open " + Gemma.MODEL_REPO, fontSize = 14.sp)
-                    Text("2. Download the file " + Gemma.MODEL_FILE + " (" + Gemma.MODEL_SIZE + ")", fontSize = 14.sp)
-                    Text("3. Come back here and tap Find model files", fontSize = 14.sp)
-                    Spacer(Modifier.height(10.dp))
-                    val ramText = if (ram > 0) " This phone has about " + formatSize(ram) + " of RAM." else ""
-                    Text(
-                        "It needs about 6 GB of RAM." + ramText + " Phones with 12 GB can also use the larger " +
-                            Gemma.BIG_MODEL_FILE + " (" + Gemma.BIG_MODEL_SIZE + ").",
-                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (current.message.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(current.message, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
-                    }
-                    if (!access) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            "The app doesn't have file access yet, so it can't see your downloads. Allow it first.",
-                            fontSize = 13.sp, color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Button(
-                        enabled = !searching,
-                        onClick = {
-                            searching = true
-                            searched = false
-                            found.clear()
-                            scope.launch {
-                                try {
-                                    findModels { batch ->
-                                        scope.launch {
-                                            for (x in batch) if (found.none { f -> f.path == x.path }) found.add(x)
-                                        }
-                                    }
-                                } catch (c: CancellationException) {
-                                    throw c
-                                } catch (t: Throwable) {
-                                    toast(ctx, "Search stopped: " + (t.message ?: "error"))
-                                }
-                                searching = false
-                                searched = true
-                            }
-                        },
-                    ) { Text(if (searching) "Searching..." else "Find model files") }
-                }
+    val look = LocalLook.current
+    fun search() {
+        searching = true
+        searched = false
+        found.clear()
+        scope.launch {
+            try {
+                findModels { batch -> scope.launch { for (x in batch) if (found.none { f -> f.path == x.path }) found.add(x) } }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (t: Throwable) {
+                toast(ctx, "The search stopped: " + (t.message ?: "error"))
             }
+            searching = false
+            searched = true
         }
-        if (searching) {
-            item {
-                Row(Modifier.padding(horizontal = 18.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text("Looking for .litertlm files...", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 28.dp)) {
+        item {
+            Text("An AI that stays on this phone", style = look.screenTitle)
+            Spacer(Modifier.height(8.dp))
+            Text("Gemma can sum up a document, find a good name for a file or say what is in a photo. Nothing you ask it leaves your phone, because this app can't go online at all.", style = look.body.copy(color = look.mute))
+            Spacer(Modifier.height(18.dp))
+            Text("That is also why you fetch it yourself, once:", style = look.body)
+            Spacer(Modifier.height(10.dp))
+            Step(1, "Open its page in your browser", Gemma.MODEL_REPO)
+            Step(2, "Download the file", Gemma.MODEL_FILE + ", " + Gemma.MODEL_SIZE)
+            Step(3, "Come back here and look for it", if (ram > 0) "It needs about 6 GB of memory. This phone has " + formatSize(ram) + "." else "It needs about 6 GB of memory.")
+            Spacer(Modifier.height(16.dp))
+            Btn("Open its page", Modifier.fillMaxWidth(), kind = BtnKind.SOFT, icon = Ic.OpenNew) {
+                try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://huggingface.co/" + Gemma.MODEL_REPO)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (t: Throwable) { toast(ctx, "No browser to open it with") }
             }
+            Spacer(Modifier.height(8.dp))
+            Btn(if (searching) "Looking…" else "Look for it on this phone", Modifier.fillMaxWidth(), icon = Ic.Search, enabled = !searching) { search() }
+            if (searching) HornProgress(-1f, Modifier.padding(top = 14.dp))
+            if (current.message.isNotEmpty()) Text(current.message, style = look.small.copy(color = look.danger), modifier = Modifier.padding(top = 12.dp))
+            if (!access) Text("Unicorn can't see your downloads yet. Allow access to your files first.", style = look.small.copy(color = look.danger), modifier = Modifier.padding(top = 12.dp))
+            if (searched && !searching && found.isEmpty()) Text("It isn't on this phone yet. The file is called " + Gemma.MODEL_FILE + ".", style = look.body, modifier = Modifier.padding(top = 14.dp))
+            Text("With 12 GB of memory you can also use the larger " + Gemma.BIG_MODEL_FILE + " (" + Gemma.BIG_MODEL_SIZE + "). It answers better and slower.", style = look.small, modifier = Modifier.padding(top = 16.dp))
         }
         if (found.isNotEmpty()) {
-            item { SectionTitle("Model files on this phone") }
+            item { SectionTitle("Found on this phone") }
             items(found.toList(), key = { x: FileItem -> x.path }) { f: FileItem ->
-                FileRow(
-                    item = f,
-                    subtitle = formatSize(f.size) + ", " + parentOf(f.path),
-                    onClick = { onChosen(f.path) },
-                    trailing = { TextButton(onClick = { onChosen(f.path) }) { Text("Use this") } },
-                )
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FileIconBox(FileKind.MODEL, 44.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(f.name, style = look.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(formatSize(f.size) + ", in " + nameOf(f.parent), style = look.small)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Btn("Use it", kind = BtnKind.SOFT, small = true) { onChosen(f.path) }
+                }
             }
-        } else if (searched && !searching) {
-            item {
-                Text(
-                    "No .litertlm files found. Download " + Gemma.MODEL_FILE + " in your browser first, then search again.",
-                    fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
-                )
-            }
+        }
+    }
+}
+
+@Composable
+private fun Step(n: Int, title: String, hint: String) {
+    val look = LocalLook.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(look.accentSoft), contentAlignment = Alignment.Center) { Text("$n", style = look.label.copy(color = look.onAccentSoft)) }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = look.name)
+            Text(hint, style = look.small)
         }
     }
 }
@@ -397,203 +360,118 @@ private fun AiChatPane(filePath: String?, state: GemmaState, onRenamed: (String,
         start(AiRequest(display, question, purpose))
     }
 
+    val look = LocalLook.current
     Column(Modifier.fillMaxSize().imePadding()) {
-        if (filePath != null) {
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
-            ) {
-                Column(Modifier.padding(14.dp)) {
-                    val fc = fileCtx
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (fc != null) FileThumb(fc.item, 44.dp) else FileIconBox(kindOfName(nameOf(filePath)), 44.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(nameOf(filePath), maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                            val sub = when {
-                                fileLoading -> "Reading file..."
-                                fc == null -> "Can't open this file"
-                                else -> formatSize(fc.item.size)
+        if (filePath != null) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(look.panelShape).background(look.panel).padding(vertical = 14.dp)) {
+            val fc = fileCtx
+            Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (fc != null) FileThumb(fc.item, 46.dp) else FileIconBox(kindOfName(nameOf(filePath)), 46.dp)
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(nameOf(filePath), style = look.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(if (fileLoading) "Reading it…" else if (fc == null) "This file couldn't be opened" else fc.note.ifEmpty { formatSize(fc.item.size) }, style = look.small)
+                }
+            }
+            if (fc != null && (fc.text != null || fc.isImage)) Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                fun chip(label: String, prompt: String, purpose: AiPurpose = AiPurpose.CHAT): () -> Unit = { if (!busy) ask(label, prompt, purpose) }
+                Chip("Sum it up", false, onClick = chip("Sum it up", "Summarise this file in a short paragraph."))
+                Chip("Key points", false, onClick = chip("Key points", "List the key points of this file as short lines starting with a dash."))
+                Chip("Find a better name", false, onClick = chip("Find a better name", NAME_PROMPT, AiPurpose.NAME))
+                Chip("What is this?", false, onClick = chip("What is this?", "Explain what this file is and what it is about, in simple words."))
+            }
+            val s = suggestion
+            if (s != null && fc != null) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp)) {
+                Text("Better name", style = look.small)
+                SelectionContainer { Text(s, style = look.subheading) }
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Btn("Rename it", kind = BtnKind.SOFT, small = true, enabled = !renaming) {
+                        renaming = true
+                        val item = fc.item
+                        scope.launch {
+                            val newPath = withContext(Dispatchers.IO) { try { Fs.rename(item, s) } catch (t: Throwable) { null } }
+                            renaming = false
+                            if (newPath == null) toast(ctx, "That name is taken") else {
+                                suggestion = null
+                                toast(ctx, "Renamed to " + nameOf(newPath))
+                                onRenamed(item.path, newPath)
                             }
-                            Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    if (fc != null && fc.note.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(fc.note, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    val usable = fc != null && (fc.text != null || fc.isImage)
-                    Spacer(Modifier.height(8.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(enabled = usable && !busy, onClick = {
-                            ask("Summarise", "Summarise this file in a short paragraph.")
-                        }, label = { Text("Summarise") })
-                        AssistChip(enabled = usable && !busy, onClick = {
-                            ask("Key points", "List the key points of this file as short lines starting with a dash.")
-                        }, label = { Text("Key points") })
-                        AssistChip(enabled = usable && !busy, onClick = {
-                            ask("Suggest a name", NAME_PROMPT, AiPurpose.NAME)
-                        }, label = { Text("Suggest a name") })
-                        AssistChip(enabled = usable && !busy, onClick = {
-                            ask("Explain this", "Explain what this file is and what it is about, in simple words.")
-                        }, label = { Text("Explain this") })
-                    }
-                    val s = suggestion
-                    if (s != null && fc != null) {
-                        Spacer(Modifier.height(6.dp))
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Suggested name", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                SelectionContainer { Text(s, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
-                            }
-                            TextButton(onClick = { suggestion = null }) { Text("Dismiss") }
-                            Button(enabled = !renaming, onClick = {
-                                renaming = true
-                                val item = fc.item
-                                scope.launch {
-                                    val newPath = withContext(Dispatchers.IO) {
-                                        try { Fs.rename(item, s) } catch (t: Throwable) { null }
-                                    }
-                                    renaming = false
-                                    if (newPath == null) {
-                                        toast(ctx, "Could not rename. The name may already be taken.")
-                                    } else {
-                                        suggestion = null
-                                        toast(ctx, "Renamed to " + nameOf(newPath))
-                                        onRenamed(item.path, newPath)
-                                    }
-                                }
-                            }) { Text("Rename") }
-                        }
-                    }
+                    Btn("Keep the old one", kind = BtnKind.QUIET, small = true) { suggestion = null }
                 }
             }
         }
 
         when (state.status) {
-            GemmaStatus.LOADING -> Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(10.dp))
-                Text("Loading Gemma... this can take a few seconds.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            GemmaStatus.LOADING -> Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                Text("Waking up. This takes a few seconds.", style = look.small)
+                Spacer(Modifier.height(8.dp))
+                HornProgress(-1f)
             }
-            GemmaStatus.ERROR -> Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp),
+            GemmaStatus.ERROR -> Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp).clip(look.panelShape).background(look.dangerSoft).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Ic.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-                    Spacer(Modifier.width(10.dp))
-                    Text(state.message, fontSize = 13.sp, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { scope.launch { Gemma.preload(ctx) } }) { Text("Retry") }
-                }
+                Text(state.message, style = look.small.copy(color = look.onDangerSoft), modifier = Modifier.weight(1f))
+                Btn("Try again", kind = BtnKind.QUIET, small = true) { scope.launch { Gemma.preload(ctx) } }
             }
             else -> {}
         }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (msgs.isEmpty()) {
-                EmptyState(
-                    Ic.Sparkle,
-                    if (filePath != null) "Ask about this file" else "Ask Gemma anything",
-                    "It runs on this phone. Nothing leaves it.",
-                )
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    items(msgs.toList(), key = { x: AiMsg -> x.id }) { m: AiMsg ->
-                        AiBubble(
-                            msg = m,
-                            writing = busy && m === msgs.lastOrNull() && !m.fromUser,
-                            onRetry = if (m.error && m === msgs.lastOrNull() && lastFailed != null && !busy) {
-                                {
-                                    val req = lastFailed
-                                    if (req != null) {
-                                        if (msgs.size >= 2) { msgs.removeAt(msgs.size - 1); msgs.removeAt(msgs.size - 1) }
-                                        start(req)
-                                    }
-                                }
-                            } else null,
-                        )
-                    }
+            if (msgs.isEmpty()) EmptyState(Ic.Sparkle, if (filePath != null) "Ask about this file" else "Ask anything", "The answers are made on this phone.")
+            else LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(msgs.toList(), key = { x: AiMsg -> x.id }) { m: AiMsg ->
+                    val last = m === msgs.lastOrNull()
+                    AiBubble(
+                        msg = m, writing = busy && last && !m.fromUser,
+                        onRetry = if (m.error && last && lastFailed != null && !busy) ({
+                            val req = lastFailed
+                            if (req != null) {
+                                if (msgs.size >= 2) { msgs.removeAt(msgs.size - 1); msgs.removeAt(msgs.size - 1) }
+                                start(req)
+                            }
+                        }) else null,
+                    )
                 }
             }
         }
 
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                placeholder = { Text(if (filePath != null) "Ask about this file" else "Message Gemma") },
-                maxLines = 5,
-                shape = RoundedCornerShape(22.dp),
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(8.dp))
-            if (busy) {
-                FilledIconButton(onClick = { job?.cancel() }) {
-                    Box(Modifier.size(14.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.onPrimary))
-                }
-            } else {
-                FilledIconButton(
-                    enabled = input.isNotBlank() && !fileLoading,
-                    onClick = {
-                        val q = input.trim()
-                        input = ""
-                        ask(q, q)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.Bottom) {
+            Box(Modifier.weight(1f).heightIn(min = 54.dp).clip(look.control).background(look.panel).ring(look.control).padding(horizontal = 16.dp, vertical = 15.dp), contentAlignment = Alignment.CenterStart) {
+                BasicTextField(
+                    value = input, onValueChange = { input = it }, maxLines = 5, textStyle = look.body, cursorBrush = SolidColor(look.accent), modifier = Modifier.fillMaxWidth(),
+                    decorationBox = { inner: @Composable () -> Unit ->
+                        if (input.isEmpty()) Text(if (filePath != null) "Ask about this file" else "Ask anything", style = look.body.copy(color = look.mute))
+                        inner()
                     },
-                ) { Icon(Ic.Send, contentDescription = "Send") }
+                )
             }
+            Spacer(Modifier.width(8.dp))
+            val send = !busy && input.isNotBlank() && !fileLoading
+            Box(
+                Modifier.size(54.dp).press(look.control, enabled = busy || send, shrink = 0.92f, role = Role.Button) {
+                    if (busy) job?.cancel() else { val q = input.trim(); input = ""; ask(q, q) }
+                }.background(if (busy || send) look.accent else look.raised),
+                contentAlignment = Alignment.Center,
+            ) { Icon(if (busy) Ic.Stop else Ic.Send, contentDescription = if (busy) "Stop" else "Send", tint = if (busy || send) look.onAccent else look.mute, modifier = Modifier.size(24.dp)) }
         }
     }
 }
 
 @Composable
 private fun AiBubble(msg: AiMsg, writing: Boolean, onRetry: (() -> Unit)?) {
-    val shape = RoundedCornerShape(18.dp)
-    val bg = when {
-        msg.fromUser -> MaterialTheme.colorScheme.primaryContainer
-        msg.error -> MaterialTheme.colorScheme.errorContainer
-        else -> MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val fg = when {
-        msg.fromUser -> MaterialTheme.colorScheme.onPrimaryContainer
-        msg.error -> MaterialTheme.colorScheme.onErrorContainer
-        else -> MaterialTheme.colorScheme.onSurface
-    }
+    val look = LocalLook.current
+    val fg = if (msg.fromUser) look.onAccentSoft else if (msg.error) look.onDangerSoft else look.ink
     Box(Modifier.fillMaxWidth(), contentAlignment = if (msg.fromUser) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(
-            Modifier.widthIn(max = 320.dp).clip(shape).background(bg).padding(horizontal = 14.dp, vertical = 10.dp),
+            // What you said is short and sits on the right; answers get the full width, like a page.
+            (if (msg.fromUser) Modifier.widthIn(max = 320.dp).clip(look.panelShape).background(look.accentSoft) else if (msg.error) Modifier.fillMaxWidth().clip(look.panelShape).background(look.dangerSoft) else Modifier.fillMaxWidth())
+                .padding(horizontal = if (msg.fromUser || msg.error) 15.dp else 4.dp, vertical = 10.dp),
         ) {
-            if (!msg.fromUser && !msg.error) {
-                Text("Gemma", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = LocalExtra.current.accent)
-                Spacer(Modifier.height(2.dp))
-            }
-            if (msg.text.isEmpty() && writing) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Thinking...", fontSize = 14.sp, color = fg)
-                }
-            } else {
-                SelectionContainer { Text(msg.text, fontSize = 15.sp, color = fg) }
-            }
-            if (onRetry != null) {
-                Spacer(Modifier.height(6.dp))
-                OutlinedButton(onClick = onRetry) { Text("Retry") }
-            }
+            if (msg.text.isEmpty() && writing) HornProgress(-1f, Modifier.width(110.dp), height = 14.dp)
+            else SelectionContainer { Text(msg.text, style = look.body.copy(color = fg)) }
+            if (onRetry != null) Btn("Try again", Modifier.padding(top = 8.dp), kind = BtnKind.SOFT, small = true, onClick = onRetry)
         }
     }
 }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,14 +24,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -191,7 +187,7 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
             val q = if (findOpen) query.trim() else ""
             val hit = hits.getOrNull(current)
             when (d) {
-                null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Busy() }
                 is OfficeDoc.Unsupported -> CannotShow(d.message, ::openWith)
                 is OfficeDoc.Failed -> CannotShow(d.message, ::openWith)
                 is OfficeDoc.Paragraphs -> ParagraphView(d.blocks, q, hit)
@@ -204,7 +200,7 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             d.sheets.forEachIndexed { i, s ->
-                                FilterChip(selected = i == idx, onClick = { sheetIndex = i }, label = { Text(s.name) })
+                                Chip(s.name, i == idx) { sheetIndex = i }
                             }
                         }
                     }
@@ -270,7 +266,7 @@ private fun CannotShow(message: String, onOpenWith: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text(message, fontSize = 15.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onOpenWith) { Text("Open with another app") }
+        Btn("Open with another app", kind = BtnKind.SOFT, onClick = onOpenWith)
     }
 }
 

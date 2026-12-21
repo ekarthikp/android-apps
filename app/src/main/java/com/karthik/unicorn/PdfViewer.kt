@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,8 +32,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -221,12 +218,10 @@ fun PdfViewerScreen(path: String, onBack: () -> Unit) {
     }) { pad ->
         Box(Modifier.fillMaxSize().padding(pad).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
             when (l) {
-                is PdfLoad.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                is PdfLoad.Loading -> Busy(Modifier.align(Alignment.Center))
                 is PdfLoad.Failed -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Box(Modifier.fillMaxWidth().height(260.dp)) { EmptyState(Ic.Doc, "Can't show this PDF", l.message) }
-                    Button(onClick = { if (!Opener.openWith(ctx, path, "application/pdf")) toast(ctx, "No app can open this file") }) {
-                        Text("Open with another app")
-                    }
+                    Btn("Open with another app", kind = BtnKind.SOFT) { if (!Opener.openWith(ctx, path, "application/pdf")) toast(ctx, "No app can open this file") }
                 }
                 is PdfLoad.Ready -> PdfPages(l.doc, zoom, { zoom = it }, listState)
             }

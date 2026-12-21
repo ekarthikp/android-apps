@@ -2,6 +2,8 @@
 
 package com.karthik.unicorn
 
+// check:allow density
+
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -9,18 +11,26 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,23 +38,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -60,11 +61,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import java.util.Arrays
@@ -119,15 +118,15 @@ fun VaultScreen(onBack: () -> Unit, onOpenFile: (String) -> Unit) {
 
     when (phase) {
         VaultPhase.LOADING -> Scaffold(topBar = { UnicornTopBar("Vault", onBack) }) { pad ->
-            Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxSize().padding(pad).padding(horizontal = 80.dp), contentAlignment = Alignment.Center) { HornProgress(-1f) }
         }
         VaultPhase.SETUP -> key(setupKey) {
             VaultSetup(onBack) { pin ->
                 scope.launch {
                     val ok = withContext(Dispatchers.IO) { try { Vault.setUp(ctx, pin) } catch (t: Throwable) { false } }
                     Arrays.fill(pin, '0')
-                    if (ok) { phase = VaultPhase.OPEN; toast(ctx, "Vault created") }
-                    else { setupKey++; toast(ctx, "Could not create the vault") }
+                    if (ok) { phase = VaultPhase.OPEN; toast(ctx, "Your vault is ready") }
+                    else { setupKey++; toast(ctx, "The vault couldn't be made") }
                 }
             }
         }
@@ -143,25 +142,24 @@ fun VaultScreen(onBack: () -> Unit, onOpenFile: (String) -> Unit) {
 
 @Composable
 private fun PinDots(count: Int, error: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(22.dp)) {
-        val shown = maxOf(count, 4)
-        for (i in 0 until shown) {
+    val look = LocalLook.current
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(24.dp)) {
+        for (i in 0 until maxOf(count, 4)) {
             val filled = i < count
-            val c = if (error) MaterialTheme.colorScheme.error else LocalExtra.current.accent
-            Box(
-                Modifier.size(14.dp).clip(CircleShape)
-                    .background(if (filled) c else MaterialTheme.colorScheme.surfaceContainerHighest),
-            )
+            // A digit lands with a small bounce.
+            val size: Dp by animateDpAsState(if (filled) 16.dp else 11.dp, Motion.move(), label = "dot")
+            Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(size).clip(CircleShape).background(if (error) look.danger else if (filled) look.accent else look.raised)) }
         }
     }
 }
 
 @Composable
-private fun PadKey(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
+private fun PadKey(onClick: () -> Unit, enabled: Boolean = true, plain: Boolean = false, content: @Composable () -> Unit) {
+    val look = LocalLook.current
+    val view = LocalView.current
     Box(
-        Modifier.size(76.dp).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(enabled = enabled, onClick = onClick),
+        Modifier.size(76.dp).alpha(if (enabled) 1f else 0.45f).press(CircleShape, enabled = enabled, shrink = 0.9f, role = Role.Button) { Buzz.tick(view); onClick() }
+            .background(if (plain) Color.Transparent else look.panel),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -180,53 +178,44 @@ private fun PinPad(
 ) {
     // busy: a PIN is being checked (spinner); locked: wrong-try back-off (keys off, the error text stays visible)
     val off = busy || locked
+    val look = LocalLook.current
+    val view = LocalView.current
     var digits: String by remember(resetKey) { mutableStateOf("") }
+    // A wrong PIN shakes the dots, the way a head says no.
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(error, locked) {
+        if (error != null && !locked) {
+            Buzz.no(view)
+            if (Motion.on) for (x in listOf(-14f, 12f, -9f, 6f, -3f, 0f)) shake.animateTo(x, tween(48))
+        }
+    }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(12.dp))
-        Icon(Ic.Lock, contentDescription = null, tint = LocalExtra.current.accent, modifier = Modifier.size(40.dp))
-        Spacer(Modifier.height(10.dp))
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-        Spacer(Modifier.height(6.dp))
-        Text(message, fontSize = 14.sp, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(22.dp))
-        PinDots(digits.length, error != null)
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) {
-            if (busy) CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-            else if (error != null) Text(error, fontSize = 13.sp, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-        }
+        Text(title, style = look.screenTitle, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
-        val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"))
-        for (r in rows) {
+        Text(message, style = look.body.copy(color = look.mute), textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 360.dp))
+        Spacer(Modifier.height(26.dp))
+        Box(Modifier.offset { IntOffset((shake.value * density).toInt(), 0) }) { PinDots(digits.length, error != null) }
+        Box(Modifier.height(50.dp), contentAlignment = Alignment.Center) {
+            if (busy) HornProgress(-1f, Modifier.width(120.dp), height = 14.dp)
+            else if (error != null) Text(error, style = look.small.copy(color = look.danger), textAlign = TextAlign.Center)
+        }
+        for (r in listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"))) {
             Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                for (d in r) {
-                    PadKey(onClick = { if (digits.length < 16) digits += d }, enabled = !off) {
-                        Text(d, fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
+                for (d in r) PadKey(onClick = { if (digits.length < 16) digits += d }, enabled = !off) { Text(d, style = look.screenTitle) }
             }
             Spacer(Modifier.height(14.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            PadKey(onClick = { digits = digits.dropLast(1) }, enabled = !off && digits.isNotEmpty()) {
-                Icon(Ic.Clear, contentDescription = "Delete digit", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            PadKey(onClick = { if (digits.length < 16) digits += "0" }, enabled = !off) {
-                Text("0", fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface)
-            }
-            PadKey(onClick = {
-                val pin = digits.toCharArray()
-                digits = ""
-                onSubmit(pin)
-            }, enabled = !off && digits.length >= 4) {
-                Icon(
-                    Ic.Check, contentDescription = "OK",
-                    tint = if (digits.length >= 4) LocalExtra.current.accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                )
-            }
+            PadKey(onClick = { digits = digits.dropLast(1) }, enabled = !off && digits.isNotEmpty(), plain = true) { Icon(Ic.Backspace, contentDescription = "Delete digit", tint = look.ink, modifier = Modifier.size(28.dp)) }
+            PadKey(onClick = { if (digits.length < 16) digits += "0" }, enabled = !off) { Text("0", style = look.screenTitle) }
+            val ready = digits.length >= 4
+            Box(
+                Modifier.size(76.dp).press(CircleShape, enabled = !off && ready, shrink = 0.9f, role = Role.Button) { val pin = digits.toCharArray(); digits = ""; onSubmit(pin) }.background(if (ready && !off) look.accent else look.raised),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Ic.Check, contentDescription = "OK", tint = if (ready && !off) look.onAccent else look.mute, modifier = Modifier.size(32.dp)) }
         }
         if (extra != null) {
             Spacer(Modifier.height(18.dp))
@@ -256,8 +245,7 @@ private fun VaultSetup(onBack: () -> Unit, onCreate: (CharArray) -> Unit) {
             if (f == null) {
                 PinPad(
                     title = "Create a PIN",
-                    message = "The vault keeps files encrypted with a PIN only you know, so other apps and people cannot open them. " +
-                        "If you forget the PIN, the files cannot be recovered.",
+                    message = "Files in the vault are locked with it, so nobody else can open them. Unicorn can't get them back if you forget it, so pick one you'll remember.",
                     error = error, busy = busy, resetKey = reset,
                     onSubmit = { pin ->
                         if (!Vault.isValidPin(pin)) { error = "Use at least 4 digits"; Arrays.fill(pin, '0') }
@@ -267,7 +255,7 @@ private fun VaultSetup(onBack: () -> Unit, onCreate: (CharArray) -> Unit) {
             } else {
                 PinPad(
                     title = "Enter the PIN again",
-                    message = "Type the same PIN once more to confirm it.",
+                    message = "The same one, to be sure.",
                     error = error, busy = busy, resetKey = reset,
                     onSubmit = { pin ->
                         if (pin.contentEquals(f)) {
@@ -278,7 +266,7 @@ private fun VaultSetup(onBack: () -> Unit, onCreate: (CharArray) -> Unit) {
                             Arrays.fill(pin, '0')
                             Arrays.fill(f, '0')
                             first = null
-                            error = "The PINs did not match. Start again."
+                            error = "Those were different. Start again."
                             reset++
                         }
                     },
@@ -350,11 +338,7 @@ private fun VaultLocked(onBack: () -> Unit, onUnlocked: () -> Unit) {
                     }
                 },
                 extra = if (fpOffered) ({
-                    TextButton(onClick = { fingerprint() }, enabled = !busy) {
-                        Icon(Ic.Fingerprint, contentDescription = null, modifier = Modifier.size(28.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Use fingerprint")
-                    }
+                    Btn("Use fingerprint", kind = BtnKind.SOFT, icon = Ic.Fingerprint, enabled = !busy) { fingerprint() }
                 }) else null,
             )
         }
@@ -459,7 +443,7 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
         var ok = 0
         var lastPath = ""
         var err: String? = null
-        runOp("Exporting", list.sumOf { it.size }, { cb ->
+        runOp("Saving a copy", list.sumOf { it.size }, { cb ->
             for (e in list) {
                 if (!cb.isActive()) break
                 try {
@@ -473,8 +457,8 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
             selected = emptySet()
             when {
                 err != null && ok == 0 -> toast(ctx, err ?: "Could not export")
-                ok == 1 -> toast(ctx, "Exported to " + parentOf(lastPath))
-                ok > 1 -> toast(ctx, "Exported $ok files" + if (err != null) ". Some failed." else "")
+                ok == 1 -> toast(ctx, "Saved in " + placePath(parentOf(lastPath)))
+                ok > 1 -> toast(ctx, "Saved $ok files in " + placePath(parentOf(lastPath)) + if (err != null) ". Some didn't work." else "")
             }
         }
     }
@@ -497,7 +481,7 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
             TopAppBar(
                 title = {
                     Text(
-                        title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+                        title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = LocalLook.current.heading,
                         modifier = Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { onLocked() }) },
                     )
                 },
@@ -511,7 +495,7 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
                             Icon(Ic.SelectAll, contentDescription = "Select all")
                         }
                         IconButton(onClick = { exportEntries(list.filter { it.id in selected }) }) {
-                            Icon(Ic.Download, contentDescription = "Export")
+                            Icon(Ic.Download, contentDescription = "Save a copy outside")
                         }
                         IconButton(onClick = { confirmDelete = list.filter { it.id in selected } }) {
                             Icon(Ic.Delete, contentDescription = "Delete")
@@ -519,11 +503,7 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
                     } else {
                         IconButton(onClick = { showSettings = true }) { Icon(Ic.Settings, contentDescription = "Vault settings") }
                     }
-                    TextButton(onClick = onLocked) {
-                        Icon(Ic.Lock, contentDescription = null, tint = LocalExtra.current.onBar, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Lock", color = LocalExtra.current.onBar, fontWeight = FontWeight.SemiBold)
-                    }
+                    Btn("Lock", Modifier.padding(end = 10.dp), kind = BtnKind.SOFT, small = true, icon = Ic.Lock, onClick = onLocked)
                 },
                 colors = barColors(),
             )
@@ -531,11 +511,11 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
             when {
-                list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                loadError -> EmptyState(Ic.Lock, "The vault list could not be read", "Lock the vault and open it again.")
+                list == null -> Box(Modifier.fillMaxSize().padding(horizontal = 80.dp), contentAlignment = Alignment.Center) { HornProgress(-1f) }
+                loadError -> EmptyState(Ic.Lock, "The list couldn't be read", "Lock the vault and open it again.")
                 list.isEmpty() -> EmptyState(
-                    Ic.Shield, "The vault is empty",
-                    "In the file browser, select files and choose \"Move to vault\". They are encrypted and only visible here.",
+                    Ic.ShieldLock, "The vault is empty",
+                    "Pick files in Unicorn, tap More, then “Lock in the vault”. After that they can only be seen here.",
                 )
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     items(list, key = { x: VaultEntry -> x.id }) { e: VaultEntry ->
@@ -543,7 +523,7 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
                         val isSel = e.id in selected
                         FileRow(
                             item = item,
-                            subtitle = formatSize(e.size) + ", added " + formatDate(e.added),
+                            subtitle = formatSize(e.size) + ", locked " + whenLabel(e.added).replaceFirstChar { it.lowercase() },
                             selected = isSel,
                             onClick = {
                                 if (selecting) selected = if (isSel) selected - e.id else selected + e.id
@@ -555,8 +535,8 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
                                     IconButton(onClick = { menuFor = e.id }) { Icon(Ic.MoreVert, contentDescription = "More") }
                                     DropdownMenu(expanded = menuFor == e.id, onDismissRequest = { menuFor = null }) {
                                         DropdownMenuItem(text = { Text("Open") }, onClick = { menuFor = null; openEntry(e) })
-                                        DropdownMenuItem(text = { Text("Export") }, onClick = { menuFor = null; exportEntries(listOf(e)) })
-                                        DropdownMenuItem(text = { Text("Delete") }, onClick = { menuFor = null; confirmDelete = listOf(e) })
+                                        DropdownMenuItem(text = { Text("Save a copy outside") }, onClick = { menuFor = null; exportEntries(listOf(e)) })
+                                        DropdownMenuItem(text = { Text("Delete for good") }, onClick = { menuFor = null; confirmDelete = listOf(e) })
                                     }
                                 }
                             }),
@@ -570,8 +550,8 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
     val cd = confirmDelete
     if (cd != null) {
         ConfirmDialog(
-            title = if (cd.size == 1) "Delete from vault?" else "Delete ${cd.size} files from vault?",
-            text = "The encrypted " + (if (cd.size == 1) "file is" else "files are") + " removed for good. Export first if you want to keep a copy.",
+            title = if (cd.size == 1) "Delete it for good?" else "Delete ${cd.size} files for good?",
+            text = "There is no bin for the vault. Save a copy outside first if you may want " + (if (cd.size == 1) "it" else "them") + " again.",
             confirmLabel = "Delete",
             destructive = true,
             onConfirm = { confirmDelete = null; deleteEntries(cd) },
@@ -581,83 +561,26 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
 
     val o = op
     if (o != null) {
-        val cancellable = o.title == "Opening" || o.title == "Exporting"
+        val cancellable = o.title == "Opening" || o.title == "Saving a copy"
         ProgressDialog(o, onCancel = if (cancellable) ({ cancelFlag[0] = true }) else null)
     }
 
-    if (showSettings) {
-        ModalBottomSheet(onDismissRequest = { showSettings = false }) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).navigationBarsPadding()) {
-                Text("Vault settings", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 4.dp))
-                Text(
-                    "Use a PIN of 6 or more digits. A short PIN is the weakest part of any vault.",
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    VaultRow("Change PIN", "Your files stay as they are.") { flow = PinFlow.CHANGE_OLD; flowError = null }
-                    if (fpSupported) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Ic.Fingerprint, contentDescription = null, tint = LocalExtra.current.accent)
-                            Spacer(Modifier.width(14.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("Fingerprint unlock", fontSize = 15.sp)
-                                Text("Your PIN always works too.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Switch(checked = fpOn, onCheckedChange = { on ->
-                                if (on) {
-                                    Vault.enableFingerprint(ctx) { msg ->
-                                        if (msg == null) { fpOn = true; toast(ctx, "Fingerprint unlock is on") }
-                                        else if (msg != "Cancelled") toast(ctx, msg)
-                                    }
-                                } else {
-                                    Vault.disableFingerprint(ctx)
-                                    fpOn = false
-                                }
-                            })
-                        }
-                    }
-                }
-                if (canSecond) {
-                    Spacer(Modifier.height(12.dp))
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Second PIN", fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "A second PIN opens a different, harmless vault. If someone makes you unlock, give them that PIN. " +
-                                    "Nothing on screen shows which vault is open.",
-                                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Row {
-                                TextButton(onClick = { flow = PinFlow.SECOND_NEW; flowError = null }) {
-                                    Text(if (hasSecond) "Change second PIN" else "Set second PIN")
-                                }
-                                if (hasSecond) {
-                                    TextButton(onClick = { confirmRemoveSecond = true }) {
-                                        Text("Remove", color = MaterialTheme.colorScheme.error)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(20.dp))
+    if (showSettings) USheet({ showSettings = false }, "Vault settings") {
+        val look = LocalLook.current
+        SheetRow(Ic.Lock, "Change PIN", "Six digits or more are much harder to guess than four") { flow = PinFlow.CHANGE_OLD; flowError = null }
+        if (fpSupported) ToggleRow("Fingerprint", "Your PIN always works too", fpOn, Ic.Fingerprint) { on: Boolean ->
+            if (on) Vault.enableFingerprint(ctx) { msg ->
+                if (msg == null) { fpOn = true; toast(ctx, "You can open the vault with your fingerprint now") } else if (msg != "Cancelled") toast(ctx, msg)
+            } else {
+                Vault.disableFingerprint(ctx)
+                fpOn = false
             }
         }
+        if (canSecond) {
+            SheetRow(Ic.Compare, if (hasSecond) "Change the second PIN" else "Set a second PIN", "It opens a different vault with nothing secret in it. If someone makes you unlock, use that one. Nothing on screen gives it away.") { flow = PinFlow.SECOND_NEW; flowError = null }
+            if (hasSecond) SheetRow(Ic.Delete, "Remove the second PIN", danger = true) { confirmRemoveSecond = true }
+        }
+        Text("Double tap the word Vault to lock it in a hurry.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
     }
 
     if (confirmRemoveSecond) {
@@ -730,20 +653,5 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
             },
             onDismiss = { clearFlow() },
         )
-    }
-}
-
-@Composable
-private fun VaultRow(title: String, subtitle: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Ic.Lock, contentDescription = null, tint = LocalExtra.current.accent)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp)
-            Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }

@@ -36,7 +36,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -661,7 +660,7 @@ fun TextEditorScreen(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     doc.phase == DocPhase.ERROR -> EmptyState(Ic.Doc, doc.error ?: "This file could not be read", "Check that the file still exists and can be read.")
-                    doc.phase == DocPhase.LOADING -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    doc.phase == DocPhase.LOADING -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Busy() }
                     doc.surface == DocSurface.DOCUMENT -> {
                         CodeEditorHost(doc, controller, style)
                         TextFastScroller(
@@ -964,7 +963,7 @@ private fun BusyOverlay(text: String) {
             Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CircularProgressIndicator()
+            Busy()
             Spacer(Modifier.height(12.dp))
             Text(text, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
         }
@@ -1306,7 +1305,7 @@ private fun VersionHistorySheet(
             )
             val v = versions
             when {
-                v == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                v == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { Busy() }
                 v.isEmpty() -> Text(
                     "No earlier versions yet.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -1341,7 +1340,7 @@ private fun VersionHistorySheet(
             text = {
                 val c = content
                 Box(Modifier.heightIn(max = 420.dp)) {
-                    if (c == null) CircularProgressIndicator()
+                    if (c == null) Busy()
                     else Text(
                         c, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                         maxLines = 400, overflow = TextOverflow.Ellipsis,

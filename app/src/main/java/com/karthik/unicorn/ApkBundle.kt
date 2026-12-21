@@ -21,6 +21,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,17 +36,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -60,8 +54,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -480,7 +472,7 @@ object ApkBundle {
             m.contains("VERSION_DOWNGRADE") -> "This bundle is an older version than the app already installed. Android does not allow installing an older version over a newer one. Uninstall the app first if you really want this version (its data will be lost)."
             m.contains("UPDATE_INCOMPATIBLE") || m.contains("signatures do not match", true) || m.contains("INCONSISTENT_CERTIFICATES") ->
                 "The installed app was signed by a different developer key than this bundle, so Android will not update it. Uninstall the installed app first (its data will be lost), then try again."
-            m.contains("INSUFFICIENT_STORAGE") -> "There is not enough free space on the device. Free some space and try again."
+            m.contains("INSUFFICIENT_STORAGE") -> "There isn't enough free space for it. Make some room and try again."
             m.contains("MISSING_SPLIT") -> "A split this app needs was skipped. Turn on \"Install all splits\" and try again."
             m.contains("NO_MATCHING_ABIS") -> "This app has no code for this device's CPU type."
             m.contains("OLDER_SDK") || m.contains("DEPRECATED_SDK") -> "This app needs a newer version of Android than this device has."
@@ -494,7 +486,7 @@ object ApkBundle {
             PackageInstaller.STATUS_FAILURE_CONFLICT -> "It conflicts with an app already installed: either the signature differs or the installed version is newer. Uninstall the installed app first (its data will be lost), then try again."
             PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "This app does not work on this device (CPU type or Android version)."
             PackageInstaller.STATUS_FAILURE_INVALID -> "The APK files are invalid or incomplete. If some splits were skipped, turn on \"Install all splits\" and try again."
-            PackageInstaller.STATUS_FAILURE_STORAGE -> "There is not enough free space on the device. Free some space and try again."
+            PackageInstaller.STATUS_FAILURE_STORAGE -> "There isn't enough free space for it. Make some room and try again."
             else -> "The install failed."
         }
         return if (m.isNotBlank()) "$base\n\nAndroid said: $m" else base
@@ -599,6 +591,8 @@ fun BundleInstallScreen(path: String, onBack: () -> Unit, onBrowse: () -> Unit) 
     var info: BundleInfo? by remember { mutableStateOf(null) }
     var icon: ImageBitmap? by remember { mutableStateOf(null) }
     var installAll: Boolean by remember { mutableStateOf(false) }
+    var inside: Boolean by remember { mutableStateOf(false) }
+    val look = LocalLook.current
     var splits: List<BundleSplit> by remember { mutableStateOf(emptyList()) }
     var canInstall: Boolean by remember { mutableStateOf(true) }
     var progDone: Long by remember { mutableStateOf(0L) }
@@ -741,7 +735,7 @@ fun BundleInstallScreen(path: String, onBack: () -> Unit, onBrowse: () -> Unit) 
                 box.unregister(app)
                 val m = t.message ?: ""
                 resultText = when {
-                    m.contains("space", true) || m.contains("ENOSPC") -> "There is not enough free space on the device. Free some space and try again."
+                    m.contains("space", true) || m.contains("ENOSPC") -> "There isn't enough free space for it. Make some room and try again."
                     t is SecurityException -> "Android does not allow this app to install packages right now."
                     else -> "The install could not be prepared." + (if (m.isNotBlank()) "\n\n$m" else "")
                 }
@@ -756,11 +750,7 @@ fun BundleInstallScreen(path: String, onBack: () -> Unit, onBrowse: () -> Unit) 
     Scaffold(topBar = { UnicornTopBar(nameOf(path), onBack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (phase == BundlePhase.LOADING || cur == null) {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(14.dp))
-                    Text("Reading the bundle...", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Box(Modifier.fillMaxSize().padding(horizontal = 80.dp), contentAlignment = Alignment.Center) { HornProgress(-1f) }
                 return@Column
             }
             val chosen = splits.filter { it.chosen }
@@ -775,9 +765,9 @@ fun BundleInstallScreen(path: String, onBack: () -> Unit, onBrowse: () -> Unit) 
                     if (!canInstall && (phase == BundlePhase.READY || phase == BundlePhase.FAILED)) {
                         item {
                             BundleNoticeCard(
-                                "Android does not let Unicorn Explorer install apps yet. Allow \"Install unknown apps\" for it in Settings, then come back.",
+                                "Android asks for your permission before Unicorn can install apps. Turn on “Allow from this source”, then come back.",
                                 error = false,
-                                action = "Open Settings",
+                                action = "Open that setting",
                                 onAction = {
                                     val ok = try {
                                         ctx.startActivity(
@@ -786,48 +776,35 @@ fun BundleInstallScreen(path: String, onBack: () -> Unit, onBrowse: () -> Unit) 
                                         )
                                         true
                                     } catch (t: Throwable) { false }
-                                    if (!ok) toast(ctx, "Settings could not be opened")
+                                    if (!ok) toast(ctx, "Couldn't open that setting")
                                 },
                             )
                         }
                     }
                     val hasAbi = splits.any { it.kind == BundleSplitKind.ABI }
                     if (hasAbi && !installAll && chosen.none { it.kind == BundleSplitKind.ABI }) {
-                        item { BundleNoticeCard("This bundle has no CPU code split for this device. The install will probably fail.", error = false) }
+                        item { BundleNoticeCard("This app wasn't made for this phone's processor. The install will probably fail.", error = false) }
                     }
                     if (cur.installedVersion != null && cur.versionCode > 0 && cur.installedCode > cur.versionCode && phase == BundlePhase.READY) {
-                        item { BundleNoticeCard("The installed version (${cur.installedVersion}) is newer than this bundle. Android will refuse to install an older version.", error = false) }
+                        item { BundleNoticeCard("You already have a newer version (${cur.installedVersion}). Android won't put an older one over it.", error = false) }
                     }
-                    item {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Install all splits", fontSize = 15.sp, color = MaterialTheme.colorScheme.onBackground)
-                                Text("Use this if the app crashes or will not install", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    item { SheetRow(Ic.Puzzle, if (inside) "Hide its parts" else "Show its parts", countLabel(chosen.size) + " parts, " + formatSize(chosenBytes)) { inside = !inside } }
+                    if (inside) {
+                        item {
+                            ToggleRow("Install every part", "If the app crashes or won't install", installAll) { v: Boolean ->
+                                if (phase == BundlePhase.READY || phase == BundlePhase.FAILED) { installAll = v; splits = ApkBundle.plan(app, cur, v) }
                             }
-                            Switch(
-                                checked = installAll,
-                                enabled = phase == BundlePhase.READY || phase == BundlePhase.FAILED,
-                                onCheckedChange = { v: Boolean ->
-                                    installAll = v
-                                    splits = ApkBundle.plan(app, cur, v)
-                                },
-                            )
                         }
-                    }
-                    item { SectionTitle("Will install ${chosen.size}, ${formatSize(chosenBytes)}") }
-                    items(chosen, key = { s: BundleSplit -> "c:" + s.entry }) { s: BundleSplit -> BundleSplitRow(s) }
-                    if (skipped.isNotEmpty()) {
-                        item { SectionTitle("Skipped ${skipped.size}, ${formatSize(skipped.sumOf { it.size.coerceAtLeast(0L) })}") }
-                        items(skipped, key = { s: BundleSplit -> "s:" + s.entry }) { s: BundleSplit -> BundleSplitRow(s) }
+                        item { SectionTitle("Will be installed") }
+                        items(chosen, key = { s: BundleSplit -> "c:" + s.entry }) { s: BundleSplit -> BundleSplitRow(s) }
+                        if (skipped.isNotEmpty()) {
+                            item { SectionTitle("Not needed on this phone") }
+                            items(skipped, key = { s: BundleSplit -> "s:" + s.entry }) { s: BundleSplit -> BundleSplitRow(s) }
+                        }
                     }
                     if (cur.obbs.isNotEmpty()) {
                         item { SectionTitle("Game data, ${formatSize(obbBytes)}") }
-                        items(cur.obbs, key = { o: BundleObb -> "o:" + o.entry }) { o: BundleObb ->
-                            BundleLine(o.name, "Copied to Android/obb after install, " + formatSize(o.size), true)
-                        }
+                        items(cur.obbs, key = { o: BundleObb -> "o:" + o.entry }) { o: BundleObb -> BundleLine(o.name, "Put in Android/obb after the install, " + formatSize(o.size), true) }
                     }
                 }
                 item { Spacer(Modifier.height(12.dp)) }
@@ -836,68 +813,38 @@ fun BundleInstallScreen(path: String, onBack: () -> Unit, onBrowse: () -> Unit) 
                 when (phase) {
                     BundlePhase.READY, BundlePhase.LOADING -> {
                         if (cur.error == null) {
-                            Button(
-                                onClick = { startInstall() },
-                                enabled = canInstall && chosen.isNotEmpty(),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) { Text(if (cur.installedVersion != null) "Update" else "Install") }
-                            Spacer(Modifier.height(8.dp))
+                            Btn(if (cur.installedVersion != null) "Update" else "Install", Modifier.fillMaxWidth(), enabled = canInstall && chosen.isNotEmpty()) { startInstall() }
+                            Spacer(Modifier.height(6.dp))
                         }
-                        OutlinedButton(onClick = onBrowse, modifier = Modifier.fillMaxWidth()) { Text("Browse contents") }
+                        Btn("Look inside", Modifier.fillMaxWidth(), kind = BtnKind.QUIET, onClick = onBrowse)
                     }
                     BundlePhase.INSTALLING -> {
-                        Text(
-                            if (progName.isEmpty()) "Preparing..." else "Copying $progName",
-                            fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Text(if (progName.isEmpty()) "Getting ready" else "Copying $progName", style = look.small, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                         Spacer(Modifier.height(8.dp))
-                        if (progTotal > 0) {
-                            val f = (progDone.toFloat() / progTotal.toFloat()).coerceIn(0f, 1f)
-                            LinearProgressIndicator(progress = { f }, modifier = Modifier.fillMaxWidth())
-                            Spacer(Modifier.height(6.dp))
-                            Text(formatSize(progDone) + " of " + formatSize(progTotal), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else {
-                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        OutlinedButton(onClick = { job?.cancel() }, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                        HornProgress(if (progTotal > 0) (progDone.toFloat() / progTotal.toFloat()).coerceIn(0f, 1f) else -1f, height = 22.dp)
+                        if (progTotal > 0) Text(formatSize(progDone) + " of " + formatSize(progTotal), style = look.figures, modifier = Modifier.padding(top = 6.dp))
+                        Btn("Stop", Modifier.fillMaxWidth().padding(top = 8.dp), kind = BtnKind.QUIET) { job?.cancel() }
                     }
                     BundlePhase.WAITING, BundlePhase.OBB -> {
-                        Text(
-                            if (phase == BundlePhase.OBB) "Placing game data..." else "Waiting for Android to finish the install...",
-                            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Text(if (phase == BundlePhase.OBB) "Putting the game data in place" else "Android is finishing the install", style = look.small)
                         Spacer(Modifier.height(8.dp))
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        HornProgress(-1f, height = 22.dp)
                     }
                     BundlePhase.DONE -> {
                         BundleResult(resultText + (if (obbText.isNotEmpty()) "\n\n$obbText" else ""), ok = true)
                         Spacer(Modifier.height(12.dp))
-                        if (obbRetry && cur.obbs.isNotEmpty()) {
-                            OutlinedButton(onClick = { runObbs(cur) }, modifier = Modifier.fillMaxWidth()) { Text("Retry game data") }
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        Row(Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = { if (!Opener.launch(ctx, cur.pkg)) toast(ctx, "This app has no screen to open") },
-                                enabled = cur.pkg.isNotEmpty(),
-                                modifier = Modifier.weight(1f),
-                            ) { Text("Open") }
-                            Spacer(Modifier.width(10.dp))
-                            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text("Done") }
+                        if (obbRetry && cur.obbs.isNotEmpty()) Btn("Try the game data again", Modifier.fillMaxWidth().padding(bottom = 8.dp), kind = BtnKind.SOFT) { runObbs(cur) }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Btn("Open", Modifier.weight(1f), enabled = cur.pkg.isNotEmpty()) { if (!Opener.launch(ctx, cur.pkg)) toast(ctx, "This app has nothing to open") }
+                            Btn("Done", Modifier.weight(1f), kind = BtnKind.SOFT, onClick = onBack)
                         }
                     }
                     BundlePhase.FAILED -> {
                         BundleResult(resultText, ok = false)
                         Spacer(Modifier.height(12.dp))
-                        Row(Modifier.fillMaxWidth()) {
-                            Button(
-                                onClick = { recheckPermission(); phase = BundlePhase.READY },
-                                modifier = Modifier.weight(1f),
-                            ) { Text("Try again") }
-                            Spacer(Modifier.width(10.dp))
-                            OutlinedButton(onClick = onBrowse, modifier = Modifier.weight(1f)) { Text("Browse contents") }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Btn("Try again", Modifier.weight(1f)) { recheckPermission(); phase = BundlePhase.READY }
+                            Btn("Look inside", Modifier.weight(1f), kind = BtnKind.SOFT, onClick = onBrowse)
                         }
                     }
                 }
@@ -908,69 +855,33 @@ fun BundleInstallScreen(path: String, onBack: () -> Unit, onBrowse: () -> Unit) 
 
 @Composable
 private fun BundleHeaderCard(info: BundleInfo, icon: ImageBitmap?, totalBytes: Long) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)))
-            } else {
-                FileIconBox(FileKind.APK, 56.dp)
+    val look = LocalLook.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(72.dp).clip(RoundedCornerShape(18.dp))) else FileIconBox(FileKind.APK, 72.dp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(info.label, style = look.heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (info.error == null) {
+                val inst = info.installedVersion
+                Text((if (info.versionName.isNotEmpty()) "Version " + info.versionName + ", " else "") + formatSize(totalBytes), style = look.small)
+                if (inst != null) Text(if (inst.isNotEmpty()) "You have version $inst" else "Already installed", style = look.small)
             }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(info.label, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
-                if (info.pkg.isNotEmpty()) {
-                    Text(info.pkg, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                val parts = ArrayList<String>()
-                if (info.versionName.isNotEmpty()) parts.add("Version " + info.versionName)
-                if (info.error == null) parts.add(formatSize(totalBytes))
-                if (parts.isNotEmpty()) {
-                    Text(parts.joinToString(", "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (info.error == null && info.pkg.isNotEmpty()) {
-                    Spacer(Modifier.height(4.dp))
-                    val inst = info.installedVersion
-                    Text(
-                        if (inst == null) "New install" else "Update" + (if (inst.isNotEmpty()) " (installed: $inst)" else ""),
-                        fontSize = 12.sp, fontWeight = FontWeight.Medium, color = LocalExtra.current.accent,
-                    )
-                }
-            }
+            if (look.prefs.power && info.pkg.isNotEmpty()) Text(info.pkg, style = look.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
 private fun BundleNoticeCard(text: String, error: Boolean, action: String? = null, onAction: () -> Unit = {}) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        ),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Icon(
-                    Ic.Warning, contentDescription = null,
-                    tint = if (error) MaterialTheme.colorScheme.onErrorContainer else LocalExtra.current.accent,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text, fontSize = 14.sp,
-                    color = if (error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            if (action != null) {
-                Spacer(Modifier.height(10.dp))
-                Button(onClick = onAction, modifier = Modifier.fillMaxWidth()) { Text(action) }
-            }
+    val look = LocalLook.current
+    val fg = if (error) look.onDangerSoft else look.ink
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(look.panelShape).background(if (error) look.dangerSoft else look.panel).padding(16.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Icon(Ic.Warning, contentDescription = null, tint = if (error) fg else look.warn, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Text(text, style = look.body.copy(color = fg))
         }
+        if (action != null) Btn(action, Modifier.fillMaxWidth().padding(top = 12.dp), kind = BtnKind.SOFT, onClick = onAction)
     }
 }
 
@@ -983,43 +894,24 @@ private fun BundleSplitRow(s: BundleSplit) {
 
 @Composable
 private fun BundleLine(title: String, subtitle: String, active: Boolean) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(contentAlignment = Alignment.Center) { FileIconBox(FileKind.APK, 36.dp) }
-        Spacer(Modifier.width(12.dp))
+    val look = LocalLook.current
+    Row(Modifier.fillMaxWidth().alpha(if (active) 1f else 0.6f).padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        FileIconBox(FileKind.APK, 38.dp)
+        Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                title, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                textDecoration = if (active) null else TextDecoration.LineThrough,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (active) 1f else 0.55f),
-            )
-            Text(subtitle, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = look.name.copy(fontSize = 15.sp), maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            Text(subtitle, style = look.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
 private fun BundleResult(text: String, ok: Boolean) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (ok) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.errorContainer,
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
-            Icon(
-                if (ok) Ic.CheckCircle else Ic.Warning, contentDescription = null,
-                tint = if (ok) LocalExtra.current.accent else MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text, fontSize = 14.sp,
-                color = if (ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer,
-            )
-        }
+    val look = LocalLook.current
+    val fg = if (ok) look.ink else look.onDangerSoft
+    Row(Modifier.fillMaxWidth().clip(look.panelShape).background(if (ok) look.panel else look.dangerSoft).padding(16.dp), verticalAlignment = Alignment.Top) {
+        Icon(if (ok) Ic.CheckCircle else Ic.Warning, contentDescription = null, tint = if (ok) look.good else fg, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(text, style = look.body.copy(color = fg))
     }
 }

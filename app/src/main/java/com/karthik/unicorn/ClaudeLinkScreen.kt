@@ -3,10 +3,13 @@
 package com.karthik.unicorn
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -22,26 +25,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,15 +46,11 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
-import java.text.DateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
@@ -99,14 +84,9 @@ private suspend fun <T> claudeWithService(
 }
 
 @Composable
-private fun ClaudeCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-    ) {
-        Column(Modifier.padding(14.dp)) { content() }
-    }
+private fun ClaudeCard(content: @Composable ColumnScope.() -> Unit) {
+    val look = LocalLook.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(look.panelShape).background(look.panel).padding(16.dp), content = content)
 }
 
 @Composable
@@ -156,28 +136,22 @@ fun ClaudeLinkScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -
         }
     }
 
-    Scaffold(topBar = { UnicornTopBar("Organise with an AI chat", onBack) }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad)) {
+    val look = LocalLook.current
+    Column(Modifier.fillMaxSize().background(look.bg)) {
+        UnicornTopBar("Organise with an AI chat", onBack)
+        Column(Modifier.fillMaxSize()) {
             val j = journal
-            if (j != null) {
-                Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Last plan: ${claudeCount(j.steps.size)} changes", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            val whenText = if (j.at > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(j.at)) else ""
-                            Text(
-                                listOf(nameOf(j.root), whenText).filter { it.isNotEmpty() }.joinToString(", "),
-                                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        TextButton(onClick = { askUndo = true }, enabled = busy == null) { Text("Undo this plan") }
-                    }
+            if (j != null) Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp).clip(look.panelShape).background(look.panel).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Last plan: ${claudeCount(j.steps.size)} changes", style = look.label)
+                    Text(listOf(nameOf(j.root), if (j.at > 0) whenLabel(j.at).replaceFirstChar { it.lowercase() } else "").filter { it.isNotEmpty() }.joinToString(", "), style = look.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                Btn("Undo this plan", kind = BtnKind.QUIET, small = true, enabled = busy == null) { askUndo = true }
             }
-            TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("1  Send a file map") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("2  Apply a plan") })
-            }
+            Segmented(listOf("1. Send a file map", "2. Apply a plan"), tab, Modifier.padding(horizontal = 16.dp)) { i: Int -> tab = i }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (tab == 0) {
                     ClaudeSendPane(startPath = startPath, onGoToApply = { tab = 1 })
@@ -225,11 +199,11 @@ fun ClaudeLinkScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -
 @Composable
 private fun ClaudeResultText(r: ClaudeRunResult, doneWord: String) {
     Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-        Text("${claudeCount(r.done)} $doneWord, ${claudeCount(r.skipped)} skipped, ${claudeCount(r.failed)} failed", fontWeight = FontWeight.Medium)
+        Text("${claudeCount(r.done)} $doneWord, ${claudeCount(r.skipped)} skipped, ${claudeCount(r.failed)} failed", style = LocalLook.current.label)
         if (r.notes.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            for (n in r.notes.take(100)) Text(n, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (r.notes.size > 100) Text("and ${r.notes.size - 100} more", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for (n in r.notes.take(100)) Text(n, style = LocalLook.current.small)
+            if (r.notes.size > 100) Text("and ${r.notes.size - 100} more", style = LocalLook.current.small)
         }
     }
 }
@@ -311,214 +285,89 @@ private fun ClaudeSendPane(startPath: String, onGoToApply: () -> Unit) {
         } else toast(ctx, "The clipboard did not accept the file map. Share it as a file instead.")
     }
 
+    val look = LocalLook.current
     val r = root
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(vertical = 8.dp)) {
         ClaudeCard {
-            Text("Let an AI chat plan the tidy-up", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Let an AI chat plan the tidy-up", style = look.subheading)
             Spacer(Modifier.height(6.dp))
-            Text(
-                "Unicorn writes a list of the file names in a folder. You give it to an AI app you trust, " +
-                    "it replies with a plan, and you bring that back here in step 2. You see every change before anything happens. Only names go in the list, unless you add text previews yourself.",
-                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text("Nothing leaves your phone until you share it.", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LocalExtra.current.accent)
+            Text("Unicorn writes a list of the file names in a folder. You give it to an AI app you trust, it answers with a plan, and you bring that back here. You see every change before anything happens.", style = look.small)
+            Spacer(Modifier.height(8.dp))
+            Text("Nothing leaves your phone until you share it.", style = look.small.copy(color = look.accent))
         }
 
         ClaudeCard {
-            Text("Folder", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Ic.Folder, contentDescription = null, tint = kindColor(FileKind.FOLDER), modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(10.dp))
+                FolderIcon(r ?: "", 42.dp)
+                Spacer(Modifier.width(13.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(if (r == null) "..." else nameOf(r), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (r != null) Text(r, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(if (r == null) "…" else if (r == Fs.primaryRoot()) "Internal storage" else nameOf(r), style = look.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (r != null && r != Fs.primaryRoot()) Text("in " + placePath(parentOf(r)), style = look.small, maxLines = 1, overflow = TextOverflow.StartEllipsis)
                 }
-                TextButton(onClick = { picking = true }, enabled = r != null) { Text("Change folder") }
+                Btn("Change", kind = BtnKind.QUIET, small = true, enabled = r != null) { picking = true }
             }
-            Spacer(Modifier.height(10.dp))
-            Text("How deep to look", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((label, d) in listOf("1 level" to 1, "2" to 2, "3" to 3, "All" to 0)) {
-                    FilterChip(selected = depth == d, onClick = { depth = d; result = null }, label = { Text(label) })
-                }
-            }
-            ClaudeSwitchRow("Include hidden files", null, hidden) { v -> hidden = v; result = null }
-            ClaudeSwitchRow("Include sizes and dates", null, details) { v -> details = v; result = null }
-            ClaudeSwitchRow(
-                "Include a text preview of documents",
-                "The first 300 characters of text files and documents. This sends parts of your files' contents.",
-                preview,
-            ) { v -> preview = v; result = null }
-            if (preview) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Ic.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("This sends parts of your files' contents", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
-                }
-            }
+            Spacer(Modifier.height(14.dp))
+            Text("How deep to look", style = look.small)
+            Spacer(Modifier.height(6.dp))
+            val levels = listOf(1, 2, 3, 0)
+            Segmented(listOf("1 level", "2", "3", "All"), levels.indexOf(depth)) { i: Int -> depth = levels[i]; result = null }
+            Spacer(Modifier.height(8.dp))
+            ClaudeSwitchRow("Hidden files too", null, hidden) { v -> hidden = v; result = null }
+            ClaudeSwitchRow("Sizes and dates", null, details) { v -> details = v; result = null }
+            ClaudeSwitchRow("The first words of documents", if (preview) "This sends parts of what your files say, not just their names." else "300 letters of each. Off: only names are sent.", preview) { v -> preview = v; result = null }
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = note, onValueChange = { t: String -> note = t; result = null },
-                label = { Text("What do you want? (optional)") },
-                placeholder = { Text("For example: sort my downloads by type and year") },
-                minLines = 2, maxLines = 4,
-                modifier = Modifier.fillMaxWidth(),
+                label = { Text("What do you want? (optional)") }, placeholder = { Text("Sort my downloads by type and year") },
+                minLines = 2, maxLines = 4, shape = look.control, modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { build() }, enabled = r != null && busy == null, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Text("Make the file map", fontWeight = FontWeight.SemiBold)
-            }
+            Btn("Make the file map", Modifier.fillMaxWidth(), enabled = r != null && busy == null) { build() }
             val err = error
-            if (err != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(err, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
-            }
+            if (err != null) Text(err, style = look.small.copy(color = look.danger), modifier = Modifier.padding(top = 8.dp))
         }
 
         val m = result
         if (m != null) {
             ClaudeCard {
-                Text("File map ready", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("The file map is ready", style = look.subheading)
                 Spacer(Modifier.height(4.dp))
-                val parts = ArrayList<String>()
-                parts.add(claudeCount(m.lines) + " lines")
-                parts.add(formatSize(m.text.toByteArray(Charsets.UTF_8).size.toLong()) + " of text")
-                Text(parts.joinToString(", "), fontSize = 14.sp)
                 Text(
-                    claudeCount(m.files) + " files, " + claudeCount(m.folders) + " folders" +
-                        (if (m.summarised > 0) ", " + claudeCount(m.summarised) + " folders shown as a summary" else "") +
-                        (if (m.previews > 0) ", " + claudeCount(m.previews) + " text previews" else ""),
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    claudeCount(m.files) + " files and " + claudeCount(m.folders) + " folders, " + formatSize(m.text.toByteArray(Charsets.UTF_8).size.toLong()) + " of text" +
+                        (if (m.summarised > 0) ". " + claudeCount(m.summarised) + " deeper folders are only summed up" else "") +
+                        (if (m.previews > 0) ". It includes the first words of " + claudeCount(m.previews) + " documents" else ""),
+                    style = look.small,
                 )
-                if (m.lines >= ClaudeLink.MAX_LINES || m.notListed > 0) {
-                    Text("The folder is large, so deeper folders are summarised.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Btn("Share it", Modifier.weight(1f), icon = Ic.Share) { share() }
+                    Btn("Copy it", Modifier.weight(1f), kind = BtnKind.SOFT, icon = Ic.Copy) { copy() }
                 }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = { share() }, modifier = Modifier.weight(1f)) {
-                        Icon(Ic.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Share")
-                    }
-                    OutlinedButton(onClick = { copy() }, modifier = Modifier.weight(1f)) {
-                        Icon(Ic.Copy, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Copy to clipboard")
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    "Send it to your AI app. When it replies with a plan, copy the whole reply and open step 2.",
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(onClick = onGoToApply) { Text("Go to step 2") }
+                Spacer(Modifier.height(12.dp))
+                Text("When your AI app answers with a plan, copy the whole answer and go to step 2.", style = look.small)
+                Btn("Go to step 2", kind = BtnKind.QUIET, small = true) { onGoToApply() }
             }
         }
         Spacer(Modifier.height(16.dp))
     }
 
-    if (picking && r != null) {
-        ClaudeFolderDialog(
-            start = r,
-            showHidden = hidden,
-            onPick = { p -> root = p; result = null; picking = false },
-            onDismiss = { picking = false },
-        )
-    }
+    val volumes: List<Volume> by produceState<List<Volume>>(emptyList()) { value = withContext(Dispatchers.IO) { Fs.volumes(ctx) } }
+    if (picking && r != null) FolderPickSheet("Which folder?", "Use", volumes, r, emptySet(), onPick = { p: String -> root = p; result = null; picking = false }, onDismiss = { picking = false })
     val b = busy
     if (b != null) ProgressDialog(b, onCancel = { cancel.set(true) })
 }
 
 @Composable
 private fun ClaudeSwitchRow(title: String, hint: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val look = LocalLook.current
+    Row(Modifier.fillMaxWidth().press(look.chip, shrink = 0.99f) { onChange(!checked) }.padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp)
-            if (hint != null) Text(hint, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = look.name)
+            if (hint != null) Text(hint, style = look.small)
         }
-        Spacer(Modifier.width(8.dp))
-        Switch(checked = checked, onCheckedChange = { v: Boolean -> onChange(v) })
+        Spacer(Modifier.width(10.dp))
+        USwitch(checked) { v: Boolean -> onChange(v) }
     }
-}
-
-@Composable
-private fun ClaudeFolderDialog(start: String, showHidden: Boolean, onPick: (String) -> Unit, onDismiss: () -> Unit) {
-    var cur: String by remember { mutableStateOf(start) }
-    var folders: List<FileItem>? by remember { mutableStateOf<List<FileItem>?>(null) }
-    LaunchedEffect(cur) {
-        folders = null
-        folders = withContext(Dispatchers.IO) {
-            try {
-                Fs.list(cur).items.filter { it.isDir && (showHidden || !it.isHidden) && it.name != Trash.DIR_NAME }
-                    .sortedWith(Comparator { a, b -> naturalCompare(a.name, b.name) })
-            } catch (t: Throwable) { emptyList() }
-        }
-    }
-    val root = Fs.primaryRoot()
-    val quick = listOf(
-        "Download" to joinPath(root, "Download"),
-        "Documents" to joinPath(root, "Documents"),
-        "DCIM" to joinPath(root, "DCIM"),
-        "Pictures" to joinPath(root, "Pictures"),
-        "Whole storage" to root,
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Choose a folder") },
-        text = {
-            Column {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((label, p) in quick) {
-                        FilterChip(selected = cur == p, onClick = { if (File(p).isDirectory) cur = p }, label = { Text(label) })
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(cur, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Box(Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 340.dp)) {
-                    val list = folders
-                    if (list == null) {
-                        CircularProgressIndicator(Modifier.align(Alignment.Center))
-                    } else {
-                        LazyColumn(Modifier.fillMaxWidth()) {
-                            if (cur != "/" && cur != root) {
-                                item {
-                                    Row(
-                                        Modifier.fillMaxWidth().clickable { cur = parentOf(cur) }.padding(vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Icon(Ic.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
-                                        Spacer(Modifier.width(10.dp))
-                                        Text("Up one level", fontSize = 14.sp)
-                                    }
-                                }
-                            }
-                            if (list.isEmpty()) {
-                                item { Text("No folders inside", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 10.dp)) }
-                            }
-                            items(list, key = { f: FileItem -> f.path }) { f: FileItem ->
-                                Row(
-                                    Modifier.fillMaxWidth().clickable { cur = f.path }.padding(vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(Ic.Folder, contentDescription = null, tint = kindColor(FileKind.FOLDER), modifier = Modifier.size(20.dp))
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(f.name, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    Icon(Ic.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { onPick(cur) }) { Text("Use this folder") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
 }
 
 // ---------------------------------------------------------------- step 2: apply a plan
@@ -657,21 +506,20 @@ private fun ClaudeApplyPane(
         }
     }
 
+    val look = LocalLook.current
     val res = result
     if (res != null) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(vertical = 8.dp)) {
             ClaudeCard {
-                Text(if (res.cancelled) "Stopped" else "Plan applied", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (res.cancelled) "Stopped" else "Plan applied", style = look.subheading)
                 Spacer(Modifier.height(6.dp))
                 ClaudeResultText(res, "done")
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (canUndo && res.journal != null) {
-                        OutlinedButton(onClick = onUndo, modifier = Modifier.weight(1f)) { Text("Undo this plan") }
-                    }
-                    Button(onClick = { onBrowse(resultRoot) }, modifier = Modifier.weight(1f)) { Text("Open folder") }
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (canUndo && res.journal != null) Btn("Undo this plan", Modifier.weight(1f), kind = BtnKind.SOFT, onClick = onUndo)
+                    Btn("Open folder", Modifier.weight(1f)) { onBrowse(resultRoot) }
                 }
-                TextButton(onClick = { result = null; onText("") }) { Text("Apply another plan") }
+                Btn("Apply another plan", Modifier.padding(top = 6.dp), kind = BtnKind.QUIET, small = true) { result = null; onText("") }
             }
         }
         val b = busy
@@ -686,115 +534,81 @@ private fun ClaudeApplyPane(
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             item {
                 ClaudeCard {
-                    Text("Bring the plan back", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Bring the plan back", style = look.subheading)
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Copy the whole reply, then tap Paste. You can also share the reply to Unicorn.",
-                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = {
-                            val clip = ClaudeLink.readClipboard(ctx)
-                            if (clip.isNullOrBlank()) toast(ctx, "The clipboard is empty.")
-                            else if (clip.length > ClaudePlan.MAX_INPUT_CHARS) toast(ctx, "The copied text is too long to be a plan.")
-                            else { onText(clip); read(clip) }
-                        }, modifier = Modifier.weight(1f)) {
-                            Icon(Ic.Paste, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Paste from clipboard")
-                        }
-                        OutlinedButton(onClick = { read(text) }, enabled = text.isNotBlank()) { Text("Read plan") }
+                    Text("Copy the whole answer in your AI app, then paste it here. You can also share the answer to Unicorn.", style = look.small)
+                    Spacer(Modifier.height(12.dp))
+                    Btn("Paste from clipboard", Modifier.fillMaxWidth(), icon = Ic.Paste) {
+                        val clip = ClaudeLink.readClipboard(ctx)
+                        if (clip.isNullOrBlank()) toast(ctx, "Nothing has been copied yet")
+                        else if (clip.length > ClaudePlan.MAX_INPUT_CHARS) toast(ctx, "That text is too long to be a plan")
+                        else { onText(clip); read(clip) }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
-                        value = text,
-                        onValueChange = { t: String -> onText(t) },
-                        label = { Text("Or paste the reply here") },
-                        minLines = 3, maxLines = 6,
-                        textStyle = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth(),
+                        value = text, onValueChange = { t: String -> onText(t) }, label = { Text("Or put the answer here yourself") },
+                        minLines = 3, maxLines = 6, textStyle = look.small.copy(color = look.ink), shape = look.control, modifier = Modifier.fillMaxWidth(),
                     )
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Btn("Read plan", kind = BtnKind.SOFT, small = true, enabled = text.isNotBlank()) { read(text) }
+                        if (canUndo && p == null) Btn("Undo the last plan", kind = BtnKind.QUIET, small = true, onClick = onUndo)
+                    }
                     val pe = parseError
-                    if (pe != null) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(pe, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
-                    }
-                    if (canUndo && p == null) {
-                        TextButton(onClick = onUndo) { Text("Undo the last plan") }
-                    }
+                    if (pe != null) Text(pe, style = look.small.copy(color = look.danger), modifier = Modifier.padding(top = 8.dp))
                 }
             }
             if (p != null) {
                 item {
                     ClaudeCard {
-                        Text("The plan", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        if (p.summary.isNotEmpty()) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(p.summary, fontSize = 14.sp)
-                        }
+                        Text("The plan", style = look.subheading)
+                        if (p.summary.isNotEmpty()) Text(p.summary, style = look.body, modifier = Modifier.padding(top = 4.dp))
                         if (p.questions.isNotEmpty()) {
-                            Spacer(Modifier.height(10.dp))
-                            Text("It asks", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LocalExtra.current.accent)
-                            for (q in p.questions) Text("•  $q", fontSize = 13.sp)
-                            Text(
-                                "Answer these in your AI chat and bring back the new plan, or apply this one as it is.",
-                                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            Text("It asks", style = look.label, modifier = Modifier.padding(top = 12.dp))
+                            for (q in p.questions) Text(q, style = look.body, modifier = Modifier.padding(top = 4.dp))
+                            Text("Answer in your AI chat and bring back the new plan, or apply this one as it is.", style = look.small, modifier = Modifier.padding(top = 4.dp))
                         }
-                        Spacer(Modifier.height(6.dp))
-                        Row(Modifier.fillMaxWidth().clickable { onBrowse(p.root) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Ic.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(10.dp))
+                        Row(Modifier.fillMaxWidth().press(look.chip, shrink = 0.985f) { onBrowse(p.root) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            FolderIcon(p.root, 36.dp)
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("Open folder", fontSize = 14.sp)
-                                Text(p.root, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(nameOf(p.root), style = look.name)
+                                Text(placePath(p.root), style = look.small, maxLines = 1, overflow = TextOverflow.StartEllipsis)
                             }
-                            Icon(Ic.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Ic.ChevronRight, contentDescription = "Open folder", tint = look.mute, modifier = Modifier.size(20.dp))
                         }
-                        TextButton(onClick = { showDetails = !showDetails }) { Text(if (showDetails) "Hide details" else "Show details") }
-                        if (showDetails) {
-                            Text(
-                                p.json.take(20000), fontSize = 11.sp, fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
-                            )
-                        }
+                        Btn(if (showDetails) "Hide its exact words" else "Show its exact words", kind = BtnKind.QUIET, small = true) { showDetails = !showDetails }
+                        if (showDetails) Text(
+                            p.json.take(20000), style = look.tiny.copy(fontFamily = Fonts.mono),
+                            modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                        )
                     }
                 }
                 val issue = rootIssue
                 if (issue != null) {
                     item {
                         ClaudeCard {
-                            Text(issue, fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
+                            Text(issue, style = look.body.copy(color = look.danger))
                         }
                     }
                 } else if (list != null && !rootConfirmed) {
                     item {
                         ClaudeCard {
-                            Text("Check the folder", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.height(4.dp))
-                            Text("This plan is for:", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(p.root, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text("Is this the right folder?", style = look.subheading)
+                            Text(placePath(p.root), style = look.body, modifier = Modifier.padding(top = 4.dp))
                             val lr = lastRoot
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                if (lr == null) "You have not sent a file map from this phone yet."
-                                else "The last file map you sent was for $lr.",
-                                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            TextButton(onClick = { rootConfirmed = true }) { Text("Yes, this is the right folder") }
+                            Text(if (lr == null) "You haven't sent a file map from this phone yet." else "The last file map you sent was for " + placePath(lr) + ".", style = look.small, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+                            Btn("Yes, this is the right folder", kind = BtnKind.SOFT, small = true) { rootConfirmed = true }
                         }
                     }
                 }
                 if (checking || (list == null && issue == null)) {
                     item {
-                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 24.dp)) { HornProgress(-1f) }
                     }
                 }
                 if (list != null && issue == null) {
                     if (list.isEmpty()) {
-                        item { ClaudeCard { Text("This plan has no changes.", fontSize = 14.sp) } }
+                        item { ClaudeCard { Text("This plan changes nothing.", style = look.body) } }
                     }
                     for (op in ClaudeGroups) {
                         val group = list.filter { it.a.op == op && it.a.ok }
@@ -826,20 +640,9 @@ private fun ClaudeApplyPane(
             item { Spacer(Modifier.height(12.dp)) }
         }
         if (p != null && list != null && rootIssue == null) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    if (!rootConfirmed) {
-                        Text("Confirm the folder above first.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(6.dp))
-                    }
-                    Button(
-                        onClick = { askApply = true },
-                        enabled = rootConfirmed && ticked > 0 && busy == null,
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
-                    ) {
-                        Text(if (ticked == 1) "Apply 1 change" else "Apply ${claudeCount(ticked)} changes", fontWeight = FontWeight.SemiBold)
-                    }
-                }
+            Column(Modifier.fillMaxWidth().background(look.panel).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                if (!rootConfirmed) Text("Say which folder it is first.", style = look.small, modifier = Modifier.padding(bottom = 8.dp))
+                Btn(if (ticked == 1) "Apply 1 change" else "Apply ${claudeCount(ticked)} changes", Modifier.fillMaxWidth(), enabled = rootConfirmed && ticked > 0 && busy == null) { askApply = true }
             }
         }
     }
@@ -867,14 +670,11 @@ private fun ClaudeGroupHeader(title: String, ticked: Int, total: Int, onAll: (()
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title.uppercase(Locale.getDefault()), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.primary)
-            Text(
-                if (onAll == null) claudeCount(total) else "${claudeCount(ticked)} of ${claudeCount(total)} ticked",
-                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text(title, style = LocalLook.current.subheading)
+            Text(if (onAll == null) claudeCount(total) else "${claudeCount(ticked)} of ${claudeCount(total)} ticked", style = LocalLook.current.small)
         }
-        if (onAll != null) TextButton(onClick = onAll) { Text("All") }
-        if (onNone != null) TextButton(onClick = onNone) { Text("None") }
+        if (onAll != null) Btn("All", kind = BtnKind.QUIET, small = true, onClick = onAll)
+        if (onNone != null) Btn("None", kind = BtnKind.QUIET, small = true, onClick = onNone)
     }
 }
 
@@ -890,25 +690,21 @@ private fun ClaudeActionRow(row: ClaudeRow, checked: Boolean, onChange: (Boolean
         PlanOp.TRASH -> a.path
         null -> a.path.ifEmpty { a.opName.ifEmpty { "Unreadable change" } }
     }
-    val colour = MaterialTheme.colorScheme.onSurface.copy(alpha = if (dim) 0.45f else 1f)
+    val look = LocalLook.current
     Row(
-        Modifier.fillMaxWidth().clickable(enabled = row.tickable) { onChange(!checked) }.padding(horizontal = 8.dp, vertical = 2.dp),
+        Modifier.fillMaxWidth().press(shrink = 0.985f, enabled = row.tickable, role = Role.Checkbox) { onChange(!checked) }.heightIn(min = 52.dp).padding(horizontal = 18.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked = checked && row.tickable, onCheckedChange = if (row.tickable) ({ v: Boolean -> onChange(v) }) else null, enabled = row.tickable)
-        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
-            Text(main, fontSize = 14.sp, color = colour, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        val on = checked && row.tickable
+        Icon(if (on) Ic.CheckCircle else Ic.Circle, contentDescription = if (on) "Will be done" else "Will be left alone", tint = if (on) look.accent else look.line, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(main, style = look.name.copy(fontSize = 15.sp, color = if (dim) look.mute else look.ink), maxLines = 3, overflow = TextOverflow.Ellipsis)
             val why = a.reason ?: row.note
-            if (why != null) {
-                Text(
-                    why, fontSize = 12.sp,
-                    color = if (!a.ok || dim) MaterialTheme.colorScheme.error.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            if (why != null) Text(why, style = look.small.copy(color = if (!a.ok || dim) look.danger else look.mute))
         }
         if (a.op == PlanOp.TAG && a.tag in TagColors.indices) {
-            Surface(color = TagColors[a.tag], shape = RoundedCornerShape(5.dp), modifier = Modifier.size(10.dp)) { }
-            Spacer(Modifier.width(8.dp))
+            TagDot(a.tag, 12)
         }
     }
 }

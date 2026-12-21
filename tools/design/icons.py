@@ -31,6 +31,12 @@ Paste content_paste
 Move drive_file_move
 SdCard sd_card
 Usb usb
+Eject eject
+Back10 replay_10
+Forward10 forward_10
+Captions closed_caption
+AudioTrack graphic_eq
+Fit fit_screen
 Phone mobile
 Download download
 Upload upload

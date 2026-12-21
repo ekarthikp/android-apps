@@ -146,9 +146,12 @@ class ShotsTour {
             home()
             val op = Op(9999, "Copying 3 files to Elements", true)
             ui { op.phase = OpPhase.RUNNING; op.total = 1_840_000_000L; op.done = 780_000_000L; op.perSecond = 61_000_000L; op.item = "Big recording.mov"; vm().ops.add(op) }
-            shot("16-copying", 900)
-            rule.onAllNodes(hasText("Copying 3 files", substring = true)).onFirst().performClick(); shot("16-jobs", 1200); back()
-            ui { vm().ops.remove(op) }
+            try {
+                wait("the job bar") { has("Copying 3 files") }
+                shot("16-copying", 900)
+                rule.onAllNodes(hasText("Copying 3 files", substring = true) and hasClickAction()).onFirst().performClick(); shot("16-jobs", 1200); back()
+                ui { vm().go(Dest.Settings) }; shot("16-job-elsewhere", 900); back()
+            } finally { ui { vm().ops.remove(op) } }
         }
         step("drive") {
             home()

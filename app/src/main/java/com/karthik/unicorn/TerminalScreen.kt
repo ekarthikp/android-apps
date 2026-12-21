@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +25,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -220,7 +217,7 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
                     itemsIndexed(lines) { _, l ->
                         SelectionContainer {
                         Text(
-                            l.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 17.sp,
+                            l.text, fontFamily = Fonts.mono, fontSize = 13.sp, lineHeight = 17.sp,
                             color = when (l.kind) {
                                 LineKind.OUT -> MaterialTheme.colorScheme.onSurface
                                 LineKind.ERR -> MaterialTheme.colorScheme.error
@@ -235,16 +232,13 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (access.ready) {
-                        FilterChip(
-                            selected = elevated, onClick = { elevated = !elevated },
-                            label = { Text("Elevated (" + access.mode.label + ")") },
-                        )
+                        Chip("With " + access.mode.label, elevated) { elevated = !elevated }
                         Spacer(Modifier.width(8.dp))
                     }
                     if (running) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text("Running...", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Running", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Spacer(Modifier.weight(1f))
                     IconButton(enabled = history.isNotEmpty(), onClick = {
@@ -259,9 +253,9 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = input, onValueChange = { input = it }, singleLine = true,
-                        prefix = { Text(if (useElevated) "# " else "$ ", fontFamily = FontFamily.Monospace, color = LocalExtra.current.accent) },
-                        placeholder = { Text("Command", fontFamily = FontFamily.Monospace) },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                        prefix = { Text(if (useElevated) "# " else "$ ", fontFamily = Fonts.mono, color = LocalExtra.current.accent) },
+                        placeholder = { Text("Command", fontFamily = Fonts.mono) },
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = Fonts.mono),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,
                             keyboardType = KeyboardType.Ascii,

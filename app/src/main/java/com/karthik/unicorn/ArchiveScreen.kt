@@ -1,18 +1,14 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
-
 package com.karthik.unicorn
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,15 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,10 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -104,7 +90,7 @@ fun ArchiveScreen(path: String, onBack: () -> Unit, onOpenExtracted: (String) ->
     var menuFor by remember { mutableStateOf<ArchiveEntry?>(null) }
 
     fun askPassword(wrong: Boolean, retry: () -> Unit) {
-        pwError = if (wrong) "Wrong password" else null
+        pwError = if (wrong) "That's not the password" else null
         pwRetry = retry
     }
 
@@ -178,7 +164,7 @@ fun ArchiveScreen(path: String, onBack: () -> Unit, onOpenExtracted: (String) ->
                 res is ArchivePasswordException -> askPassword(res.wrongPassword || password != null, retry)
                 res is Throwable -> toast(ctx, archiveError(res))
                 res is String -> onDone(res)
-                else -> toast(ctx, "Could not extract.")
+                else -> toast(ctx, "It couldn't be extracted")
             }
         }
     }
@@ -205,7 +191,7 @@ fun ArchiveScreen(path: String, onBack: () -> Unit, onOpenExtracted: (String) ->
         runOp(
             "Extracting", total,
             job = { cb ->
-                val dest = siblingFolder() ?: throw IOException("Cannot extract here.")
+                val dest = siblingFolder() ?: throw IOException("There is no room or no permission to extract here.")
                 destRef.set(dest)
                 val n = cleanOnFail(dest) { Archives.extractAll(path, dest, pw, cb) }
                 if (!cb.isActive()) null else if (n == 0 && list.any { !it.isDir }) throw IOException("Nothing could be extracted.") else dest
@@ -224,7 +210,7 @@ fun ArchiveScreen(path: String, onBack: () -> Unit, onOpenExtracted: (String) ->
         runOp(
             "Extracting", total,
             job = { cb ->
-                val dest = siblingFolder() ?: throw IOException("Cannot extract here.")
+                val dest = siblingFolder() ?: throw IOException("There is no room or no permission to extract here.")
                 destRef.set(dest)
                 val n = cleanOnFail(dest) { Archives.extractSubtree(path, e.path, dest, pw, cb) }
                 if (!cb.isActive()) null else if (n == 0 && !e.isDir) throw IOException("Could not extract " + e.name) else dest
@@ -262,7 +248,7 @@ fun ArchiveScreen(path: String, onBack: () -> Unit, onOpenExtracted: (String) ->
     val list: List<ArchiveEntry>? = entries
     val fileCount = list?.count { !it.isDir } ?: 0
     val totalSize = list?.filter { !it.isDir && it.size > 0 }?.sumOf { it.size } ?: 0L
-    val subtitle = if (list == null) null else "${list.size} entries, ${formatSize(totalSize)} unpacked"
+    val subtitle = if (list == null) null else countLabel(fileCount) + (if (fileCount == 1) " file, " else " files, ") + formatSize(totalSize) + " when extracted"
 
     val childCounts: Map<String, Int> = remember(list) {
         val m = HashMap<String, Int>()
@@ -278,141 +264,69 @@ fun ArchiveScreen(path: String, onBack: () -> Unit, onOpenExtracted: (String) ->
         sortItems(items, SortBy.NAME, true, true)
     }
 
-    Scaffold(
-        topBar = {
-            UnicornTopBar(archiveName, { goUp() }, subtitle = subtitle, actions = {
-                if (list != null && fileCount > 0) {
-                    TextButton(onClick = { extractAll() }) {
-                        Text("Extract all", color = LocalExtra.current.onBar, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            })
-        },
-    ) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad)) {
-            when {
-                loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                error != null -> EmptyState(Ic.Warning, "Could not open archive", error)
-                needsPassword && list == null -> Column(
-                    Modifier.fillMaxSize().padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(Ic.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(12.dp))
-                    Text("This archive is password protected.", color = MaterialTheme.colorScheme.onBackground)
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = { askPassword(false) { load() } }) { Text("Enter password") }
-                }
-                list != null -> {
-                    Breadcrumb(archiveName, cur) { cur = it }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    if (rows.isEmpty()) {
-                        EmptyState(Ic.FolderOpen, "Empty folder")
-                    } else {
-                        LazyColumn(Modifier.fillMaxSize()) {
-                            items(rows, key = { f: FileItem -> f.path }) { item: FileItem ->
-                                val sub = if (item.isDir) {
-                                    val n = childCounts[item.path] ?: 0
-                                    if (n == 1) "1 item" else "$n items"
-                                } else {
-                                    val d = formatDate(item.modified)
-                                    if (d.isEmpty()) formatSize(item.size) else formatSize(item.size) + ", " + d
-                                }
-                                FileRow(
-                                    item = item,
-                                    subtitle = sub,
-                                    onClick = {
-                                        if (item.isDir) cur = item.path
-                                        else byPath[item.path]?.let { peek(it) }
-                                    },
-                                    onLongClick = { menuFor = byPath[item.path] },
-                                )
-                            }
+    val look = LocalLook.current
+    Column(Modifier.fillMaxSize().background(look.bg)) {
+        UnicornTopBar(archiveName, { goUp() }, subtitle = subtitle)
+        when {
+            loading -> Box(Modifier.fillMaxSize().padding(horizontal = 80.dp), contentAlignment = Alignment.Center) { HornProgress(-1f) }
+            error != null -> EmptyState(Ic.Warning, "This archive couldn't be opened", error)
+            needsPassword && list == null -> EmptyState(Ic.Lock, "It's locked with a password", action = "Enter the password", onAction = { askPassword(false) { load() } })
+            list != null -> {
+                if (cur.isNotEmpty()) Breadcrumb(archiveName, cur) { cur = it }
+                Box(Modifier.weight(1f)) {
+                    if (rows.isEmpty()) EmptyState(Ic.FolderOpen, "Nothing in here")
+                    else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                        items(rows, key = { f: FileItem -> f.path }) { item: FileItem ->
+                            val n = childCounts[item.path] ?: 0
+                            FileRow(
+                                item = item, subtitle = if (item.isDir) (if (n == 1) "1 item" else countLabel(n) + " items") else formatDay(item.modified),
+                                onClick = { if (item.isDir) cur = item.path else byPath[item.path]?.let { peek(it) } },
+                                onLongClick = { menuFor = byPath[item.path] },
+                            )
                         }
                     }
+                }
+                if (fileCount > 0) Column(Modifier.fillMaxWidth().background(look.panel).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Btn("Extract all", Modifier.fillMaxWidth(), icon = Ic.Unzip) { extractAll() }
+                    Text("Into a new folder next to the archive. Tap a file to look at it first.", style = look.small, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
                 }
             }
         }
     }
 
     val menu: ArchiveEntry? = menuFor
-    if (menu != null) {
-        AlertDialog(
-            onDismissRequest = { menuFor = null },
-            title = { Text(menu.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-            text = {
-                Column {
-                    if (!menu.isDir) {
-                        Text(
-                            "Open",
-                            modifier = Modifier.fillMaxWidth().clickable { menuFor = null; peek(menu) }.padding(vertical = 12.dp),
-                            fontSize = 16.sp,
-                        )
-                    }
-                    Text(
-                        "Extract this",
-                        modifier = Modifier.fillMaxWidth().clickable { menuFor = null; extractThis(menu) }.padding(vertical = 12.dp),
-                        fontSize = 16.sp,
-                    )
-                    Text(
-                        "Into a new folder named " + Archives.baseName(archiveName) + " next to the archive.",
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            confirmButton = { TextButton(onClick = { menuFor = null }) { Text("Close") } },
-        )
+    if (menu != null) USheet({ menuFor = null }, menu.name) {
+        if (!menu.isDir) SheetRow(Ic.Eye, "Open", "Without extracting it") { menuFor = null; peek(menu) }
+        SheetRow(Ic.Unzip, if (menu.isDir) "Extract this folder" else "Extract this file", "Into a new folder next to the archive") { menuFor = null; extractThis(menu) }
+        if (!menu.isDir) InfoLine("Size", formatSize(menu.size))
+        if (menu.modified > 0) InfoLine("Changed", formatDate(menu.modified))
     }
 
     val retry: (() -> Unit)? = pwRetry
-    if (retry != null) {
-        PasswordDialog(
-            title = "Password",
-            message = "Enter the password for " + archiveName,
-            error = pwError,
-            onConfirm = { pw ->
-                password = pw
-                pwRetry = null
-                retry()
-            },
-            onDismiss = { pwRetry = null },
-        )
-    }
+    if (retry != null) PasswordDialog(
+        title = "Password", message = "For $archiveName", error = pwError, confirmLabel = "Open",
+        onConfirm = { pw -> password = pw; pwRetry = null; retry() }, onDismiss = { pwRetry = null },
+    )
 
     val o: OpState? = op
-    if (o != null) {
-        ProgressDialog(o, onCancel = { opProgress?.cancelled?.set(true) })
-    }
+    if (o != null) ProgressDialog(o, onCancel = { opProgress?.cancelled?.set(true) })
 }
 
-/** "archive.zip  >  docs  >  2024" with each part tappable. */
+/** The way back up through the archive; each part can be tapped. */
 @Composable
 private fun Breadcrumb(archiveName: String, cur: String, onGo: (String) -> Unit) {
+    val look = LocalLook.current
     val parts = if (cur.isEmpty()) emptyList() else cur.split('/')
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            archiveName, fontSize = 13.sp, maxLines = 1,
-            color = if (parts.isEmpty()) LocalExtra.current.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = if (parts.isEmpty()) FontWeight.SemiBold else FontWeight.Normal,
-            modifier = Modifier.clickable { onGo("") }.padding(4.dp),
-        )
-        parts.forEachIndexed { i, p ->
-            Icon(
-                Ic.ChevronRight, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val target = parts.subList(0, i + 1).joinToString("/")
-            val last = i == parts.lastIndex
-            Text(
-                p, fontSize = 13.sp, maxLines = 1,
-                color = if (last) LocalExtra.current.accent else MaterialTheme.colorScheme.onSurfaceVariant,
-                fontWeight = if (last) FontWeight.SemiBold else FontWeight.Normal,
-                modifier = Modifier.clickable { onGo(target) }.padding(4.dp),
-            )
+    val scroll = rememberScrollState()
+    LaunchedEffect(cur, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        val all = listOf(archiveName to "") + parts.mapIndexed { i, p -> p to parts.subList(0, i + 1).joinToString("/") }
+        all.forEachIndexed { i, c ->
+            if (i > 0) Icon(Ic.ChevronRight, contentDescription = null, tint = look.mute, modifier = Modifier.size(18.dp))
+            val last = i == all.lastIndex
+            Box(Modifier.height(44.dp).press(look.chip, enabled = !last) { onGo(c.second) }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                Text(c.first, style = look.small.copy(color = if (last) look.ink else look.mute), maxLines = 1)
+            }
         }
     }
 }

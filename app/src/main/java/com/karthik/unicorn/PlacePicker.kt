@@ -164,7 +164,7 @@ internal fun PlacesSheet(vm: ExplorerViewModel, onGo: (String) -> Unit, onPath: 
                     Spacer(Modifier.height(6.dp))
                     HornGauge(listOf(HornPart(if (v.total > 0) v.used.toFloat() / v.total else 0f, look.accent)), ridges = 26, height = 14.dp, empty = look.raised)
                 }
-                if (v.removable) IconButton(onClick = { vm.eject(v); onDismiss() }) { Icon(Ic.Export, contentDescription = "Eject " + v.label, tint = look.mute) } else Spacer(Modifier.width(12.dp))
+                if (v.removable) IconButton(onClick = { vm.eject(v); onDismiss() }) { Icon(Ic.Eject, contentDescription = "Eject " + v.label, tint = look.mute) } else Spacer(Modifier.width(12.dp))
             }
         }
         for (b in vm.badDrives) SettingRow(b.label, b.why, Ic.Usb)

@@ -178,7 +178,7 @@ fun AnalyzerScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> 
                 Segmented(listOf("Folders", "Biggest files"), tab, Modifier.padding(horizontal = 16.dp)) { i: Int -> tab = i }
                 if (tab == 0) {
                     UsageCard(volume, s, cur)
-                    Breadcrumb(root, cur, onGo = { cur = it }, onBrowse = { onBrowse(cur) })
+                    if (cur != root) Breadcrumb(root, cur, onGo = { cur = it }, onBrowse = { onBrowse(cur) }) else Spacer(Modifier.height(10.dp))
                     val entries: List<MapEntry> = remember(s, cur) { s.children(cur) }
                     if (entries.isEmpty() || entries.all { it.bytes <= 0L }) {
                         EmptyState(Ic.FolderOpen, "Empty folder", "Nothing here takes up space.", Modifier.weight(1f))

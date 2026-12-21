@@ -59,6 +59,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.animation.core.animateDpAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -181,7 +183,11 @@ fun AppRoot(vm: ExplorerViewModel) {
     var jobs: Boolean by remember { mutableStateOf(false) }
     val desk = remember(vm) { BrowserDesk(vm) }
 
-    CompositionLocalProvider(LocalBottomExtra provides if (mini) 70.dp else 0.dp) {
+    val job = rememberJobShown(vm) && d !is Dest.Image && d !is Dest.Video
+    // Screens without the dock make room for the job, so it never covers their last row or their buttons.
+    val jobRoom: Dp by animateDpAsState(if (job && !d.root) JobPillRoom else 0.dp, Motion.move(), label = "jobRoom")
+
+    CompositionLocalProvider(LocalBottomExtra provides (if (mini) 74.dp else 0.dp) + (if (job) JobPillRoom else 0.dp)) {
         Box(Modifier.fillMaxSize().background(look.bg).trackTouch().imePadding()) {
             Box(Modifier.fillMaxSize().glassSource(glass, useGlass)) {
                 AnimatedContent(
@@ -197,7 +203,7 @@ fun AppRoot(vm: ExplorerViewModel) {
                     },
                     transitionSpec = { screenMove(initialState, targetState, deeper) },
                     label = "screen",
-                ) { at: Dest -> Screen(vm, at, desk) }
+                ) { at: Dest -> Box(Modifier.fillMaxSize().padding(bottom = if (at.root || at is Dest.Image || at is Dest.Video) 0.dp else jobRoom)) { Screen(vm, at, desk) } }
             }
 
             Column(
@@ -205,7 +211,7 @@ fun AppRoot(vm: ExplorerViewModel) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Notices(vm)
-                JobPill(vm, if (useGlass) glass else null) { jobs = true }
+                JobPill(vm, job, if (useGlass) glass else null) { jobs = true }
                 AnimatedVisibility(mini && !typing, enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) {
                     Box(Modifier.padding(horizontal = 14.dp).widthIn(max = 640.dp).clip(look.panelShape).background(look.panel).ring(look.panelShape)) {
                         MusicMiniBar(onExpand = { vm.go(Dest.Music) })

@@ -298,18 +298,29 @@ fun Notices(vm: ExplorerViewModel, modifier: Modifier = Modifier) {
     }
 }
 
-/** The big job that is running: how far, how long, pause and stop. Tap for the whole queue. */
+/** How much of the screen the job takes, with the space around it. */
+val JobPillRoom = 100.dp
+
+private fun runningOp(vm: ExplorerViewModel): Op? = vm.ops.firstOrNull { it.big && (it.phase == OpPhase.RUNNING || it.phase == OpPhase.PAUSED) }
+
+/** A copy that is over in a blink does not need a progress bar flashing past. */
 @Composable
-fun JobPill(vm: ExplorerViewModel, glass: GlassState?, modifier: Modifier = Modifier, onOpen: () -> Unit) {
-    val look = LocalLook.current
-    val op = vm.ops.firstOrNull { it.big && (it.phase == OpPhase.RUNNING || it.phase == OpPhase.PAUSED) }
-    var last: Op? by remember { mutableStateOf<Op?>(null) }
-    if (op != null) last = op
-    // A copy that is over in a blink does not need a progress bar flashing past.
+fun rememberJobShown(vm: ExplorerViewModel): Boolean {
+    val op = runningOp(vm)
     var ripe: Boolean by remember(op?.id) { mutableStateOf(false) }
     LaunchedEffect(op?.id) { if (op != null) { delay(350); ripe = true } }
+    return op != null && ripe
+}
+
+/** The big job that is running: how far, how long, pause and stop. Tap for the whole queue. */
+@Composable
+fun JobPill(vm: ExplorerViewModel, shown: Boolean, glass: GlassState?, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+    val look = LocalLook.current
+    val op = runningOp(vm)
+    var last: Op? by remember { mutableStateOf<Op?>(null) }
+    if (op != null) last = op
     AnimatedVisibility(
-        visible = op != null && ripe, modifier = modifier,
+        visible = op != null && shown, modifier = modifier,
         enter = fadeIn(Motion.enter()) + slideInVertically(Motion.enter()) { it / 2 },
         exit = fadeOut(Motion.exit()) + slideOutVertically(Motion.exit()) { it / 3 },
     ) {

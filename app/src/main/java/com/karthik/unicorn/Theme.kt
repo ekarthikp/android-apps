@@ -209,17 +209,15 @@ fun LookTheme(look: Look, content: @Composable () -> Unit) {
     }
     val type = remember(look) {
         val t = Typography()
+        // Line height follows the letter size, so text that sets its own size keeps good spacing. All of them use em:
+        // a text field's label animates from one of these to another, and Compose can't mix em with sp.
+        fun own(s: TextStyle, size: Float = s.fontSize.value): TextStyle = s.copy(fontSize = size.sp, lineHeight = (s.lineHeight.value / s.fontSize.value).em, color = Color.Unspecified)
         Typography(
-            displayLarge = t.displayLarge.merge(look.hero), displayMedium = t.displayMedium.merge(look.hero), displaySmall = t.displaySmall.merge(look.hero),
-            headlineLarge = t.headlineLarge.merge(look.screenTitle), headlineMedium = t.headlineMedium.merge(look.screenTitle),
-            headlineSmall = look.heading.copy(fontSize = 22.sp, lineHeight = 27.sp, color = Color.Unspecified),
-            titleLarge = look.heading.copy(fontSize = 21.sp, color = Color.Unspecified),
-            titleMedium = look.subheading.copy(color = Color.Unspecified), titleSmall = look.label.copy(color = Color.Unspecified),
-            // Line height follows the letter size, so older screens that set their own size keep good spacing.
-            bodyLarge = look.body.copy(color = Color.Unspecified, lineHeight = 1.4.em),
-            bodyMedium = look.body.copy(fontSize = 15.sp, lineHeight = 1.4.em, color = Color.Unspecified),
-            bodySmall = look.small.copy(color = Color.Unspecified),
-            labelLarge = look.label.copy(color = Color.Unspecified), labelMedium = look.tiny.copy(color = Color.Unspecified), labelSmall = look.tiny.copy(color = Color.Unspecified),
+            displayLarge = t.displayLarge.merge(own(look.hero)), displayMedium = t.displayMedium.merge(own(look.hero)), displaySmall = t.displaySmall.merge(own(look.hero)),
+            headlineLarge = t.headlineLarge.merge(own(look.screenTitle)), headlineMedium = t.headlineMedium.merge(own(look.screenTitle)),
+            headlineSmall = own(look.heading, 22f), titleLarge = own(look.heading, 21f), titleMedium = own(look.subheading), titleSmall = own(look.label),
+            bodyLarge = own(look.body), bodyMedium = own(look.body, 15f), bodySmall = own(look.small),
+            labelLarge = own(look.label), labelMedium = own(look.tiny), labelSmall = own(look.tiny),
         )
     }
     val extra = remember(look) { Extra(dark, look.bg, look.ink, look.accent) }

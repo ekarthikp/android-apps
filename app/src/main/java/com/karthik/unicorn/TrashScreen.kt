@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -156,7 +155,7 @@ fun TrashScreen(onBack: () -> Unit) {
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
             when {
-                list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                list == null -> Busy(Modifier.align(Alignment.Center))
                 list.isEmpty() -> EmptyState(
                     Ic.Restore, "The bin is empty",
                     "Files you delete wait here for ${Trash.KEEP_DAYS} days, in case you want them back.",

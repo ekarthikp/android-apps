@@ -229,8 +229,9 @@ private fun freeNoteName(taken: Set<String>): String {
 
 // ---------------------------------------------------------------- More
 
+/** One of the quick actions at the top of a sheet. */
 @Composable
-private fun Tile(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+internal fun Tile(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
     val look = LocalLook.current
     Column(
         modifier.height(76.dp).press(look.control, shrink = 0.95f, role = Role.Button, onClick = onClick).background(look.raised),
