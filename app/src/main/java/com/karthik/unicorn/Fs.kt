@@ -7,18 +7,21 @@ import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.os.storage.StorageManager
+import android.os.storage.StorageVolume
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.ArrayDeque
+import java.util.zip.CRC32
 
 /** File operations. java.io first; the elevated shell (Shizuku/root) when Android hides a path. Never throws. */
 object Fs {
     @Volatile var ownPackage: String = ""
 
     private const val BUF = 256 * 1024
+    private const val PART = ".unicorn-part"
     private const val MAX_HITS = 5000
     private val RESTRICTED = Regex("^/storage/[^/]+(/\\d+)?/Android/(data|obb)(/.*)?$")
 
@@ -33,11 +36,46 @@ object Fs {
         Environment.getExternalStorageDirectory().absolutePath
     } catch (t: Throwable) { "/storage/emulated/0" }
 
-    /** Volume roots without sizes: primary first. */
+    /** Volume roots without sizes: primary first. Includes USB sticks and hard disks, not only SD cards. */
     private fun roots(ctx: Context): List<String> {
         val out = ArrayList<String>()
-        val primary = primaryRoot()
-        out.add(primary)
+        out.add(primaryRoot())
+        for (v in mounted(ctx)) if (v.first !in out) out.add(v.first)
+        return out
+    }
+
+    /** Where a drive is mounted: Android 11+ says so; older versions only have a hidden method for it. */
+    private fun dirOf(v: StorageVolume): String? {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val d = try { v.directory } catch (t: Throwable) { null }
+            if (d != null) return d.absolutePath
+        } else {
+            try {
+                val p = StorageVolume::class.java.getMethod("getPath").invoke(v) as? String
+                if (!p.isNullOrEmpty()) return p
+            } catch (t: Throwable) { }
+        }
+        // Some phones keep USB drives off the list of public paths: look where Android normally puts them.
+        val id = try { v.uuid } catch (t: Throwable) { null } ?: return null
+        for (base in arrayOf("/storage/", "/mnt/media_rw/")) {
+            val f = File(base + id)
+            if (f.isDirectory && f.listFiles() != null) return f.absolutePath
+        }
+        return null
+    }
+
+    /** Every drive that can be opened now, with what Android says about it (null for ones found another way). */
+    private fun mounted(ctx: Context): List<Pair<String, StorageVolume?>> {
+        val out = LinkedHashMap<String, StorageVolume?>()
+        try {
+            val sm = ctx.getSystemService(StorageManager::class.java)
+            for (v in sm?.storageVolumes ?: emptyList()) {
+                val st = try { v.state } catch (t: Throwable) { null }
+                if (st != Environment.MEDIA_MOUNTED && st != Environment.MEDIA_MOUNTED_READ_ONLY) continue
+                val d = dirOf(v) ?: continue
+                out[d] = v
+            }
+        } catch (t: Throwable) { }
         val dirs: Array<out File?> = try { ctx.getExternalFilesDirs(null) } catch (t: Throwable) { emptyArray<File?>() }
         for (d in dirs) {
             if (d == null) continue
@@ -45,16 +83,17 @@ object Fs {
             val i = p.indexOf("/Android/data/")
             if (i <= 0) continue
             val root = p.substring(0, i)
-            if (root !in out) out.add(root)
+            if (root !in out) out[root] = null
         }
-        return out
+        return out.entries.map { it.key to it.value }
     }
 
+    /** Blocking. Phone storage first, then SD cards and USB drives. */
     fun volumes(ctx: Context): List<Volume> {
         val out = ArrayList<Volume>()
         try {
             val primary = primaryRoot()
-            val sm: StorageManager? = try { ctx.getSystemService(StorageManager::class.java) } catch (t: Throwable) { null }
+            val all = mounted(ctx)
             for (root in roots(ctx)) {
                 var total = 0L
                 var free = 0L
@@ -66,10 +105,13 @@ object Fs {
                 if (root == primary) {
                     out.add(Volume(root, "Internal storage", false, total, free))
                 } else {
-                    val sv = try { sm?.getStorageVolume(File(root)) } catch (t: Throwable) { null }
+                    val sv = all.firstOrNull { it.first == root }?.second
+                        ?: try { ctx.getSystemService(StorageManager::class.java)?.getStorageVolume(File(root)) } catch (t: Throwable) { null }
                     val label = try { sv?.getDescription(ctx) } catch (t: Throwable) { null }
                     val removable = try { sv?.isRemovable ?: true } catch (t: Throwable) { true }
-                    out.add(Volume(root, if (label.isNullOrBlank()) "SD card" else label, removable, total, free))
+                    val ro = try { sv?.state == Environment.MEDIA_MOUNTED_READ_ONLY } catch (t: Throwable) { false }
+                    val name = if (label.isNullOrBlank()) "SD card" else label
+                    out.add(Volume(root, name, removable, total, free, usb = Drives.looksUsb(ctx, name), readOnly = ro))
                 }
             }
         } catch (t: Throwable) { }
@@ -307,15 +349,16 @@ object Fs {
     // ---------------------------------------------------------------- copy / move
 
     /** Where `src` should land in `destDir` under the conflict rule. "" = skip, null = refuse. Second = replace existing. */
-    private fun resolveTarget(src: FileItem, destDir: String, conflict: Conflict): Pair<String, Boolean>? {
-        val target = joinPath(destDir, src.name)
+    private fun resolveTarget(src: FileItem, destDir: String, conflict: Conflict, cb: OpCallbacks): Pair<String, Boolean>? {
+        val name = cb.fixName?.invoke(src.name) ?: src.name
+        val target = joinPath(destDir, name)
         if (!exists(target)) return target to false
         val samePath = target == src.path.trimEnd('/')
         return when (conflict) {
             Conflict.SKIP -> "" to false
-            Conflict.KEEP_BOTH -> joinPath(destDir, uniqueName(destDir, src.name)) to false
+            Conflict.KEEP_BOTH -> joinPath(destDir, uniqueName(destDir, name)) to false
             Conflict.REPLACE ->
-                if (samePath) joinPath(destDir, uniqueName(destDir, src.name)) to false else target to true
+                if (samePath) joinPath(destDir, uniqueName(destDir, name)) to false else target to true
             Conflict.KEEP_NEWER -> {
                 if (samePath) return "" to false
                 val existing = itemOf(target)
@@ -335,7 +378,7 @@ object Fs {
         val dest = destDir.trimEnd('/').ifEmpty { "/" }
         if (insideItself(src, dest)) null
         else {
-            val res = resolveTarget(src, dest, conflict)
+            val res = resolveTarget(src, dest, conflict, cb)
             when {
                 res == null -> null
                 res.first.isEmpty() -> ""
@@ -393,7 +436,7 @@ object Fs {
             return ok
         }
         if (!replace && FsClient.exists(target) == true) return false
-        val part = joinPath(parentOf(target), ".${nameOf(target)}.unicorn-part")
+        val part = joinPath(parentOf(target), ".${nameOf(target)}$PART")
         val pfd = FsClient.openWrite(part) ?: return false
         var done = false
         try {
@@ -428,13 +471,20 @@ object Fs {
     private fun javaCopy(src: File, dst: File, cb: OpCallbacks): Boolean {
         if (!cb.isActive()) return false
         if (src.isDirectory) {
-            if (!dst.isDirectory && !dst.mkdirs()) return false
-            val kids = src.listFiles() ?: return false
+            if (!dst.isDirectory && !dst.mkdirs()) {
+                cb.onProblem(src.path, "The folder could not be created there")
+                return false
+            }
+            val kids = src.listFiles()
+            if (kids == null) {
+                cb.onProblem(src.path, "This folder could not be read")
+                return false
+            }
             var ok = true
             for (c in kids) {
                 if (!cb.isActive()) return false
                 if (c.isDirectory && isSymlink(c)) continue
-                if (!javaCopy(c, File(dst, c.name), cb)) {
+                if (!javaCopy(c, File(dst, cb.fixName?.invoke(c.name) ?: c.name), cb)) {
                     if (!cb.isActive()) return false
                     ok = false
                 }
@@ -445,12 +495,21 @@ object Fs {
         return copyFile(src, dst, cb)
     }
 
-    /** Copies one file through a sibling temp file, then puts it in place. Deletes the partial file on cancel or error. */
+    /**
+     * Copies one file through a sibling temp file, then puts it in place. Checks that the drive kept every byte
+     * (and with cb.verify, that the bytes are right). Deletes the partial file on cancel or error.
+     */
     private fun copyFile(src: File, dst: File, cb: OpCallbacks): Boolean {
         val parent = dst.parentFile ?: return false
-        val tmp = File(parent, ".${dst.name}.unicorn-part")
+        if (cb.skipSame && dst.isFile && dst.length() == src.length() && Math.abs(dst.lastModified() - src.lastModified()) <= 2000L) {
+            cb.onProgress(src.name, src.length())
+            return true
+        }
+        val tmp = File(parent, ".${dst.name}$PART")
         var done = false
         try {
+            val crc: CRC32? = if (cb.verify) CRC32() else null
+            var copied = 0L
             FileInputStream(src).use { input ->
                 FileOutputStream(tmp).use { out ->
                     val buf = ByteArray(BUF)
@@ -459,25 +518,139 @@ object Fs {
                         val n = input.read(buf)
                         if (n < 0) break
                         out.write(buf, 0, n)
+                        crc?.update(buf, 0, n)
+                        copied += n
                         cb.onProgress(src.name, n.toLong())
                     }
                     out.fd.sync()
                 }
             }
             if (!cb.isActive()) return false
+            if (tmp.length() != copied) {
+                cb.onProblem(src.path, "The drive kept only part of it")
+                return false
+            }
+            if (crc != null && !matches(tmp, crc.value, cb)) {
+                if (cb.isActive()) cb.onProblem(src.path, "The copy did not match the original")
+                return false
+            }
             try { tmp.setLastModified(src.lastModified()) } catch (t: Throwable) { }
-            if (dst.isDirectory) return false
+            if (dst.isDirectory) {
+                cb.onProblem(src.path, "A folder with this name is in the way")
+                return false
+            }
             if (!tmp.renameTo(dst)) {
-                if (dst.exists() && !dst.delete()) return false
-                if (!tmp.renameTo(dst)) return false
+                if ((dst.exists() && !dst.delete()) || !tmp.renameTo(dst)) {
+                    cb.onProblem(src.path, "The file in its place could not be replaced")
+                    return false
+                }
             }
             done = true
             return true
         } catch (t: Throwable) {
+            if (cb.isActive()) cb.onProblem(src.path, reasonOf(t))
             return false
         } finally {
             if (!done) try { tmp.delete() } catch (t: Throwable) { }
         }
+    }
+
+    private fun matches(f: File, want: Long, cb: OpCallbacks): Boolean {
+        val crc = CRC32()
+        FileInputStream(f).use { input ->
+            val buf = ByteArray(BUF)
+            while (true) {
+                if (!cb.isActive()) return false
+                val n = input.read(buf)
+                if (n < 0) break
+                crc.update(buf, 0, n)
+            }
+        }
+        return crc.value == want
+    }
+
+    const val FULL = "The drive is full"
+    const val GONE = "The drive was disconnected"
+
+    /** What went wrong, in words. */
+    fun reasonOf(t: Throwable): String {
+        val m = (t.message ?: "") + " " + (t.cause?.message ?: "")
+        return when {
+            m.contains("ENOSPC") || m.contains("No space left", true) -> FULL
+            m.contains("EFBIG") || m.contains("File too large", true) -> "Too big for this drive"
+            m.contains("ENOTCONN") || m.contains("ENODEV") || m.contains("Transport endpoint", true) || m.contains("No such device", true) -> GONE
+            m.contains("EROFS") || m.contains("Read-only", true) -> "This drive is read-only"
+            m.contains("EACCES") || m.contains("EPERM") || m.contains("Permission denied", true) || m.contains("not permitted", true) -> "Android did not allow it"
+            m.contains("ENOENT") || m.contains("No such file", true) -> "It is no longer there"
+            m.contains("ENAMETOOLONG") || m.contains("name too long", true) -> "The name is too long"
+            m.contains("EINVAL") || m.contains("Invalid argument", true) -> "The drive does not allow this name"
+            m.contains("EIO") || m.contains("I/O error", true) -> "The drive reported an error"
+            else -> "It could not be copied"
+        }
+    }
+
+    // ---------------------------------------------------------------- before a copy starts
+
+    /** What a drive cannot do. */
+    class DriveLimits(val type: String, val maxFile: Long, val badChars: String) {
+        fun allows(name: String): Boolean =
+            badChars.isEmpty() || (name.none { it in badChars || it.code < 32 } && !name.endsWith(".") && !name.endsWith(" "))
+
+        fun fix(name: String): String {
+            if (allows(name)) return name
+            val s = name.map { if (it in badChars || it.code < 32) '_' else it }.joinToString("").trimEnd('.', ' ')
+            return s.ifEmpty { "_" }
+        }
+    }
+
+    private val WINDOWS_CHARS = "\\:*?\"<>|"
+
+    /** Limits of the drive that holds `path`; null when it has none worth checking (internal storage). */
+    fun limitsOf(ctx: Context, path: String): DriveLimits? {
+        val root = volumeRootOf(ctx, path) ?: return null
+        if (root == primaryRoot()) return null
+        val id = root.trimEnd('/').substringAfterLast('/')
+        val type = try {
+            File("/proc/self/mounts").readLines().map { it.split(' ') }
+                .firstOrNull { it.size > 2 && it[1].endsWith("/$id") && it[2] != "fuse" && it[2] != "sdcardfs" }?.get(2) ?: ""
+        } catch (t: Throwable) { "" }
+        return limitsFor(type)
+    }
+
+    internal fun limitsFor(type: String): DriveLimits? = when (type.lowercase()) {
+        "vfat", "msdos", "fat32" -> DriveLimits("FAT32", 4L * 1024 * 1024 * 1024 - 1, WINDOWS_CHARS)
+        "exfat", "texfat", "sdfat" -> DriveLimits("exFAT", Long.MAX_VALUE, WINDOWS_CHARS)
+        "ntfs", "ntfs3", "fuseblk" -> DriveLimits("NTFS", Long.MAX_VALUE, WINDOWS_CHARS)
+        // A removable drive of a kind Android will not name: the characters are the only safe assumption.
+        "" -> DriveLimits("", Long.MAX_VALUE, WINDOWS_CHARS)
+        else -> null
+    }
+
+    fun freeSpace(path: String): Long = try { StatFs(path).availableBytes } catch (t: Throwable) { -1L }
+
+    /** Files bigger than `max` in or below these items (stops after 20). Blocking. */
+    fun biggerThan(items: List<FileItem>, max: Long, isActive: () -> Boolean): List<String> {
+        val out = ArrayList<String>()
+        for (i in items) {
+            if (!isActive() || out.size >= 20) break
+            if (!i.isDir) { if (i.size > max) out.add(i.path); continue }
+            walk(File(i.path), { isActive() && out.size < 20 }, { c -> if (!c.isDirectory && c.length() > max) out.add(c.absolutePath) }) { }
+        }
+        return out
+    }
+
+    /** Deletes half-written files an interrupted copy of `names` left in `dir`. Blocking. Returns how many. */
+    fun sweepParts(dir: String, names: List<String>): Int {
+        var n = 0
+        fun drop(f: File) { if (f.isFile && f.name.startsWith(".") && f.name.endsWith(PART) && f.delete()) n++ }
+        try {
+            for (name in names) {
+                drop(File(dir, ".$name$PART"))
+                val d = File(dir, name)
+                if (d.isDirectory) walk(d, { true }, { c -> drop(c) }) { }
+            }
+        } catch (t: Throwable) { }
+        return n
     }
 
     private fun shellCopy(src: FileItem, target: String, replace: Boolean, cb: OpCallbacks): Boolean {
@@ -508,7 +681,7 @@ object Fs {
             parentOf(src.path) == dest -> src.path
             insideItself(src, dest) -> null
             else -> {
-                val res = resolveTarget(src, dest, conflict)
+                val res = resolveTarget(src, dest, conflict, cb)
                 when {
                     res == null -> null
                     res.first.isEmpty() -> ""
@@ -709,6 +882,14 @@ object Fs {
     fun search(root: String, query: String, includeHidden: Boolean, isActive: () -> Boolean, onBatch: (List<FileItem>) -> Unit) {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return
+        find(root, q, includeHidden, isActive, { it.name.lowercase().contains(q) }, onBatch)
+    }
+
+    /**
+     * Walks everything below `root` and reports what `match` accepts, in batches. `anchor` is a word every match
+     * contains ("" when there is none); it only narrows the walk through folders that need elevated access.
+     */
+    fun find(root: String, anchor: String, includeHidden: Boolean, isActive: () -> Boolean, match: (FileItem) -> Boolean, onBatch: (List<FileItem>) -> Unit) {
         val batch = ArrayList<FileItem>()
         var hits = 0
         var last = System.currentTimeMillis()
@@ -736,7 +917,7 @@ object Fs {
                 val arr = if (viaShell) null else try { File(dir).listFiles() } catch (t: Throwable) { null }
                 if ((viaShell || (elev && isRestricted(dir)) || arr == null) && elev && depth < 40) {
                     // the whole subtree in one go (helper walk, else one find); children are not pushed
-                    elevatedSearch(dir, q, includeHidden, 40 - depth, isActive) { k -> addHit(k) }
+                    elevatedSearch(dir, anchor, includeHidden, 40 - depth, isActive) { k -> if (match(k)) addHit(k) else true }
                     continue
                 }
                 if (arr == null) continue
@@ -744,7 +925,7 @@ object Fs {
                     val k = toItem(f)
                     if (k.isDir && k.name == Trash.DIR_NAME) continue
                     if (!includeHidden && k.isHidden) continue
-                    if (k.name.lowercase().contains(q)) {
+                    if (match(k)) {
                         batch.add(k)
                         hits++
                         if (hits >= MAX_HITS) break

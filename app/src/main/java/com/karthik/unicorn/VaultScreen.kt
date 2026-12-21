@@ -30,15 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -195,7 +186,7 @@ private fun PinPad(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(12.dp))
-        Icon(Icons.Default.Lock, contentDescription = null, tint = LocalExtra.current.accent, modifier = Modifier.size(40.dp))
+        Icon(Ic.Lock, contentDescription = null, tint = LocalExtra.current.accent, modifier = Modifier.size(40.dp))
         Spacer(Modifier.height(10.dp))
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(6.dp))
@@ -221,7 +212,7 @@ private fun PinPad(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
             PadKey(onClick = { digits = digits.dropLast(1) }, enabled = !off && digits.isNotEmpty()) {
-                Icon(Icons.Default.Clear, contentDescription = "Delete digit", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Ic.Clear, contentDescription = "Delete digit", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             PadKey(onClick = { if (digits.length < 16) digits += "0" }, enabled = !off) {
                 Text("0", fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface)
@@ -232,7 +223,7 @@ private fun PinPad(
                 onSubmit(pin)
             }, enabled = !off && digits.length >= 4) {
                 Icon(
-                    Icons.Default.Check, contentDescription = "OK",
+                    Ic.Check, contentDescription = "OK",
                     tint = if (digits.length >= 4) LocalExtra.current.accent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
                 )
             }
@@ -511,8 +502,8 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
                     )
                 },
                 navigationIcon = {
-                    if (selecting) IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Default.Close, contentDescription = "Cancel selection") }
-                    else IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                    if (selecting) IconButton(onClick = { selected = emptySet() }) { Icon(Ic.Close, contentDescription = "Cancel selection") }
+                    else IconButton(onClick = onBack) { Icon(Ic.Back, contentDescription = "Back") }
                 },
                 actions = {
                     if (selecting && list != null) {
@@ -523,13 +514,13 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
                             Icon(Ic.Download, contentDescription = "Export")
                         }
                         IconButton(onClick = { confirmDelete = list.filter { it.id in selected } }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete")
+                            Icon(Ic.Delete, contentDescription = "Delete")
                         }
                     } else {
-                        IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Settings, contentDescription = "Vault settings") }
+                        IconButton(onClick = { showSettings = true }) { Icon(Ic.Settings, contentDescription = "Vault settings") }
                     }
                     TextButton(onClick = onLocked) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = LocalExtra.current.onBar, modifier = Modifier.size(18.dp))
+                        Icon(Ic.Lock, contentDescription = null, tint = LocalExtra.current.onBar, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Lock", color = LocalExtra.current.onBar, fontWeight = FontWeight.SemiBold)
                     }
@@ -541,7 +532,7 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
         Box(Modifier.fillMaxSize().padding(pad)) {
             when {
                 list == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                loadError -> EmptyState(Icons.Default.Lock, "The vault list could not be read", "Lock the vault and open it again.")
+                loadError -> EmptyState(Ic.Lock, "The vault list could not be read", "Lock the vault and open it again.")
                 list.isEmpty() -> EmptyState(
                     Ic.Shield, "The vault is empty",
                     "In the file browser, select files and choose \"Move to vault\". They are encrypted and only visible here.",
@@ -561,7 +552,7 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
                             onLongClick = { selected = if (isSel) selected - e.id else selected + e.id },
                             trailing = if (selecting) null else ({
                                 Box {
-                                    IconButton(onClick = { menuFor = e.id }) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
+                                    IconButton(onClick = { menuFor = e.id }) { Icon(Ic.MoreVert, contentDescription = "More") }
                                     DropdownMenu(expanded = menuFor == e.id, onDismissRequest = { menuFor = null }) {
                                         DropdownMenuItem(text = { Text("Open") }, onClick = { menuFor = null; openEntry(e) })
                                         DropdownMenuItem(text = { Text("Export") }, onClick = { menuFor = null; exportEntries(listOf(e)) })
@@ -748,7 +739,7 @@ private fun SettingRow(title: String, subtitle: String, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Default.Lock, contentDescription = null, tint = LocalExtra.current.accent)
+        Icon(Ic.Lock, contentDescription = null, tint = LocalExtra.current.accent)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, fontSize = 15.sp)

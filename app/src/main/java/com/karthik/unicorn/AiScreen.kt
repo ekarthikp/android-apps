@@ -28,11 +28,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -120,9 +115,9 @@ fun AiScreen(filePath: String?, onBack: () -> Unit, onRenamed: (oldPath: String,
     Scaffold(topBar = {
         UnicornTopBar(title = "Gemma", onBack = onBack, subtitle = subtitle, actions = {
             if (showChat) {
-                IconButton(onClick = { chatKey++ }) { Icon(Icons.Default.Add, contentDescription = "New chat") }
+                IconButton(onClick = { chatKey++ }) { Icon(Ic.Add, contentDescription = "New chat") }
                 Box {
-                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
+                    IconButton(onClick = { menuOpen = true }) { Icon(Ic.MoreVert, contentDescription = "More") }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(text = { Text("New chat") }, onClick = { menuOpen = false; chatKey++ })
                         val gpu = Store.settings.aiUseGpu
@@ -492,7 +487,7 @@ private fun AiChatPane(filePath: String?, state: GemmaState, onRenamed: (String,
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp),
             ) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                    Icon(Ic.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
                     Spacer(Modifier.width(10.dp))
                     Text(state.message, fontSize = 13.sp, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.weight(1f))
                     TextButton(onClick = { scope.launch { Gemma.preload(ctx) } }) { Text("Retry") }
@@ -559,7 +554,7 @@ private fun AiChatPane(filePath: String?, state: GemmaState, onRenamed: (String,
                         input = ""
                         ask(q, q)
                     },
-                ) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send") }
+                ) { Icon(Ic.Send, contentDescription = "Send") }
             }
         }
     }

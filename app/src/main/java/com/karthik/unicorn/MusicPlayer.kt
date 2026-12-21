@@ -31,9 +31,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
@@ -607,10 +604,10 @@ fun MusicMiniBar(onExpand: () -> Unit) {
                 )
             }
             IconButton(onClick = { MusicPlayer.toggle() }) {
-                Icon(if (s.playing) Ic.Pause else Icons.Default.PlayArrow, contentDescription = if (s.playing) "Pause" else "Play")
+                Icon(if (s.playing) Ic.Pause else Ic.Play, contentDescription = if (s.playing) "Pause" else "Play")
             }
             IconButton(onClick = { MusicPlayer.next() }) { Icon(Ic.SkipNext, contentDescription = "Next") }
-            IconButton(onClick = { MusicPlayer.stop() }) { Icon(Icons.Default.Close, contentDescription = "Stop") }
+            IconButton(onClick = { MusicPlayer.stop() }) { Icon(Ic.Close, contentDescription = "Stop") }
         }
     }
 }
@@ -677,7 +674,7 @@ fun MusicPlayerScreen(onBack: () -> Unit) {
                             modifier = Modifier.size(72.dp),
                             colors = IconButtonDefaults.filledIconButtonColors(containerColor = accent),
                         ) {
-                            Icon(if (s.playing) Ic.Pause else Icons.Default.PlayArrow, contentDescription = if (s.playing) "Pause" else "Play", modifier = Modifier.size(40.dp))
+                            Icon(if (s.playing) Ic.Pause else Ic.Play, contentDescription = if (s.playing) "Pause" else "Play", modifier = Modifier.size(40.dp))
                         }
                         Spacer(Modifier.width(16.dp))
                         IconButton(onClick = { MusicPlayer.next() }, modifier = Modifier.size(56.dp)) {

@@ -18,12 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -314,9 +308,9 @@ fun HexEditorScreen(path: String, onBack: () -> Unit) {
             onBack = onBack,
             subtitle = if (size < 0) null else formatSize(size) + "  ·  at 0x" + java.lang.Long.toHexString(firstOffset).uppercase().padStart(digits, '0'),
         ) {
-            IconButton(onClick = { findOpen = !findOpen }) { Icon(Icons.Default.Search, contentDescription = "Search") }
+            IconButton(onClick = { findOpen = !findOpen }) { Icon(Ic.Search, contentDescription = "Search") }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
+                IconButton(onClick = { menu = true }) { Icon(Ic.MoreVert, contentDescription = "More") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Go to offset") }, onClick = { menu = false; gotoOpen = true })
                     DropdownMenuItem(text = { Text("Go to start") }, onClick = { menu = false; scrollToOffset(0) })
@@ -336,10 +330,10 @@ fun HexEditorScreen(path: String, onBack: () -> Unit) {
                             modifier = Modifier.weight(1f),
                         )
                         if (searching) CircularProgressIndicator(modifier = Modifier.padding(horizontal = 8.dp).width(20.dp).height(20.dp), strokeWidth = 2.dp)
-                        IconButton(onClick = { search(false) }) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous match") }
-                        IconButton(onClick = { search(true) }) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next match") }
+                        IconButton(onClick = { search(false) }) { Icon(Ic.Up, contentDescription = "Previous match") }
+                        IconButton(onClick = { search(true) }) { Icon(Ic.Down, contentDescription = "Next match") }
                         IconButton(onClick = { searchJob?.cancel(); searching = false; findOpen = false; matchAt = -1 }) {
-                            Icon(Icons.Default.Close, contentDescription = "Close search")
+                            Icon(Ic.Close, contentDescription = "Close search")
                         }
                     }
                     Row(Modifier.padding(bottom = 6.dp)) {

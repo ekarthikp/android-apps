@@ -31,9 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -609,7 +606,7 @@ fun VideoPlayerScreen(path: String, onBack: () -> Unit) {
                     .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
+                IconButton(onClick = onBack) { Icon(Ic.Back, contentDescription = "Back", tint = Color.White) }
                 Text(nameOf(path), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 16.sp, modifier = Modifier.weight(1f))
                 if (err == null) {
                     if (hasText) {
@@ -677,7 +674,7 @@ fun VideoPlayerScreen(path: String, onBack: () -> Unit) {
                     enabled = prepared,
                     modifier = Modifier.size(72.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f)),
                 ) {
-                    Icon(if (wantPlay) Ic.Pause else Icons.Default.PlayArrow, contentDescription = if (wantPlay) "Pause" else "Play", tint = Color.White, modifier = Modifier.size(44.dp))
+                    Icon(if (wantPlay) Ic.Pause else Ic.Play, contentDescription = if (wantPlay) "Pause" else "Play", tint = Color.White, modifier = Modifier.size(44.dp))
                 }
                 TextButton(onClick = { seekBy(10_000); touchTick++ }, enabled = prepared) { Text("+ 10", color = Color.White, fontSize = 18.sp) }
             }

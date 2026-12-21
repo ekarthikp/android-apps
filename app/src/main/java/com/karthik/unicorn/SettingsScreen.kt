@@ -1,18 +1,12 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
-
 package com.karthik.unicorn
 
 import android.content.Context
 import android.content.pm.PackageManager
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,305 +18,189 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 private const val SHIZUKU_PKG = "moe.shizuku.privileged.api"
 
-@Composable
-private fun SettingsCard(content: @Composable () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-    ) {
-        Column(Modifier.padding(vertical = 4.dp)) { content() }
-    }
-}
-
-@Composable
-private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp)
-            if (subtitle != null) Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
-}
-
-@Composable
-private fun Para(text: String) {
-    Text(
-        text, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    )
-}
-
-@Composable
-private fun StatusLine(label: String, ok: Boolean, okText: String = "Yes", noText: String = "No") {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(8.dp).clip(CircleShape)
-                .background(if (ok) LocalExtra.current.accent else MaterialTheme.colorScheme.outline),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(label, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Text(if (ok) okText else noText, fontSize = 13.sp, color = if (ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-private fun versionName(ctx: Context): String = try {
-    val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-    val code = if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else {
-        @Suppress("DEPRECATION")
-        pi.versionCode.toLong()
-    }
-    (pi.versionName ?: "?") + " ($code)"
+internal fun versionName(ctx: Context): String = try {
+    ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "?"
 } catch (t: PackageManager.NameNotFoundException) { "?" } catch (t: Throwable) { "?" }
 
 private fun gemmaLabel(s: GemmaState): String = when (s.status) {
-    GemmaStatus.NO_MODEL -> "No model chosen"
-    GemmaStatus.IDLE -> "Model chosen: " + nameOf(s.modelPath)
-    GemmaStatus.LOADING -> "Loading the model..."
+    GemmaStatus.NO_MODEL -> "No model chosen yet"
+    GemmaStatus.IDLE -> "Uses " + nameOf(s.modelPath)
+    GemmaStatus.LOADING -> "Loading the model…"
     GemmaStatus.READY -> "Ready: " + nameOf(s.modelPath)
-    GemmaStatus.GENERATING -> "Working..."
+    GemmaStatus.GENERATING -> "Working…"
     GemmaStatus.ERROR -> "Problem: " + s.message.ifEmpty { "the model could not be loaded" }
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenAi: () -> Unit) {
+fun SettingsScreen(vm: ExplorerViewModel, onBack: () -> Unit) {
+    val look = LocalLook.current
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val s = Store.settings
-    val access by Access.state.collectAsStateWithLifecycle()
+    val p = look.prefs
     val gemma by Gemma.state.collectAsStateWithLifecycle()
     val version = remember { versionName(ctx) }
+    var swipe: Boolean? by remember { mutableStateOf<Boolean?>(null) }
+    var why: Boolean by remember { mutableStateOf(false) }
+    var forget: Boolean by remember { mutableStateOf(false) }
 
+    Scaffold(containerColor = look.bg, topBar = { UnicornTopBar("Settings", onBack) }) { pad ->
+        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
+            Group {
+                SettingRow("Theme Studio", "Now: " + LookStore.nameOf(p.palette), Ic.Palette, onClick = { vm.go(Dest.Studio) }) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        for (c in listOf(look.accent, look.second, look.folder)) Box(Modifier.size(18.dp).clip(CircleShape).background(c))
+                    }
+                }
+            }
+
+            SectionTitle("Browsing")
+            Group {
+                ToggleRow("Previews", "Photos, videos, album covers and app icons", s.thumbs, Ic.Image) { v: Boolean -> Store.update { it.copy(thumbs = v) } }
+                ToggleRow("Count what's in folders", null, p.folderCounts, Ic.Hash) { v: Boolean -> LookStore.update { it.copy(folderCounts = v) } }
+                ToggleRow("Folders first", null, s.foldersFirst, Ic.Folder) { v: Boolean -> Store.update { it.copy(foldersFirst = v) } }
+                ToggleRow("Hidden files", "Names that start with a dot", s.showHidden, Ic.Eye) { v: Boolean -> Store.update { it.copy(showHidden = v) } }
+                ToggleRow("Two folders side by side", "On tablets, foldables and in landscape", s.dualPane, Ic.Columns) { v: Boolean -> Store.update { it.copy(dualPane = v) } }
+                SettingRow("Swipe a file right", p.swipeRight.label, swipeIcon(p.swipeRight), onClick = { swipe = true })
+                SettingRow("Swipe a file left", if (p.swipeLeft == SwipeAct.DELETE && s.useTrash) "Move to the bin" else p.swipeLeft.label, swipeIcon(p.swipeLeft), onClick = { swipe = false })
+            }
+
+            SectionTitle("Safety")
+            Group {
+                ToggleRow("Bin", "Deleted files wait ${Trash.KEEP_DAYS} days before they go for good", s.useTrash, Ic.Restore) { v: Boolean -> Store.update { it.copy(useTrash = v) } }
+                ToggleRow("Check moves", "When files move to another drive, each copy is read back and compared before the original is removed", p.verify, Ic.Verified) { v: Boolean -> LookStore.update { it.copy(verify = v) } }
+            }
+
+            SectionTitle("Privacy")
+            Group {
+                SettingRow("Unicorn can't go online", "It has no internet permission, no ads and no analytics", Ic.WifiOff)
+                SettingRow("What it's allowed to do", "Each permission, and what it's for", Ic.Policy, onClick = { why = true })
+                SettingRow("Clear recent files and searches", "Also clears the undo history", Ic.Backspace, onClick = { forget = true })
+            }
+
+            SectionTitle("Private AI")
+            Group { SettingRow("Gemma", gemmaLabel(gemma), Ic.Brain, onClick = { vm.go(Dest.Ai(null)) }) }
+
+            SectionTitle("Experts")
+            Group {
+                ToggleRow("Power tools", "Terminal, bytes view, app data and the device root", p.power, Ic.Wrench) { v: Boolean -> LookStore.update { it.copy(power = v) } }
+            }
+            AnimatedVisibility(p.power) { AccessPanel() }
+
+            SectionTitle("About")
+            Group {
+                SettingRow("Unicorn Explorer", "Version $version", Ic.Info)
+                SettingRow("Licences", "The fonts and libraries inside", Ic.License, onClick = { vm.go(Dest.Licences) })
+            }
+        }
+    }
+
+    val right = swipe
+    if (right != null) USheet({ swipe = null }, if (right) "Swipe a file right to…" else "Swipe a file left to…") {
+        val now = if (right) p.swipeRight else p.swipeLeft
+        for (a in SwipeAct.entries) {
+            SheetRow(swipeIcon(a), if (a == SwipeAct.DELETE && s.useTrash) "Move to the bin" else if (a == SwipeAct.STAR) "Add a folder to Places" else a.label, trailing = { if (now == a) Icon(Ic.Check, contentDescription = "Current", tint = look.accent) }) {
+                LookStore.update { if (right) it.copy(swipeRight = a) else it.copy(swipeLeft = a) }
+                swipe = null
+            }
+        }
+    }
+    if (why) USheet({ why = false }, "What it's allowed to do") {
+        SettingRow("All files access", "To show, copy, move and delete your files. This is the app's whole job.", Ic.Folder)
+        SettingRow("See installed apps", "To list your apps with their sizes, and say which app saved a file.", Ic.Apps)
+        SettingRow("Install and uninstall", "To open app files and remove apps when you ask. Android always asks you too.", Ic.Android)
+        SettingRow("Usage access", "Only if you turn it on in Android: shows how much room each app takes.", Ic.Chart)
+        SettingRow("Notifications", "Progress of long copies and music controls.", Ic.Info)
+        SettingRow("Fingerprint", "To unlock the vault. Android does the checking; Unicorn only hears yes or no.", Ic.Fingerprint)
+        Text("The internet is not on this list. Without it, nothing can be sent anywhere.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+    }
+    if (forget) ConfirmDialog(
+        "Clear recent files and searches?", "The lists on the home and search screens are emptied. Things done before now can't be undone from History any more. Your files are not touched.", "Clear",
+        onConfirm = { forget = false; Recents.clearAll(); scope.launch(Dispatchers.IO) { HistoryLog.clear(ctx) }; vm.say("Cleared") }, onDismiss = { forget = false },
+    )
+}
+
+/** Shizuku and root: how to see Android/data, and what is still missing. */
+@Composable
+private fun AccessPanel() {
+    val look = LocalLook.current
+    val ctx = LocalContext.current
+    val access by Access.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { Access.refresh(ctx) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { Access.refresh(ctx) }
-
-    Scaffold(topBar = { UnicornTopBar("Settings", onBack) }) { pad ->
-        Column(
-            Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp),
-        ) {
-            // ---------------- Appearance
-            SectionTitle("Appearance")
-            SettingsCard {
-                Text("Theme", fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, top = 10.dp))
-                FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (m in ThemeMode.entries) {
-                        FilterChip(selected = s.theme == m, onClick = { Store.update { it.copy(theme = m) } }, label = { Text(m.label) })
-                    }
-                }
-                Text("Accent colour", fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, top = 6.dp))
-                FlowRow(
-                    Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Accents.forEachIndexed { i, c ->
-                        val sel = s.accent == i
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                Modifier.size(36.dp).clip(CircleShape).background(c)
-                                    .border(if (sel) 3.dp else 0.dp, if (sel) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
-                                    .clickable { Store.update { it.copy(accent = i) } },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (sel) Icon(Icons.Default.Check, contentDescription = "Selected", tint = Color.White, modifier = Modifier.size(18.dp))
-                            }
-                            Text(AccentNames.getOrElse(i) { "" }, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-
-            SettingsCard {
-                SwitchRow("Colourful icons", "A different colour for each file type. Off keeps the app plain grey with one accent.", s.colorful) { v -> Store.update { it.copy(colorful = v) } }
-            }
-
-            // ---------------- Browsing
-            SectionTitle("Browsing")
-            SettingsCard {
-                SwitchRow("Show hidden files", "Files and folders whose name starts with a dot", s.showHidden) { v -> Store.update { it.copy(showHidden = v) } }
-                SwitchRow("Thumbnails", "Previews for photos, videos, music and apps", s.thumbs) { v -> Store.update { it.copy(thumbs = v) } }
-                SwitchRow("Folders first", "List folders before files", s.foldersFirst) { v -> Store.update { it.copy(foldersFirst = v) } }
-                SwitchRow("Swipe actions", "Swipe right to share, left to delete", s.swipeActions) { v -> Store.update { it.copy(swipeActions = v) } }
-                SwitchRow("Two panes on wide screens", "Side-by-side folders on tablets and in landscape", s.dualPane) { v -> Store.update { it.copy(dualPane = v) } }
-            }
-
-            // ---------------- Safety
-            SectionTitle("Safety")
-            SettingsCard {
-                SwitchRow(
-                    "Use the recycle bin",
-                    "Deleted files stay in the recycle bin for ${Trash.KEEP_DAYS} days, so you can restore them. Turn off to delete right away.",
-                    s.useTrash,
-                ) { v -> Store.update { it.copy(useTrash = v) } }
-            }
-
-            // ---------------- Access to app data
-            SectionTitle("Access to app data")
-            SettingsCard {
-                Spacer(Modifier.height(6.dp))
-                Para("Android hides the Android/data and Android/obb folders, and each app's private folder, from every file manager.")
-                Para("This is a rule of the system, not a limit of this app.")
-                Para("With Shizuku (no root needed) or with root, this app can show and manage Android/data and Android/obb.")
-                Para("Each app's private folder (/data/data) needs root. Shizuku started with wireless debugging runs as the shell user, and Android never lets the shell user read other apps' private folders.")
-                FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (m in AccessMode.entries) {
-                        FilterChip(selected = access.mode == m, onClick = { Access.setMode(ctx, m) }, label = { Text(m.label) })
-                    }
-                }
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column {
+        SectionTitle("Access to app data")
+        Group {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text("Android keeps Android/data closed to every file manager. Shizuku opens it without root. Root also opens each app's private folder.", style = look.small)
+                Spacer(Modifier.height(12.dp))
+                Segmented(AccessMode.entries.map { it.label }, access.mode.ordinal) { i: Int -> Access.setMode(ctx, AccessMode.entries[i]) }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        when {
-                            access.busy -> "Checking..."
-                            access.ready -> "Active: protected folders are visible"
-                            access.mode == AccessMode.NONE -> "Off"
-                            else -> "Not active yet"
-                        },
-                        fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.weight(1f),
-                        color = if (access.ready) LocalExtra.current.accent else MaterialTheme.colorScheme.onSurface,
+                        when { access.busy -> "Checking…"; access.ready -> "Working: protected folders are open"; access.mode == AccessMode.NONE -> "Off"; else -> "Not working yet" },
+                        style = look.label.copy(color = if (access.ready) look.good else look.ink), modifier = Modifier.weight(1f),
                     )
-                    if (access.busy) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    else TextButton(onClick = { Access.refresh(ctx) }) { Text("Check again") }
+                    if (!access.busy && access.mode != AccessMode.NONE) Btn("Check again", kind = BtnKind.QUIET, small = true) { Access.refresh(ctx) }
                 }
-                StatusLine("Shizuku installed", access.shizukuInstalled)
-                StatusLine("Shizuku running", access.shizukuRunning)
-                StatusLine("Shizuku permission granted", access.shizukuGranted)
                 if (access.mode == AccessMode.SHIZUKU) {
-                    StatusLine("Fast file helper running", access.helper == HelperStatus.CONNECTED)
-                    val uidText = when (access.privUid) {
-                        0 -> "Shizuku runs as root (uid 0)."
-                        2000 -> "Shizuku runs as the shell user (uid 2000)."
-                        else -> ""
-                    }
-                    if (uidText.isNotEmpty()) Para(uidText)
-                    if (access.helper == HelperStatus.FAILED) {
-                        Para("The fast helper did not start (" + access.helperError + "). The app uses the slower shell instead; everything still works.")
-                    }
-                    SwitchRow("Use the fast file helper", null, s.fastHelper) { v ->
-                        Store.update { it.copy(fastHelper = v) }
-                        Access.refresh(ctx)
+                    Status("Shizuku installed", access.shizukuInstalled)
+                    Status("Shizuku running", access.shizukuRunning)
+                    Status("Unicorn allowed in Shizuku", access.shizukuGranted)
+                    Status("Fast file helper", access.helper == HelperStatus.CONNECTED)
+                    if (access.helper == HelperStatus.FAILED) Text("The fast helper did not start (" + access.helperError + "). The slower way is used instead; everything still works.", style = look.small)
+                    if (access.privUid == 2000) Text("Shizuku runs without root here, so apps' private folders (/data/data) stay closed. That is Android's rule.", style = look.small, modifier = Modifier.padding(top = 4.dp))
+                    Spacer(Modifier.height(10.dp))
+                    when {
+                        !access.shizukuInstalled -> Text("Install the Shizuku app first, start it with wireless debugging (it walks you through it), then come back.", style = look.small)
+                        !access.shizukuRunning -> Btn("Open Shizuku", kind = BtnKind.SOFT, small = true) { if (!Opener.launch(ctx, SHIZUKU_PKG)) toast(ctx, "Could not open Shizuku") }
+                        !access.shizukuGranted -> Btn("Ask Shizuku", kind = BtnKind.SOFT, small = true) { Access.setMode(ctx, AccessMode.SHIZUKU) }
                     }
                 }
-                StatusLine("su found", access.suPresent)
-                StatusLine("Root granted", access.rootOk)
-                Spacer(Modifier.height(8.dp))
-                Text("How to use Shizuku", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp))
-                Para("1. Install the Shizuku app.")
-                Para("2. Open it and start it with wireless debugging (follow its steps; no computer or root needed).")
-                Para("3. Come back here and pick Shizuku, then allow access when asked.")
-                if (access.shizukuInstalled) {
-                    OutlinedButton(
-                        onClick = { if (!Opener.launch(ctx, SHIZUKU_PKG)) toast(ctx, "Could not open Shizuku") },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    ) { Text("Open Shizuku") }
-                } else {
-                    Para("Shizuku is not installed.")
-                }
-                if (access.mode == AccessMode.SHIZUKU && access.shizukuRunning && !access.shizukuGranted) {
-                    OutlinedButton(
-                        onClick = { Access.setMode(ctx, AccessMode.SHIZUKU) },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-                    ) { Text("Ask Shizuku for permission") }
-                }
-                if (access.mode == AccessMode.ROOT && !access.rootOk && !access.busy) {
-                    OutlinedButton(
-                        onClick = { Access.setMode(ctx, AccessMode.ROOT) },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
-                    ) { Text("Ask for root again") }
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-
-            // ---------------- On-device AI
-            SectionTitle("On-device AI")
-            SettingsCard {
-                Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onOpenAi).padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Ic.Sparkle, contentDescription = null, tint = LocalExtra.current.accent)
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Gemma", fontSize = 15.sp)
-                        Text(gemmaLabel(gemma), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Open")
+                if (access.mode == AccessMode.ROOT) {
+                    Status("Root found", access.suPresent)
+                    Status("Root allowed", access.rootOk)
+                    if (!access.rootOk && !access.busy) { Spacer(Modifier.height(8.dp)); Btn("Ask again", kind = BtnKind.SOFT, small = true) { Access.setMode(ctx, AccessMode.ROOT) } }
                 }
             }
-
-            // ---------------- Privacy
-            SectionTitle("Privacy")
-            SettingsCard {
-                Spacer(Modifier.height(6.dp))
-                Para("This app has no internet permission, no ads and no analytics. Nothing you do here leaves your phone.")
-                Text("Permissions it holds", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-                PermLine("All files access", "To browse, copy, move and delete your files.")
-                PermLine("See installed apps", "To list apps in the app manager and show app folders.")
-                PermLine("Install and uninstall packages", "So the app manager can install APKs and remove apps when you ask.")
-                PermLine("Usage access", "To show how much space each app uses.")
-                PermLine("Biometrics", "To unlock the vault with your fingerprint or face.")
-                Spacer(Modifier.height(8.dp))
-            }
-
-            // ---------------- About
-            SectionTitle("About")
-            SettingsCard {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Unicorn Explorer", fontSize = 15.sp)
-                        Text("Offline file manager", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text("Version $version", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            if (access.mode == AccessMode.SHIZUKU) ToggleRow("Fast file helper", "Turn off if copies in Android/data misbehave", Store.settings.fastHelper) { v: Boolean ->
+                Store.update { it.copy(fastHelper = v) }
+                Access.refresh(ctx)
             }
         }
     }
 }
 
 @Composable
-private fun PermLine(name: String, why: String) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Text(name, fontSize = 14.sp)
-        Text(why, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun Status(label: String, ok: Boolean) {
+    val look = LocalLook.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(if (ok) Ic.CheckCircle else Ic.Circle, contentDescription = if (ok) "Yes" else "No", tint = if (ok) look.good else look.mute, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(label, style = look.small.copy(color = look.ink))
     }
 }

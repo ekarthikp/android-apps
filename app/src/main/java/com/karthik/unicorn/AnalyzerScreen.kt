@@ -29,9 +29,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -143,7 +140,7 @@ fun AnalyzerScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> 
                 }
             }
             IconButton(enabled = !scanning, onClick = { runId++ }) {
-                Icon(Icons.Default.Refresh, contentDescription = "Scan again")
+                Icon(Ic.Refresh, contentDescription = "Scan again")
             }
         })
     }) { pad ->
@@ -348,7 +345,7 @@ private fun Breadcrumb(root: String, cur: String, onGo: (String) -> Unit, onBrow
             chain.forEachIndexed { i, p ->
                 if (i > 0) {
                     Icon(
-                        Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                        Ic.ChevronRight, contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp),
                     )
                 }

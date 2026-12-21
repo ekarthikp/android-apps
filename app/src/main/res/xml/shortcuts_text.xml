@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="note"
+        android:enabled="true"
+        android:icon="@drawable/sc_note"
+        android:shortcutShortLabel="@string/sc_note">
+        <intent
+            android:action="com.karthik.unicorn.text.NEW"
+            android:targetPackage="com.karthik.unicorn"
+            android:targetClass="com.karthik.unicorn.PadActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="list"
+        android:enabled="true"
+        android:icon="@drawable/sc_list"
+        android:shortcutShortLabel="@string/sc_list">
+        <intent
+            android:action="com.karthik.unicorn.text.TASKS"
+            android:targetPackage="com.karthik.unicorn"
+            android:targetClass="com.karthik.unicorn.PadActivity" />
+    </shortcut>
+</shortcuts>

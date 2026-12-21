@@ -18,10 +18,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /** What a browser pane is showing. */
 sealed class Loc {
@@ -63,7 +65,7 @@ sealed class Dest {
     data class Ai(val file: String?) : Dest()
     object Music : Dest()
     data class Image(val paths: List<String>, val index: Int) : Dest()
-    data class Text(val path: String, val readOnly: Boolean) : Dest()
+    data class Text(val path: String, val readOnly: Boolean, val edit: Boolean = false) : Dest()
     data class Hex(val path: String) : Dest()
     data class Pdf(val path: String) : Dest()
     data class Web(val path: String) : Dest()
@@ -72,12 +74,21 @@ sealed class Dest {
     data class Archive(val path: String) : Dest()
     data class Bundle(val path: String) : Dest()
     data class Claude(val path: String) : Dest()
+    object Tools : Dest()
+    object Studio : Dest()
+    object History : Dest()
+    data class Swipe(val pile: String) : Dest()
+    object Licences : Dest()
+
+    /** Screens with the dock at the bottom. */
+    val root: Boolean get() = this is Home || this is Browser || this is Tools
 }
 
+/** Files picked up and waiting to be dropped somewhere. `cut` only says which button is ready first. */
 data class Clip(val items: List<FileItem>, val cut: Boolean)
 
-/** A snackbar message, optionally with one action (usually Undo). */
-class UiMessage(val text: String, val actionLabel: String? = null, val action: (() -> Unit)? = null)
+/** A short message above the dock, optionally with one action (usually Undo). */
+class UiMessage(val text: String, val actionLabel: String? = null, val bad: Boolean = false, val action: (() -> Unit)? = null)
 
 /** Shown as a dialog: the user picks what to do about `count` name clashes; call `proceed` with the choice. */
 class ConflictPrompt(val count: Int, val proceed: (Conflict) -> Unit, val cancel: () -> Unit)
@@ -100,6 +111,16 @@ class Pane(val id: Int, start: Loc) {
     var filterDays by mutableStateOf(0)
     var searchResults by mutableStateOf<List<FileItem>>(emptyList())
     var searching by mutableStateOf(false)
+
+    /** Look inside documents too, not only at names. */
+    var insideFiles by mutableStateOf(false)
+    /** For results found inside a file: the line that matched. */
+    var snippets: Map<String, String> by mutableStateOf<Map<String, String>>(emptyMap())
+    /** What the search box understood ("Videos", "Over 500 MB"). */
+    var understood by mutableStateOf<List<String>>(emptyList())
+
+    /** One-tap filter inside a folder: show only this kind of file. */
+    var quickKind by mutableStateOf<FileKind?>(null)
 
     /** A path that was just revealed (go to path with a file): the list scrolls to it once, then clears it. */
     var reveal by mutableStateOf<String?>(null)
@@ -141,8 +162,11 @@ class Pane(val id: Int, start: Loc) {
                 list = list.filter { it.modified >= since }
             }
         }
+        val quick = quickKind
+        if (quick != null && !useSearch) list = list.filter { it.kind == quick }
         val l = loc
-        val keepOrder = !useSearch && l is Loc.Cat && (l.cat == Category.RECENT || l.cat == Category.LARGE)
+        // Search results come best match first; the timeline and the big files have their own order.
+        val keepOrder = useSearch || (l is Loc.Cat && (l.cat == Category.RECENT || l.cat == Category.LARGE))
         // A folder's own sort (set in the sort dialog with "Only this folder") wins over the app-wide one.
         val own = if (l is Loc.Dir) Store.folderView(l.path) else null
         if (keepOrder) list else sortItems(list, own?.sortBy ?: s.sortBy, own?.sortAsc ?: s.sortAsc, own?.foldersFirst ?: s.foldersFirst)
@@ -155,9 +179,14 @@ class Pane(val id: Int, start: Loc) {
 class OpCtx(val cb: OpCallbacks, val setTotal: (Long) -> Unit) {
     internal val afterOnMain = ArrayList<() -> Unit>()
 
+    /** Offered next to the list of failures. */
+    var retry: (() -> Unit)? = null
+
     /** Runs on the main thread after the operation finishes (for Store writes and state changes). */
     fun onMain(action: () -> Unit) { afterOnMain.add(action) }
 }
+
+private const val SEARCH_CAP = 5000
 
 class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx: Context get() = getApplication()
@@ -191,10 +220,21 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var confirmPrompt by mutableStateOf<ConfirmPrompt?>(null)
 
-    /** Progress of the running file operation, or null. */
-    val op = MutableStateFlow<OpState?>(null)
+    /** Jobs waiting, running or just finished with something to say. Big ones (copies, zips) run one after another. */
+    val ops = mutableStateListOf<Op>()
+    private var nextOp = 1
+    private val bigLane = Mutex()
+    private val quickLane = Mutex()
     val messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 16)
-    private var opJob: Job? = null
+
+    /** Drives that are plugged in but cannot be opened. */
+    var badDrives by mutableStateOf<List<BadDrive>>(emptyList())
+        private set
+    private var drivesSeen: Map<String, String>? = null
+
+    /** A copy that never finished because the app was killed. */
+    var unfinished by mutableStateOf<CopyNote.Note?>(null)
+        private set
     private var started = false
     /** Per pane id: the visible list last seen and its paths, so pruning does not rebuild the set on every tap. */
     private val visiblePathSets = HashMap<Int, Pair<List<FileItem>, HashSet<String>>>()
@@ -205,6 +245,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         panes.add(Pane(0, Loc.Dir(Fs.primaryRoot())))
         try { Access.init(app) } catch (t: Throwable) { }
         try { Gemma.init(app) } catch (t: Throwable) { }
+        Drives.watch(app) { refreshVolumes(tell = true) }
         // Selection that cannot lie: whenever a pane's visible items change (hidden files switched off,
         // filter changed, reload), drop selected paths that are no longer shown, so the bars and the
         // actions always count the same items.
@@ -234,6 +275,22 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
 
     fun say(text: String) { messages.tryEmit(UiMessage(text)) }
 
+    private var later: (() -> Unit)? = null
+
+    /** Runs now, or as soon as the user has allowed access to files. */
+    fun whenReady(action: () -> Unit) { if (started) action() else later = action }
+
+    /** True when back has somewhere to go inside the app. */
+    val canGoBack: Boolean get() = stack.size > 1
+
+    /** True when back would leave the screen, not just clear a selection or go up a folder. */
+    val backLeaves: Boolean
+        get() {
+            if (dest !is Dest.Browser) return true
+            val p = current
+            return p.selection.isEmpty() && !p.searchOpen && p.quickKind == null && p.backStack.isEmpty()
+        }
+
     // ---------------------------------------------------------------- lifecycle
 
     /** Called from Activity.onResume: re-checks the storage permission and refreshes what may have changed. */
@@ -246,16 +303,62 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         if (!had || !started) {
             started = true
             viewModelScope.launch(Dispatchers.IO) { try { Trash.purgeExpired(ctx) } catch (t: Throwable) { } }
+            viewModelScope.launch {
+                val n = withContext(Dispatchers.IO) { CopyNote.read(ctx) }
+                if (n != null && ops.none { it.big && it.active }) unfinished = n
+            }
             for (p in panes) load(p)
+            later?.let { it(); later = null }
         } else if (dest is Dest.Browser) {
             reloadAll(silent = true)
         }
     }
 
-    fun refreshVolumes() {
+    /** tell = say it when a drive appeared or went away since the last look. */
+    fun refreshVolumes(tell: Boolean = false) {
         viewModelScope.launch {
-            val v = withContext(Dispatchers.IO) { try { Fs.volumes(ctx) } catch (t: Throwable) { emptyList() } }
-            if (v.isNotEmpty()) volumes = v
+            val (v, bad) = withContext(Dispatchers.IO) {
+                val a = try { Fs.volumes(ctx) } catch (t: Throwable) { emptyList() }
+                a to (try { Drives.unreadable(ctx) } catch (t: Throwable) { emptyList() })
+            }
+            val newBad = bad.filter { b -> badDrives.none { it.label == b.label } }
+            badDrives = bad
+            if (v.isEmpty()) return@launch
+            volumes = v
+            val now = v.filter { it.path != Fs.primaryRoot() }.associate { it.path to it.label }
+            val before = drivesSeen
+            drivesSeen = now
+            if (before == null) return@launch
+            for ((path, label) in before) if (path !in now) driveGone(path, label)
+            val fresh = v.firstOrNull { it.path in now && it.path !in before }
+            if (fresh != null && tell) {
+                messages.tryEmit(
+                    UiMessage(fresh.label + " connected, " + formatSize(fresh.free) + " free" + if (fresh.readOnly) " (read-only)" else "", "Open") { browsePath(fresh.path) },
+                )
+            } else if (newBad.isNotEmpty() && tell && hasAccess) {
+                messages.tryEmit(UiMessage(newBad[0].label + " connected, but Android can't open it", "Why?", bad = true) { home() })
+            }
+        }
+    }
+
+    /** Nobody should be left looking at a folder on a drive that is no longer there. */
+    private fun driveGone(root: String, label: String) {
+        fun on(path: String?) = path != null && (path == root || path.startsWith("$root/"))
+        for (p in panes) {
+            p.backStack.removeAll { on(it.dirPath) }
+            if (on(p.loc.dirPath)) setLoc(p, Loc.Dir(Fs.primaryRoot()))
+        }
+        val c = clipboard
+        if (c != null && c.items.any { on(it.path) }) clipboard = null
+        say("$label removed")
+    }
+
+    /** Unmounts a drive, or opens Android's storage settings where only the user can do it. */
+    fun eject(v: Volume) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) { try { Drives.eject(v.path) } catch (t: Throwable) { false } }
+            if (ok) { say(v.label + " can be unplugged now"); refreshVolumes() }
+            else if (!Drives.openSettings(ctx)) say("Open Android's storage settings to eject it")
         }
     }
 
@@ -282,12 +385,31 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /** The three places in the dock. Going to one of them forgets the way back through the others. */
+    fun dock(d: Dest) {
+        if (d == dest) {
+            if (d is Dest.Browser) {
+                // Tapping Files again goes to the top of the current drive.
+                val p = current
+                if (p.searchOpen) closeSearch(p)
+                val dir = p.loc.dirPath
+                val root = volumes.map { it.path }.filter { dir != null && (dir == it || dir.startsWith("$it/")) }.maxByOrNull { it.length } ?: Fs.primaryRoot()
+                if (dir != root) enterPath(p, root)
+            }
+            return
+        }
+        stack = if (d is Dest.Home) listOf(Dest.Home) else listOf(Dest.Home, d)
+        if (d is Dest.Browser) reloadAll(silent = true)
+        if (d is Dest.Home) refreshVolumes()
+    }
+
     /** System back. Returns false when there is nothing left to go back to (the activity should finish). */
     fun back(): Boolean {
         if (dest is Dest.Browser) {
             val p = current
             if (p.selection.isNotEmpty()) { p.selection = emptySet(); return true }
             if (p.searchOpen) { closeSearch(p); return true }
+            if (p.quickKind != null) { p.quickKind = null; return true }
             if (p.backStack.isNotEmpty()) {
                 setLoc(p, p.backStack.removeAt(p.backStack.lastIndex))
                 return true
@@ -367,6 +489,10 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         p.filterKind = null
         p.filterMinSize = 0
         p.filterDays = 0
+        p.quickKind = null
+        p.insideFiles = false
+        p.snippets = emptyMap()
+        p.understood = emptyList()
         p.reveal = null
         p.pendingSelect = null
         load(p)
@@ -413,12 +539,14 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun runSmart(s: SavedSearch): List<FileItem> {
-        val out = ArrayList<FileItem>()
-        val root = if (s.root.isEmpty()) Fs.primaryRoot() else s.root
-        Fs.search(root, s.query, Store.settings.showHidden, { true }) { out.addAll(it) }
+        val out = LinkedHashMap<String, FileItem>()
+        val q = SmartQuery.parse(s.query)
         val kind = FileKind.entries.firstOrNull { it.name == s.kind }
         val since = if (s.days > 0) System.currentTimeMillis() - s.days * 86_400_000L else 0L
-        return out.filter { (kind == null || it.kind == kind) && (s.minSize <= 0 || (!it.isDir && it.size >= s.minSize)) && it.modified >= since }
+        fun fits(i: FileItem) = q.matches(i) && (kind == null || i.kind == kind) && (s.minSize <= 0 || (!i.isDir && i.size >= s.minSize)) && i.modified >= since
+        val roots = if (s.root.isEmpty()) volumes.map { it.path }.ifEmpty { listOf(Fs.primaryRoot()) } else listOf(s.root)
+        for (r in roots) Fs.find(r, q.anchor, Store.settings.showHidden, { true }, ::fits) { b -> for (i in b) out[i.path] = i }
+        return q.rank(out.values.toList())
     }
 
     fun newTab(loc: Loc? = null) {
@@ -508,7 +636,21 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         p.filterMinSize = 0
         p.filterDays = 0
         p.searchEverywhere = false
+        p.insideFiles = false
+        p.snippets = emptyMap()
+        p.understood = emptyList()
     }
+
+    /** From the dock or the home screen: search the whole phone, or the folder that is open. */
+    fun startSearch() {
+        val p = current
+        val everywhere = dest !is Dest.Browser || p.loc !is Loc.Dir
+        if (dest !is Dest.Browser) browse(Loc.Dir(Fs.primaryRoot()))
+        openSearch(current)
+        if (everywhere) setSearchEverywhere(current, true)
+    }
+
+    fun setInsideFiles(p: Pane, on: Boolean) { p.insideFiles = on; runSearch(p) }
 
     fun setQuery(p: Pane, q: String) { p.searchQuery = q; runSearch(p) }
 
@@ -523,42 +665,73 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * keep = true refreshes open results in place (after an operation or a reload): the old results stay
-     * on screen until the new ones are complete, so the list keeps its scroll position.
+     * Answers from Android's media index first (at once), then walks the folders for what the index does not know:
+     * hidden files, new files, other drives. keep = true refreshes open results in place (after an operation or a
+     * reload): the old results stay on screen until the new ones are complete, so the list keeps its place.
      */
     private fun runSearch(p: Pane, keep: Boolean = false) {
         p.searchJob?.cancel()
         val token = ++p.searchToken
-        if (!keep) p.searchResults = emptyList()
-        if (!p.filtering) { p.searchResults = emptyList(); p.searching = false; return }
-        val q = p.searchQuery?.trim() ?: ""
+        if (!p.filtering) {
+            p.searchResults = emptyList()
+            p.snippets = emptyMap()
+            p.understood = emptyList()
+            p.searching = false
+            return
+        }
+        val text = p.searchQuery?.trim() ?: ""
+        val q = SmartQuery.parse(text)
+        p.understood = q.understood
         val loc = p.loc
         val everywhere = p.searchEverywhere
         val hidden = Store.settings.showHidden
+        val inside = p.insideFiles && q.words.isNotEmpty()
         val base = p.listing?.items ?: emptyList()
-        val roots = volumes.map { it.path }
+        val roots = if (everywhere) volumes.map { it.path }.ifEmpty { listOf(Fs.primaryRoot()) } else listOfNotNull(loc.dirPath)
         p.searching = true
-        val collected = ArrayList<FileItem>()
         p.searchJob = viewModelScope.launch {
-            if (!keep) delay(250)
+            if (!keep) delay(160)
+            val found = LinkedHashMap<String, FileItem>()
+            val lines = HashMap<String, String>()
+            fun show(done: Boolean) {
+                if (keep && !done) return
+                val list = synchronized(found) { q.rank(found.values.toList()) }
+                val notes = synchronized(found) { HashMap(lines) }
+                main.post { if (p.searchToken == token) { p.searchResults = list; p.snippets = notes; if (done) p.searching = false } }
+            }
             withContext(Dispatchers.IO) {
                 val scope = this
-                val append: (List<FileItem>) -> Unit = if (keep) {
-                    { batch -> synchronized(collected) { collected.addAll(batch) } }
-                } else {
-                    { batch -> main.post { if (p.searchToken == token) p.searchResults = p.searchResults + batch } }
-                }
+                fun take(items: List<FileItem>) = synchronized(found) { for (i in items) if (found.size < SEARCH_CAP) found.putIfAbsent(i.path, i) }
                 try {
-                    when {
-                        everywhere && q.isNotEmpty() -> append(MediaIndex.searchByName(ctx, q))
-                        everywhere -> for (r in roots) Fs.search(r, "", hidden, { scope.isActive }, append)
-                        loc is Loc.Dir -> Fs.search(loc.path, q, hidden, { scope.isActive }, append)
-                        else -> append(base.filter { it.name.contains(q, ignoreCase = true) })
+                    if (!everywhere && loc !is Loc.Dir) {
+                        take(base.filter { q.matches(it) })
+                    } else {
+                        take(MediaIndex.find(ctx, q, if (everywhere) null else loc.dirPath, hidden) { scope.isActive })
+                        if (scope.isActive) show(false)
+                        var last = SystemClock.uptimeMillis()
+                        for (r in roots) {
+                            if (!scope.isActive) break
+                            Fs.find(r, q.anchor, hidden, { scope.isActive }, { q.matches(it) }) { b ->
+                                take(b)
+                                val now = SystemClock.uptimeMillis()
+                                if (now - last > 350) { last = now; show(false) }
+                            }
+                        }
+                    }
+                    if (inside && scope.isActive) {
+                        show(false)
+                        val docs = if (everywhere || loc is Loc.Dir) MediaIndex.documents(ctx, if (everywhere) null else loc.dirPath) else base
+                        for (d in docs) {
+                            if (!scope.isActive || found.size >= SEARCH_CAP) break
+                            if (d.size > 12L * 1024 * 1024 || !FileText.canExtract(d.name) || !q.matchesMeta(d)) continue
+                            val line = InsideSearch.lineIn(d.path, q.words) ?: continue
+                            synchronized(found) { found[d.path] = d; lines[d.path] = line }
+                            show(false)
+                        }
                     }
                 } catch (t: Throwable) { }
             }
-            if (keep && p.searchToken == token) p.searchResults = synchronized(collected) { collected.toList() }
-            main.post { if (p.searchToken == token) p.searching = false }
+            if (p.searchToken == token) show(true)
         }
     }
 
@@ -566,89 +739,158 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     fun saveSearch(p: Pane, name: String) {
         val root = if (p.searchEverywhere) "" else (p.loc.dirPath ?: "")
         Store.addSavedSearch(SavedSearch(name, p.searchQuery?.trim() ?: "", root, p.filterKind?.name ?: "", p.filterMinSize, p.filterDays))
-        say("Saved as a smart folder on the home screen")
+        say("Saved. It's on the home screen now")
     }
 
-    // ---------------------------------------------------------------- operations
+    // ---------------------------------------------------------------- jobs
 
-    val opRunning: Boolean get() = opJob?.isActive == true
+    val running: Op? get() = ops.firstOrNull { it.phase == OpPhase.RUNNING || it.phase == OpPhase.PAUSED } ?: ops.firstOrNull { it.phase == OpPhase.WAITING }
 
-    fun cancelOp() { opJob?.cancel() }
+    fun cancelOp(op: Op) {
+        op.stop.set(true)
+        op.hold.set(false)
+        if (op.phase == OpPhase.WAITING) ops.remove(op)
+    }
 
-    private fun runOp(title: String, body: (OpCtx) -> UiMessage?) {
-        if (opRunning) { say("Another operation is still running"); return }
-        opJob = viewModelScope.launch {
-            op.value = OpState(title)
-            // A foreground service keeps the process alive and shows progress if the user leaves the app.
-            try {
-                OpBus.onCancel = { cancelOp() }
-                OpBus.state.value = OpState(title)
-                OpBus.begin(ctx)
-                NotifyAsk.request()
-            } catch (t: Throwable) { }
-            var result: UiMessage? = null
-            var octx: OpCtx? = null
-            try {
-                result = withContext(Dispatchers.IO) {
-                    val scope = this
-                    var done = 0L
-                    var total = 0L
-                    var last = 0L
-                    val cb = OpCallbacks(
-                        isActive = { scope.isActive },
-                        onProgress = { name, delta ->
-                            done += delta
-                            val now = SystemClock.uptimeMillis()
-                            if (now - last > 80) {
-                                last = now
-                                val st = OpState(title, name, done, total)
-                                op.value = st
-                                OpBus.state.value = st
-                            }
-                        },
-                    )
-                    val c = OpCtx(cb) { total = it }
-                    octx = c
-                    body(c)
+    fun togglePause(op: Op) {
+        val on = !op.hold.get()
+        op.hold.set(on)
+        if (op.phase == OpPhase.RUNNING && on) op.phase = OpPhase.PAUSED else if (op.phase == OpPhase.PAUSED && !on) op.phase = OpPhase.RUNNING
+    }
+
+    /** Removes a finished job from the list. */
+    fun dismissOp(op: Op) { if (!op.active) ops.remove(op) }
+
+    /**
+     * Runs a job on a background thread. Big jobs queue up behind each other and show in the dock; quick ones
+     * (rename, bin, new folder) run at once in their own lane, so nothing waits for a long copy.
+     */
+    private fun runOp(title: String, big: Boolean = false, verify: Boolean = false, skipSame: Boolean = false, fixName: ((String) -> String)? = null, body: (OpCtx) -> UiMessage?) {
+        val op = Op(nextOp++, title, big)
+        ops.add(op)
+        viewModelScope.launch {
+            (if (big) bigLane else quickLane).withLock {
+                if (op.stop.get()) { ops.remove(op); return@withLock }
+                op.phase = if (op.hold.get()) OpPhase.PAUSED else OpPhase.RUNNING
+                val startedAt = SystemClock.uptimeMillis()
+                if (big) try {
+                    // A foreground service keeps the process alive and shows progress when the user leaves the app.
+                    OpBus.onCancel = { cancelOp(op) }
+                    OpBus.state.value = OpState(title)
+                    OpBus.begin(ctx)
+                } catch (t: Throwable) { }
+                var result: UiMessage? = null
+                var octx: OpCtx? = null
+                val problems = ArrayList<OpProblem>()
+                try {
+                    result = withContext(Dispatchers.IO) {
+                        val scope = this
+                        var done = 0L
+                        var total = 0L
+                        var last = 0L
+                        var asked = false
+                        val meter = SpeedMeter()
+                        val cb = OpCallbacks(
+                            isActive = { scope.isActive && !op.stop.get() },
+                            onProgress = { name, delta ->
+                                while (op.hold.get() && scope.isActive && !op.stop.get()) Thread.sleep(60)
+                                done += delta
+                                val speed = meter.add(delta)
+                                val now = SystemClock.uptimeMillis()
+                                if (now - last > 80) {
+                                    last = now
+                                    val d = done
+                                    val t = total
+                                    main.post { op.item = name; op.done = d; op.total = t; op.perSecond = speed }
+                                    if (big) {
+                                        OpBus.state.value = OpState(title, name, d, t)
+                                        // Ask to show notifications only for a job long enough to need one.
+                                        if (!asked && now - startedAt > 4000) { asked = true; NotifyAsk.request() }
+                                    }
+                                }
+                            },
+                            skipSame = skipSame, verify = verify, fixName = fixName,
+                            onProblem = { path, why ->
+                                synchronized(problems) { if (problems.size < 500) problems.add(OpProblem(path, why)) }
+                                // Every other file would fail the same way: stop here instead of trying them all.
+                                if (why == Fs.FULL || why == Fs.GONE) op.stop.set(true)
+                            },
+                        )
+                        val c = OpCtx(cb) { total = it }
+                        octx = c
+                        body(c)
+                    }
+                } catch (c: CancellationException) {
+                    result = UiMessage("Stopped")
+                } catch (t: Throwable) {
+                    result = UiMessage(t.message ?: "Something went wrong", bad = true)
                 }
-            } catch (c: CancellationException) {
-                result = UiMessage("Cancelled")
-            } catch (t: Throwable) {
-                result = UiMessage(t.message ?: "Something went wrong")
-            }
-            op.value = null
-            try { OpBus.state.value = null; OpBus.end(ctx) } catch (t: Throwable) { }
-            val after = octx?.afterOnMain ?: emptyList()
-            val msg = result
-            main.post {
-                for (a in after) try { a() } catch (t: Throwable) { }
+                if (big) try { OpBus.state.value = null; OpBus.end(ctx) } catch (t: Throwable) { }
+                for (a in octx?.afterOnMain ?: emptyList()) try { a() } catch (t: Throwable) { }
+                val fatal = problems.firstOrNull { it.reason == Fs.FULL || it.reason == Fs.GONE }
+                op.problems = problems
+                op.retry = octx?.retry
+                op.result = result?.text ?: ""
+                op.done = op.total
+                op.phase = if (problems.isNotEmpty()) OpPhase.FAILED else if (op.stop.get()) OpPhase.STOPPED else OpPhase.DONE
+                // Jobs with failures stay in the list until they have been looked at.
+                if (problems.isEmpty()) ops.remove(op)
                 reloadAll(silent = true)
-                // Open search results may list files the operation deleted, renamed or added: refresh them in
-                // place. (Library/tag/smart filters refresh when their listing reloads, see load.)
                 for (p in panes) if (p.filtering && (p.searchEverywhere || p.loc is Loc.Dir)) runSearch(p, keep = true)
                 refreshVolumes()
-                if (msg != null) messages.tryEmit(msg)
+                val msg = result
+                when {
+                    problems.isNotEmpty() -> messages.tryEmit(
+                        UiMessage(if (fatal != null) fatal.reason + ". " + (msg?.text ?: "") else msg?.text ?: "Some files failed", "See which", bad = true) { showProblems = op },
+                    )
+                    msg != null -> messages.tryEmit(msg)
+                }
             }
         }
     }
 
-    private fun plural(n: Int, word: String = "item") = if (n == 1) "1 $word" else "$n ${word}s"
+    /** The finished job whose failures are being shown. */
+    var showProblems by mutableStateOf<Op?>(null)
+
+    private fun plural(n: Int, word: String = "item") = if (n == 1) "1 $word" else "${countLabel(n)} ${word}s"
+
+    /** "“report.pdf”" for one item, "12 items" for more. */
+    private fun naming(names: List<String>): String = if (names.size == 1) "“" + names[0] + "”" else plural(names.size)
+
+    private fun placeName(dir: String): String = volumes.firstOrNull { it.path == dir }?.label ?: nameOf(dir)
+
+    // ---------------------------------------------------------------- picking up and dropping
 
     fun copySelection(p: Pane, cut: Boolean) {
         val items = p.selectedItems
         if (items.isEmpty()) return
         clipboard = Clip(items, cut)
         p.selection = emptySet()
-        say(plural(items.size) + (if (cut) " ready to move" else " copied") + ". Open a folder and paste.")
+    }
+
+    /** Adds the selection to what is already picked up, so files from several folders can be dropped together. */
+    fun addSelection(p: Pane) {
+        val items = p.selectedItems
+        if (items.isEmpty()) return
+        val c = clipboard
+        clipboard = if (c == null) Clip(items, false) else c.copy(items = (c.items + items).distinctBy { it.path })
+        p.selection = emptySet()
+    }
+
+    /** Picks up items directly (a swipe), adding to what is already held. */
+    fun pickUp(items: List<FileItem>, cut: Boolean) {
+        val c = clipboard
+        clipboard = Clip(((c?.items ?: emptyList()) + items).distinctBy { it.path }, cut)
     }
 
     fun clearClipboard() { clipboard = null }
 
-    fun paste(p: Pane) {
+    fun paste(p: Pane, cut: Boolean? = null) {
         val clip = clipboard ?: return
         val dest = p.loc.dirPath
-        if (dest == null) { say("Open a folder to paste into"); return }
-        transfer(clip.items, dest, clip.cut, null) { if (clip.cut) clipboard = null }
+        if (dest == null) { say("Open a folder first"); return }
+        clipboard = null
+        transfer(clip.items, dest, cut ?: clip.cut, null) { }
     }
 
     /** Copies or moves the pane's selection straight into the other pane's folder. */
@@ -661,8 +903,17 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         transfer(items, dest, move, null) { }
     }
 
-    /** conflict = null: check for name clashes first and ask the user when there are any. */
-    fun transfer(items: List<FileItem>, dest: String, move: Boolean, conflict: Conflict?, done: () -> Unit) {
+    /** Copy to... / Move to...: straight into a folder picked from a list. */
+    fun sendTo(items: List<FileItem>, dest: String, move: Boolean) {
+        for (p in panes) p.selection = emptySet()
+        transfer(items, dest, move, null) { }
+    }
+
+    /**
+     * Checks first, then copies or moves. conflict = null: look for name clashes and ask the user when there are any.
+     * What can go wrong is found before anything is touched: no room, files too big for the drive, a folder into itself.
+     */
+    fun transfer(items: List<FileItem>, dest: String, move: Boolean, conflict: Conflict?, skipSame: Boolean = false, done: () -> Unit) {
         if (items.isEmpty()) return
         if (conflict == null) {
             viewModelScope.launch {
@@ -672,59 +923,152 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 if (n > 0) {
                     conflictPrompt = ConflictPrompt(
                         n,
-                        proceed = { c -> conflictPrompt = null; transfer(items, dest, move, c, done) },
-                        cancel = { conflictPrompt = null },
+                        proceed = { c -> conflictPrompt = null; transfer(items, dest, move, c, skipSame, done) },
+                        cancel = { conflictPrompt = null; if (clipboard == null) clipboard = Clip(items, move) },
                     )
                 } else {
-                    transfer(items, dest, move, Conflict.KEEP_BOTH, done)
+                    transfer(items, dest, move, Conflict.KEEP_BOTH, skipSame, done)
                 }
             }
             return
         }
-        runOp(if (move) "Moving" else "Copying") { o ->
-            o.setTotal(Fs.totalSize(items, o.cb.isActive))
-            var ok = 0
-            var skipped = 0
-            var fail = 0
-            val made = ArrayList<Pair<FileItem, String>>()
-            for (it in items) {
-                if (!o.cb.isActive()) break
-                val rule = if (it.parent == dest) Conflict.KEEP_BOTH else conflict
-                val r = try {
-                    if (move) Fs.move(it, dest, rule, o.cb) else Fs.copy(it, dest, rule, o.cb)
-                } catch (t: Throwable) { null }
-                when {
-                    r == null -> fail++
-                    r.isEmpty() -> skipped++
-                    else -> { ok++; if (r != it.path) made.add(it to r) }
+        Recents.target(dest)
+        viewModelScope.launch {
+            val limits = withContext(Dispatchers.IO) { try { Fs.limitsOf(ctx, dest) } catch (t: Throwable) { null } }
+            val roots = withContext(Dispatchers.IO) { items.map { Fs.volumeRootOf(ctx, it.path) }.distinct() to Fs.volumeRootOf(ctx, dest) }
+            val sameDrive = roots.first.size == 1 && roots.first[0] != null && roots.first[0] == roots.second
+            val verify = LookStore.prefs.verify && move && !sameDrive
+            var renamed = 0
+            val fix: ((String) -> String)? = if (limits == null || limits.badChars.isEmpty()) null else { n -> val f = limits.fix(n); if (f != n) renamed++; f }
+            runOp((if (move) "Moving " else "Copying ") + naming(items.map { it.name }), big = true, verify = verify, skipSame = skipSame, fixName = fix) { o ->
+                items.firstOrNull { it.isDir && (dest == it.path || dest.startsWith(it.path + "/")) }?.let {
+                    return@runOp UiMessage("A folder can't go inside itself (${it.name})", bad = true)
+                }
+                val need = Fs.totalSize(items, o.cb.isActive)
+                o.setTotal(need)
+                if (!(move && sameDrive)) {
+                    val free = Fs.freeSpace(dest)
+                    if (free in 0 until need && !skipSame) {
+                        return@runOp UiMessage("Not enough room in ${placeName(dest)}: this needs ${formatSize(need)} and ${formatSize(free)} is free", "Free up space", bad = true) { go(Dest.Cleaner) }
+                    }
+                    if (limits != null && limits.maxFile != Long.MAX_VALUE) {
+                        val big = Fs.biggerThan(items, limits.maxFile, o.cb.isActive)
+                        if (big.isNotEmpty()) {
+                            return@runOp UiMessage(
+                                "“${nameOf(big[0])}”" + (if (big.size > 1) " and ${big.size - 1} more" else "") + " can't go there: ${limits.type} drives can't hold files over 4 GB", bad = true,
+                            )
+                        }
+                    }
+                }
+                if (need > 32L * 1024 * 1024 && !(move && sameDrive)) CopyNote.write(ctx, items.map { it.path }, dest, move)
+                var ok = 0
+                var skipped = 0
+                val failed = ArrayList<FileItem>()
+                val made = ArrayList<Pair<FileItem, String>>()
+                for (it in items) {
+                    if (!o.cb.isActive()) break
+                    val rule = if (it.parent == dest) Conflict.KEEP_BOTH else conflict
+                    val r = try {
+                        if (move) Fs.move(it, dest, rule, o.cb) else Fs.copy(it, dest, rule, o.cb)
+                    } catch (t: Throwable) { null }
+                    when {
+                        r == null -> if (o.cb.isActive()) failed.add(it)
+                        r.isEmpty() -> skipped++
+                        else -> { ok++; if (r != it.path) made.add(it to r) }
+                    }
+                }
+                CopyNote.clear(ctx)
+                val stopped = !o.cb.isActive()
+                MediaSync.scan(ctx, made.map { it.second } + (if (move) made.map { it.first.path } else emptyList()), wait = false)
+                if (failed.isNotEmpty()) o.retry = { transfer(failed.mapNotNull { Fs.itemOf(it.path) }, dest, move, Conflict.REPLACE, true) { } }
+                o.onMain {
+                    if (move) for ((src, np) in made) Store.pathChanged(src.path, np)
+                    done()
+                }
+                val text = buildString {
+                    append(if (move) "Moved " else "Copied ")
+                    append(if (made.size == 1 && ok == 1) naming(listOf(made[0].first.name)) else plural(ok))
+                    append(" to ").append(placeName(dest))
+                    if (skipped > 0) append(", skipped $skipped")
+                    if (failed.isNotEmpty()) append(", ${failed.size} failed" + if (move) ". Their originals are untouched" else "")
+                    if (stopped) append(", then stopped")
+                    if (renamed > 0) append(". $renamed names had characters this drive can't store, so they were changed to _")
+                }
+                if (made.isEmpty()) UiMessage(text, bad = failed.isNotEmpty()) else {
+                    val act = HistoryLog.add(ctx, if (move) ActKind.MOVE else ActKind.COPY, (if (move) "Moved " else "Copied ") + naming(made.map { it.first.name }), "to " + placeName(dest), made.map { it.first.path to it.second })
+                    UiMessage(text, "Undo") { undo(act) }
                 }
             }
-            o.onMain {
-                if (move) for ((src, np) in made) Store.pathChanged(src.path, np)
-                done()
-            }
-            val text = buildString {
-                append(if (move) "Moved " else "Copied ")
-                append(plural(ok))
-                if (skipped > 0) append(", skipped $skipped")
-                if (fail > 0) append(", $fail failed")
-            }
-            if (made.isEmpty()) UiMessage(text) else UiMessage(text, "Undo") { undoTransfer(made, move) }
         }
     }
 
-    private fun undoTransfer(made: List<Pair<FileItem, String>>, wasMove: Boolean) {
+    // ---------------------------------------------------------------- a copy that was cut short
+
+    fun resumeUnfinished() {
+        val n = unfinished ?: return
+        unfinished = null
+        viewModelScope.launch {
+            val items = withContext(Dispatchers.IO) { n.sources.mapNotNull { try { Fs.itemOf(it) } catch (t: Throwable) { null } } }
+            if (items.isEmpty()) { dropNote(n); say("Those files are no longer there"); return@launch }
+            transfer(items, n.dest, n.move, Conflict.REPLACE, skipSame = true) { }
+        }
+    }
+
+    fun forgetUnfinished() {
+        val n = unfinished ?: return
+        unfinished = null
+        dropNote(n)
+    }
+
+    private fun dropNote(n: CopyNote.Note) {
+        viewModelScope.launch(Dispatchers.IO) {
+            CopyNote.clear(ctx)
+            Fs.sweepParts(n.dest, n.sources.map { nameOf(it) })
+        }
+    }
+
+    // ---------------------------------------------------------------- undo
+
+    /** Puts back what `act` did. Works from the message right after, or days later from History. */
+    fun undo(act: Act) {
         runOp("Undoing") { o ->
+            val now = HistoryLog.find(ctx, act.id)
+            if (now == null || !now.canUndo) return@runOp UiMessage("This can't be undone any more", bad = true)
             var n = 0
-            for ((src, np) in made) {
+            var gone = 0
+            for ((was, at) in act.pairs.asReversed()) {
                 if (!o.cb.isActive()) break
-                val now = Fs.itemOf(np) ?: continue
-                if (wasMove) {
-                    val back = Fs.move(now, src.parent, Conflict.KEEP_BOTH, o.cb)
-                    if (!back.isNullOrEmpty()) { n++; o.onMain { Store.pathChanged(np, back) } }
-                } else if (Fs.delete(now, o.cb)) n++
+                val ok = try {
+                    when (act.kind) {
+                        ActKind.BIN -> Trash.entries(ctx).firstOrNull { it.trashPath == at }?.let { e -> Trash.restore(ctx, e) != null } ?: false
+                        ActKind.MOVE, ActKind.RENAME, ActKind.HIDE -> {
+                            val item = Fs.itemOf(at)
+                            if (item == null) false else {
+                                var back: String? = if (item.parent == parentOf(was)) item.path else Fs.move(item, parentOf(was), Conflict.KEEP_BOTH, o.cb)
+                                if (!back.isNullOrEmpty() && nameOf(back) != nameOf(was)) {
+                                    val moved = Fs.itemOf(back)
+                                    if (moved != null) back = Fs.rename(moved, nameOf(was)) ?: back
+                                }
+                                val end = back
+                                if (!end.isNullOrEmpty()) { o.onMain { Store.pathChanged(at, end) }; true } else false
+                            }
+                        }
+                        // What was made goes to the recycle bin, never straight to nothing.
+                        ActKind.COPY, ActKind.CREATE, ActKind.ZIP, ActKind.UNZIP -> {
+                            val item = Fs.itemOf(at)
+                            if (item == null) false else (Trash.canTrash(ctx, at) && Trash.moveToTrash(ctx, at) != null) || (item.viaShell && Fs.delete(item, o.cb))
+                        }
+                        else -> false
+                    }
+                } catch (t: Throwable) { false }
+                if (ok) n++ else gone++
             }
-            UiMessage(if (wasMove) "Put back " + plural(n) else "Removed " + plural(n, "copy").replace("copys", "copies"))
+            if (n > 0) HistoryLog.setUndone(ctx, act.id)
+            when {
+                n == 0 -> UiMessage("Those files have moved or gone since then", bad = true)
+                gone > 0 -> UiMessage("Undone for ${plural(n)}. $gone had moved or gone since then")
+                else -> UiMessage(if (act.kind == ActKind.BIN) "Back where it was" else "Undone")
+            }
         }
     }
 
@@ -732,11 +1076,28 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     fun trashableCount(items: List<FileItem>): Int =
         if (!Store.settings.useTrash) 0 else items.count { !it.viaShell && try { Trash.canTrash(ctx, it.path) } catch (t: Throwable) { false } }
 
+    /** To the recycle bin at once when that works for all of them (it can be undone); otherwise `ask` is called. */
+    fun binOrAsk(items: List<FileItem>, ask: () -> Unit) {
+        viewModelScope.launch {
+            val n = withContext(Dispatchers.IO) { trashableCount(items) }
+            if (n == items.size) delete(items, permanent = false) else ask()
+        }
+    }
+
     fun delete(items: List<FileItem>, permanent: Boolean) {
         if (items.isEmpty()) return
         for (p in panes) p.selection = emptySet()
         val useTrash = !permanent && Store.settings.useTrash
-        runOp("Deleting") { o ->
+        // Off the screen straight away: the bin is a rename, and undo brings it back.
+        if (useTrash) {
+            val gone = items.mapTo(HashSet()) { it.path }
+            for (p in panes) {
+                val l = p.listing
+                if (l != null && l.items.any { it.path in gone }) p.listing = l.copy(items = l.items.filter { it.path !in gone })
+                if (p.searchResults.any { it.path in gone }) p.searchResults = p.searchResults.filter { it.path !in gone }
+            }
+        }
+        runOp("Deleting " + naming(items.map { it.name }), big = !useTrash) { o ->
             var gone = 0
             var fail = 0
             val trashed = ArrayList<TrashEntry>()
@@ -747,28 +1108,21 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 when {
                     e != null -> trashed.add(e)
                     Fs.delete(it, o.cb) -> gone++
-                    else -> fail++
+                    else -> { fail++; o.cb.onProblem(it.path, "It could not be deleted") }
                 }
             }
             o.onMain { for (it in items) if (Store.tags.containsKey(it.path) && trashed.none { e -> e.originalPath == it.path }) Store.setTag(it.path, null) }
             val text = buildString {
-                if (trashed.isNotEmpty()) append("Moved " + plural(trashed.size) + " to the recycle bin")
+                if (trashed.isNotEmpty()) append(naming(trashed.map { nameOf(it.originalPath) }) + " to the bin")
                 if (gone > 0) { if (isNotEmpty()) append(", "); append("deleted " + plural(gone)) }
                 if (fail > 0) { if (isNotEmpty()) append(", "); append("$fail could not be deleted") }
                 if (isEmpty()) append("Nothing deleted")
             }.replaceFirstChar { it.uppercase() }
-            if (trashed.isEmpty()) UiMessage(text) else UiMessage(text, "Undo") { restoreTrashed(trashed) }
-        }
-    }
-
-    private fun restoreTrashed(entries: List<TrashEntry>) {
-        runOp("Restoring") { o ->
-            var n = 0
-            for (e in entries) {
-                if (!o.cb.isActive()) break
-                if (Trash.restore(ctx, e) != null) n++
+            if (gone > 0) HistoryLog.add(ctx, ActKind.DELETE, "Deleted " + plural(gone) + " for good", "", emptyList())
+            if (trashed.isEmpty()) UiMessage(text) else {
+                val act = HistoryLog.add(ctx, ActKind.BIN, "Moved " + naming(trashed.map { nameOf(it.originalPath) }) + " to the bin", "from " + placeName(items[0].parent), trashed.map { it.originalPath to it.trashPath })
+                UiMessage(text, "Undo") { undo(act) }
             }
-            UiMessage("Restored " + plural(n))
         }
     }
 
@@ -777,10 +1131,11 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         for (p in panes) p.selection = emptySet()
         runOp("Renaming") { o ->
             val np = Fs.rename(item, newName)
-            if (np == null) UiMessage("Couldn't rename. That name may already be taken.") else {
+            if (np == null) UiMessage("Couldn't rename it. That name may already be taken", bad = true) else {
                 o.onMain { Store.pathChanged(item.path, np) }
-                val now = item.copy(path = np, name = newName)
-                UiMessage("Renamed to $newName", "Undo") { rename(now, item.name) }
+                val act = HistoryLog.add(ctx, ActKind.RENAME, "Renamed “${item.name}”", "to “$newName”", listOf(item.path to np))
+                MediaSync.scan(ctx, listOf(item.path, np), wait = false)
+                UiMessage("Renamed to $newName", "Undo") { undo(act) }
             }
         }
     }
@@ -789,30 +1144,46 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     fun batchRename(pairs: List<Pair<FileItem, String>>) {
         if (pairs.isEmpty()) return
         for (p in panes) p.selection = emptySet()
-        runOp("Renaming") { o ->
-            var ok = 0
+        runOp("Renaming " + plural(pairs.size)) { o ->
+            val made = ArrayList<Pair<String, String>>()
             var fail = 0
             for ((it, name) in pairs) {
                 if (!o.cb.isActive()) break
                 o.cb.onProgress(it.name, 0)
                 val np = Fs.rename(it, name)
-                if (np == null) fail++ else { ok++; o.onMain { Store.pathChanged(it.path, np) } }
+                if (np == null) { fail++; o.cb.onProblem(it.path, "“$name” may already be taken") } else { made.add(it.path to np); o.onMain { Store.pathChanged(it.path, np) } }
             }
-            UiMessage("Renamed " + plural(ok) + if (fail > 0) ", $fail failed" else "")
+            val text = "Renamed " + plural(made.size) + if (fail > 0) ", $fail failed" else ""
+            if (made.isEmpty()) UiMessage(text) else {
+                val act = HistoryLog.add(ctx, ActKind.RENAME, "Renamed " + plural(made.size), "in " + placeName(pairs[0].first.parent), made)
+                UiMessage(text, "Undo") { undo(act) }
+            }
         }
     }
 
     fun mkdir(p: Pane, name: String) {
         val dir = p.loc.dirPath ?: return
-        runOp("Creating folder") {
-            if (Fs.mkdir(dir, name) == null) UiMessage("Couldn't create the folder") else null
+        runOp("Creating folder") { o ->
+            val np = Fs.mkdir(dir, name)
+            if (np == null) UiMessage("Couldn't create the folder here", bad = true) else {
+                HistoryLog.add(ctx, ActKind.CREATE, "Made the folder “$name”", "in " + placeName(dir), listOf(np to np))
+                o.onMain { p.reveal = np }
+                null
+            }
         }
     }
 
+    /** Makes a text file and opens it ready to type in. */
     fun newFile(p: Pane, name: String) {
         val dir = p.loc.dirPath ?: return
-        runOp("Creating file") {
-            if (Fs.createFile(dir, name) == null) UiMessage("Couldn't create the file") else null
+        runOp("Creating file") { o ->
+            val np = Fs.createFile(dir, name)
+            if (np == null) UiMessage("Couldn't create the file here", bad = true) else {
+                HistoryLog.add(ctx, ActKind.CREATE, "Made “$name”", "in " + placeName(dir), listOf(np to np))
+                val k = kindOfName(name)
+                if (k == FileKind.TEXT || k == FileKind.CODE || k == FileKind.WEB || k == FileKind.OTHER) o.onMain { go(Dest.Text(np, false, edit = true)) }
+                null
+            }
         }
     }
 
@@ -821,15 +1192,20 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         if (items.isEmpty()) return
         for (p in panes) p.selection = emptySet()
         runOp("Changing visibility") { o ->
-            var ok = 0
+            val made = ArrayList<Pair<String, String>>()
             for (it in items) {
                 val newName = if (it.isHidden) it.name.trimStart('.') else "." + it.name
                 if (newName.isEmpty() || newName == it.name) continue
                 val np = Fs.rename(it, newName)
-                if (np != null) { ok++; o.onMain { Store.pathChanged(it.path, np) } }
+                if (np != null) { made.add(it.path to np); o.onMain { Store.pathChanged(it.path, np) } }
             }
-            val hint = if (!Store.settings.showHidden && items.any { !it.isHidden }) ". Turn on Show hidden files to see them." else ""
-            UiMessage("Changed " + plural(ok) + hint)
+            val hiding = items.any { !it.isHidden }
+            val hint = if (!Store.settings.showHidden && hiding) ". Turn on Hidden files to see them" else ""
+            val text = (if (hiding) "Hid " else "Showing ") + plural(made.size) + hint
+            if (made.isEmpty()) UiMessage(text) else {
+                val act = HistoryLog.add(ctx, ActKind.HIDE, (if (hiding) "Hid " else "Unhid ") + plural(made.size), "in " + placeName(items[0].parent), made)
+                UiMessage(text, "Undo") { undo(act) }
+            }
         }
     }
 
@@ -838,28 +1214,36 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         if (items.any { it.viaShell }) { say("Copy these out of the protected folder first, then compress"); return }
         val dir = p.loc.dirPath ?: items.first().parent
         p.selection = emptySet()
-        runOp("Compressing") { o ->
+        runOp("Zipping " + naming(items.map { it.name }), big = true) { o ->
             val base = if (zipName.endsWith(".zip", ignoreCase = true)) zipName else "$zipName.zip"
             val target = joinPath(dir, Fs.uniqueName(dir, base))
-            o.setTotal(Fs.totalSize(items, o.cb.isActive))
-            if (Archives.createZip(items.map { it.path }, target, password, o.cb)) UiMessage("Created " + nameOf(target))
-            else UiMessage("Couldn't create the archive")
+            val need = Fs.totalSize(items, o.cb.isActive)
+            o.setTotal(need)
+            if (Archives.createZip(items.map { it.path }, target, password, o.cb)) {
+                val size = Fs.itemOf(target)?.size ?: 0L
+                val act = HistoryLog.add(ctx, ActKind.ZIP, "Made “${nameOf(target)}”", "from " + plural(items.size), listOf(target to target))
+                val saved = if (need > 0 && size in 1 until need) ", ${(100 - size * 100 / need)}% smaller" else ""
+                UiMessage("Made ${nameOf(target)}, ${formatSize(size)}$saved", "Undo") { undo(act) }
+            } else UiMessage(if (o.cb.isActive()) "Couldn't make the zip. There may not be enough room" else "Stopped", bad = o.cb.isActive())
         }
     }
 
-    fun extract(item: FileItem, intoOwnFolder: Boolean) {
+    fun extract(item: FileItem, intoOwnFolder: Boolean, to: String? = null) {
         if (item.viaShell) { say("Copy this out of the protected folder first"); return }
         for (p in panes) p.selection = emptySet()
-        runOp("Extracting") { o ->
-            val parent = item.parent
+        runOp("Extracting “${item.name}”", big = true) { o ->
+            val parent = to ?: item.parent
+            val before = if (intoOwnFolder) emptySet() else File(parent).list()?.toHashSet() ?: emptySet()
             val dest = if (intoOwnFolder) joinPath(parent, Fs.uniqueName(parent, splitName(item.name).first.removeSuffix(".tar"))) else parent
             try {
                 val n = Archives.extractAll(item.path, dest, null, o.cb)
-                UiMessage("Extracted " + plural(n, "file"))
+                val made = if (intoOwnFolder) listOf(dest) else (File(parent).list() ?: emptyArray()).filter { it !in before }.map { joinPath(parent, it) }
+                val act = HistoryLog.add(ctx, ActKind.UNZIP, "Extracted “${item.name}”", "to " + placeName(dest), made.map { it to it })
+                UiMessage("Extracted " + plural(n, "file"), if (intoOwnFolder) "Open" else "Undo") { if (intoOwnFolder) browsePath(dest) else undo(act) }
             } catch (e: ArchivePasswordException) {
                 UiMessage("This archive needs a password", "Open") { go(Dest.Archive(item.path)) }
             } catch (t: Throwable) {
-                UiMessage(t.message ?: "Couldn't extract this archive")
+                UiMessage(t.message ?: "Couldn't extract this archive", bad = true)
             }
         }
     }
@@ -872,16 +1256,17 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (items.any { it.viaShell }) { say("Copy these out of the protected folder first"); return }
         for (p in panes) p.selection = emptySet()
-        runOp("Moving to vault") { o ->
+        runOp("Locking away " + naming(items.map { it.name }), big = true) { o ->
             o.setTotal(Fs.totalSize(items, o.cb.isActive))
             val n = Vault.importFiles(ctx, items.map { it.path }, true, o.cb)
+            HistoryLog.add(ctx, ActKind.VAULT, "Moved " + plural(n, "file") + " into the vault", "", emptyList())
             UiMessage("Locked " + plural(n, "file") + " in the vault")
         }
     }
 
     fun share(items: List<FileItem>, stripLocation: Boolean) {
         val files = items.filter { !it.isDir && !it.viaShell }
-        if (files.isEmpty()) { say("Pick one or more files to share (folders can be compressed first)"); return }
+        if (files.isEmpty()) { say("Folders can't be shared as they are. Zip them first"); return }
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) { Opener.share(ctx, files.map { it.path }, stripLocation) }
             if (!ok) say("No app can share this")
@@ -893,6 +1278,8 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     /** Opens a file with the right built-in viewer. `siblings` are the items shown around it (for next/previous). */
     fun open(item: FileItem, siblings: List<FileItem>) {
         if (item.isDir) { browsePath(item.path); return }
+        // Never list files opened from the vault or from inside an archive.
+        if (!isScratch(item.path)) Recents.open(item.path)
         viewModelScope.launch {
             // The editor reads and saves protected files itself, so it gets the real path, not a copy.
             if (item.kind == FileKind.TEXT || item.kind == FileKind.CODE) { go(Dest.Text(item.path, isScratch(item.path))); return@launch }

@@ -33,7 +33,10 @@ enum class Category(val title: String) {
     APKS("APKs"), ARCHIVES("Archives"), RECENT("Timeline"), LARGE("Large files")
 }
 
-data class Volume(val path: String, val label: String, val removable: Boolean, val total: Long, val free: Long) {
+data class Volume(
+    val path: String, val label: String, val removable: Boolean, val total: Long, val free: Long,
+    val usb: Boolean = false, val readOnly: Boolean = false,
+) {
     val used: Long get() = (total - free).coerceAtLeast(0)
 }
 
@@ -57,6 +60,14 @@ enum class Conflict(val label: String) {
 class OpCallbacks(
     val isActive: () -> Boolean = { true },
     val onProgress: (name: String, bytesDelta: Long) -> Unit = { _, _ -> },
+    /** Files already at the destination with the same size and time count as done (used to resume a copy). */
+    val skipSame: Boolean = false,
+    /** Read each copy back and compare it with the original before it counts as done. */
+    val verify: Boolean = false,
+    /** Called once for every file that could not be handled, with a short reason for people. */
+    val onProblem: (path: String, reason: String) -> Unit = { _, _ -> },
+    /** Changes names the destination drive cannot store; null when it can store any name. */
+    val fixName: ((String) -> String)? = null,
 )
 
 /** Progress of the running operation, shown by `ProgressDialog`. total <= 0 means unknown. */

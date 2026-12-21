@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Unicorn Explorer</string>
+    <string name="text_app_name">Unicorn Text</string>
     <string name="tile_label">Unicorn Explorer</string>
-    <string name="save_to_label">Save to Unicorn</string>
+    <string name="save_to_label">Save to a folder</string>
+    <string name="open_with_label">Unicorn</string>
+    <string name="new_note_label">New note</string>
+    <string name="note_from_text_label">Make a note</string>
+    <string name="sc_search">Search</string>
+    <string name="sc_search_long">Search your files</string>
+    <string name="sc_downloads">Downloads</string>
+    <string name="sc_tidy">Tidy up</string>
+    <string name="sc_note">New note</string>
+    <string name="sc_list">To-do list</string>
 </resources>

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#12151C</color>
+    <color name="ic_launcher_background">#231E3D</color>
+    <color name="ic_text_background">#17A398</color>
+    <!-- The page colours of the default theme, for the first instant before the app draws -->
+    <color name="window">#F3F3FD</color>
 </resources>

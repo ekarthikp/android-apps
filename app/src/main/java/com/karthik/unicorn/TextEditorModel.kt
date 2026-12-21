@@ -117,7 +117,16 @@ class TextDoc(val target: String) {
     /** True while a DocController shows `text` in its EditText: then `text` is stale and the live text is in the view. */
     var viewAttached = false
     internal var loadJob: Job? = null
+
+    /** Notes: the app's own font, spelling help and list keys. Everything else is treated as code. */
+    val prose: Boolean get() = isProse(title)
+    /** An autosave is on its way to disk. */
+    var savingQuietly: Boolean by mutableStateOf(false)
+    /** Start in edit mode as soon as the file is loaded. */
+    var editOnOpen = false
 }
+
+internal fun isProse(name: String): Boolean = when (extOf(name)) { "txt", "md", "markdown", "text" -> true; else -> false }
 
 /** Global editor settings and the per-file memory, SharedPreferences "text_editor". */
 object TextEditorPrefs {
@@ -134,6 +143,17 @@ object TextEditorPrefs {
         private set
     var theme: ReadingTheme by mutableStateOf(ReadingTheme.DEFAULT)
         private set
+    /** The same two choices for notes, where plain text without line numbers reads better. */
+    var proseNumbers: Boolean by mutableStateOf(false)
+        private set
+    var proseMono: Boolean by mutableStateOf(false)
+        private set
+    /** Save by itself a moment after typing stops. Notes made in Unicorn Text always do. */
+    var autosave: Boolean by mutableStateOf(false)
+        private set
+    /** Spelling suggestions and corrections in notes. */
+    var spelling: Boolean by mutableStateOf(true)
+        private set
 
     fun init(ctx: Context) {
         if (sp != null) return
@@ -143,6 +163,10 @@ object TextEditorPrefs {
             wrap = p.getBoolean("wrap", true)
             numbers = p.getBoolean("numbers", true)
             mono = p.getBoolean("mono", true)
+            proseNumbers = p.getBoolean("proseNumbers", false)
+            proseMono = p.getBoolean("proseMono", false)
+            autosave = p.getBoolean("autosave", false)
+            spelling = p.getBoolean("spelling", true)
             theme = try { ReadingTheme.valueOf(p.getString("theme", null) ?: "DEFAULT") } catch (t: Throwable) { ReadingTheme.DEFAULT }
             sp = p
         } catch (t: Throwable) { }
@@ -170,6 +194,28 @@ object TextEditorPrefs {
     fun setMono(v: Boolean) {
         mono = v
         try { sp?.edit()?.putBoolean("mono", v)?.apply() } catch (t: Throwable) { }
+    }
+
+    fun flipNumbers(prose: Boolean) {
+        if (!prose) { setNumbers(!numbers); return }
+        proseNumbers = !proseNumbers
+        try { sp?.edit()?.putBoolean("proseNumbers", proseNumbers)?.apply() } catch (t: Throwable) { }
+    }
+
+    fun flipMono(prose: Boolean) {
+        if (!prose) { setMono(!mono); return }
+        proseMono = !proseMono
+        try { sp?.edit()?.putBoolean("proseMono", proseMono)?.apply() } catch (t: Throwable) { }
+    }
+
+    fun flipAutosave() {
+        autosave = !autosave
+        try { sp?.edit()?.putBoolean("autosave", autosave)?.apply() } catch (t: Throwable) { }
+    }
+
+    fun flipSpelling() {
+        spelling = !spelling
+        try { sp?.edit()?.putBoolean("spelling", spelling)?.apply() } catch (t: Throwable) { }
     }
 
     @JvmName("updateTheme") // the private setter of `theme` already takes setTheme on the JVM
@@ -200,6 +246,8 @@ object TextEditorPrefs {
  * Process-wide IO scope for drafts: a draft written at ON_STOP must not die with the view model. One thread, so
  * draft writes and deletes for a file run in the order they were asked for (they share one temp file).
  */
+private val quietScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
 private val textIoScope = CoroutineScope(SupervisorJob() + Executors.newSingleThreadExecutor().asCoroutineDispatcher())
 
 @Volatile private var textHousekeepingDone = false
@@ -417,6 +465,10 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         doc.parked = false
         doc.error = null
         doc.phase = DocPhase.READY
+        if (doc.editOnOpen) {
+            doc.editOnOpen = false
+            if (r.reason == null && r.draft == null) startEditing(doc)
+        }
     }
 
     /** The load pipeline (5.3). Blocking; runs on IO. */
@@ -653,8 +705,9 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
 
     // ---------------------------------------------------------------- save (section 7)
 
-    fun save(doc: TextDoc, text: String, force: Boolean, done: (SaveResult) -> Unit) {
-        if (doc.busy != null) return
+    /** quiet = an autosave: no overlay and no message, and at most one version kept every five minutes. */
+    fun save(doc: TextDoc, text: String, force: Boolean, quiet: Boolean = false, done: (SaveResult) -> Unit) {
+        if (doc.busy != null || (quiet && doc.savingQuietly)) return
         // The snapshot was just taken: typing during the save must open a new undo step, so revision() moves
         // and the save does not mark a merged, unsaved keystroke as saved.
         doc.undo.breakGroup()
@@ -665,11 +718,12 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         val base = doc.baseHash
         val target = doc.target
         val local = doc.localFile
-        doc.busy = "Saving…"
-        viewModelScope.launch {
+        if (quiet) doc.savingQuietly = true else doc.busy = "Saving…"
+        // An autosave as the screen closes has to finish even though the view model goes away.
+        (if (quiet) quietScope else viewModelScope).launch {
             val out = withContext(Dispatchers.IO) {
                 try {
-                    saveBlocking(target, origin, local, enc, ending, base, text, force)
+                    saveBlocking(target, origin, local, enc, ending, base, text, force, quiet)
                 } catch (t: Throwable) {
                     TextSaveOut(SaveResult.Failed(failMessage(origin)), null, 0L, 0L)
                 }
@@ -688,9 +742,9 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
                     doc.draftOffer = null
                     deleteDraftFile(doc)
                 }
-                toast(appCtx, "Saved")
+                if (!quiet) toast(appCtx, "Saved")
             }
-            doc.busy = null
+            if (quiet) doc.savingQuietly = false else doc.busy = null
             done(out.result)
         }
     }
@@ -701,7 +755,7 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
 
     private fun saveBlocking(
         target: String, origin: DocOrigin, local: File?, enc: DocEncoding, ending: LineEnding,
-        base: ByteArray, text: String, force: Boolean,
+        base: ByteArray, text: String, force: Boolean, quiet: Boolean = false,
     ): TextSaveOut {
         val encoded = TextCodec.encode(text, enc, ending)
         val bytes: ByteArray = when (encoded) {
@@ -713,8 +767,14 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         if (!force && (current == null || !TextKeys.sha256(current).contentEquals(base))) {
             return TextSaveOut(SaveResult.ChangedOnDisk, null, 0L, 0L)
         }
-        if (current != null && !current.contentEquals(bytes)) {
-            try { versionStore.save(target, current) } catch (t: Throwable) { }
+        if (current != null && current.contentEquals(bytes)) {
+            // Nothing to write (typed and taken back): leave the file and its date alone.
+            if (quiet && origin is PathOrigin && !origin.viaShell) return TextSaveOut(SaveResult.Saved, bytes, bytes.size.toLong(), File(origin.path).lastModified())
+        } else if (current != null && current.isNotEmpty()) {
+            try {
+                val last = if (quiet) versionStore.list(target).firstOrNull()?.time ?: 0L else 0L
+                if (System.currentTimeMillis() - last > 5 * 60_000L) versionStore.save(target, current)
+            } catch (t: Throwable) { }
         }
         if (!writeTo(origin, bytes)) return TextSaveOut(SaveResult.Failed(failMessage(origin)), null, 0L, 0L)
         val incomplete = TextSaveOut(SaveResult.Failed("The file may not be complete. Save a copy to be safe."), null, 0L, 0L)

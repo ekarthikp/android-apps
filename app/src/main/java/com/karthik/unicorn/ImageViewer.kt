@@ -28,14 +28,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -100,7 +92,7 @@ fun ImageViewerScreen(paths: List<String>, startIndex: Int, onBack: () -> Unit) 
     if (paths.isEmpty()) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             IconButton(onClick = onBack, modifier = Modifier.statusBarsPadding()) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                Icon(Ic.Back, contentDescription = "Back", tint = Color.White)
             }
             Text("No images", color = Color.White, modifier = Modifier.align(Alignment.Center))
         }
@@ -238,20 +230,20 @@ fun ImageViewerScreen(paths: List<String>, startIndex: Int, onBack: () -> Unit) 
                     .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White) }
+                IconButton(onClick = onBack) { Icon(Ic.Back, contentDescription = "Back", tint = Color.White) }
                 Column(Modifier.weight(1f)) {
                     Text(nameOf(path), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${index + 1} / ${paths.size}", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
                 }
                 IconButton(onClick = { rotation = (rotation + 90) % 360; resetView() }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Rotate view", tint = Color.White)
+                    Icon(Ic.Refresh, contentDescription = "Rotate view", tint = Color.White)
                 }
                 IconButton(onClick = { if (!Opener.share(ctx, listOf(path))) toast(ctx, "Could not share this file") }) {
-                    Icon(Icons.Default.Share, contentDescription = "Share", tint = Color.White)
+                    Icon(Ic.Share, contentDescription = "Share", tint = Color.White)
                 }
-                IconButton(onClick = { showInfo = true }) { Icon(Icons.Default.Info, contentDescription = "Details", tint = Color.White) }
+                IconButton(onClick = { showInfo = true }) { Icon(Ic.Info, contentDescription = "Details", tint = Color.White) }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "More", tint = Color.White) }
+                    IconButton(onClick = { menu = true }) { Icon(Ic.MoreVert, contentDescription = "More", tint = Color.White) }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Share without location") }, onClick = {
                             menu = false
@@ -281,11 +273,11 @@ fun ImageViewerScreen(paths: List<String>, startIndex: Int, onBack: () -> Unit) 
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     IconButton(onClick = { go(-1) }, enabled = index > 0) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous", tint = if (index > 0) Color.White else Color.White.copy(alpha = 0.3f))
+                        Icon(Ic.ChevronLeft, contentDescription = "Previous", tint = if (index > 0) Color.White else Color.White.copy(alpha = 0.3f))
                     }
                     Text("${index + 1} / ${paths.size}", color = Color.White, fontSize = 14.sp)
                     IconButton(onClick = { go(1) }, enabled = index < paths.lastIndex) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next", tint = if (index < paths.lastIndex) Color.White else Color.White.copy(alpha = 0.3f))
+                        Icon(Ic.ChevronRight, contentDescription = "Next", tint = if (index < paths.lastIndex) Color.White else Color.White.copy(alpha = 0.3f))
                     }
                 }
             }

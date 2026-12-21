@@ -34,9 +34,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -959,7 +956,7 @@ private fun BundleNoticeCard(text: String, error: Boolean, action: String? = nul
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Icon(
-                    Icons.Default.Warning, contentDescription = null,
+                    Ic.Warning, contentDescription = null,
                     tint = if (error) MaterialTheme.colorScheme.onErrorContainer else LocalExtra.current.accent,
                     modifier = Modifier.size(20.dp),
                 )
@@ -1014,7 +1011,7 @@ private fun BundleResult(text: String, ok: Boolean) {
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
             Icon(
-                if (ok) Icons.Default.CheckCircle else Icons.Default.Warning, contentDescription = null,
+                if (ok) Ic.CheckCircle else Ic.Warning, contentDescription = null,
                 tint = if (ok) LocalExtra.current.accent else MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.size(22.dp),
             )

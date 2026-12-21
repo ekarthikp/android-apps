@@ -27,3 +27,5 @@ not
 isChangingConfigurations
 isFinishing
 getApplication
+ColumnScope   # receiver of content lambdas
+RowScope      # receiver of action lambdas

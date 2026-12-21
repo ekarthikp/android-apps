@@ -33,8 +33,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -205,7 +203,7 @@ fun PdfViewerScreen(path: String, onBack: () -> Unit) {
                 }
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
+                IconButton(onClick = { menu = true }) { Icon(Ic.MoreVert, contentDescription = "More") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (pageCount > 1) DropdownMenuItem(text = { Text("Go to page") }, onClick = { menu = false; goTo = true })
                     if (zoom != 1f) DropdownMenuItem(text = { Text("Fit width") }, onClick = { menu = false; zoom = 1f })

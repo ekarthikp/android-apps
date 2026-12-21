@@ -1417,6 +1417,16 @@ class TextVersions(val root: File) {
 
     fun read(v: TextVersionInfo): ByteArray? = try { v.file.readBytes() } catch (t: Throwable) { null }
 
+    /** The file was renamed or moved: its history goes with it. */
+    fun moved(from: String, to: String) {
+        try {
+            val a = dirOf(from)
+            val b = dirOf(to)
+            if (!a.isDirectory || a == b) return
+            if (!b.exists()) { b.parentFile?.mkdirs(); a.renameTo(b) }
+        } catch (t: Throwable) { }
+    }
+
     private fun dirOf(target: String) = File(root, TextKeys.sha1Hex(target))
 }
 

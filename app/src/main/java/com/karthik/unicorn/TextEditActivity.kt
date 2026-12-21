@@ -2,15 +2,12 @@ package com.karthik.unicorn
 
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Bundle
 import android.os.Process
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,10 +34,7 @@ class TextEditActivity : ComponentActivity() {
             Store.init(this)
             Fs.ownPackage = this.packageName
             try { Access.init(this) } catch (t: Throwable) { }
-            enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
-                navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
-            )
+            themeBars(true)
             val i = this.intent
             val uri: Uri? = i?.data ?: (if (i == null) null else IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java))
             if (uri == null) {
@@ -62,18 +56,22 @@ class TextEditActivity : ComponentActivity() {
             val readOnly = scheme == "content" &&
                 this.checkUriPermission(uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_WRITE_URI_PERMISSION) != PackageManager.PERMISSION_GRANTED
             setContent {
-                UnicornTheme(Store.settings.theme, Store.settings.accent) {
+                ThemedActivity(this) {
                     var preview: String? by remember { mutableStateOf<String?>(null) }
                     var hex: String? by remember { mutableStateOf<String?>(null) }
-                    BackHandler(enabled = preview != null || hex != null) {
+                    var table: String? by remember { mutableStateOf<String?>(null) }
+                    BackHandler(enabled = preview != null || hex != null || table != null) {
                         hex = null
                         preview = null
+                        table = null
                     }
                     // This activity has no AppRoot, so it adds imePadding itself.
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
                         val h = hex
                         val p = preview
+                        val t = table
                         when {
+                            t != null -> OfficeViewerScreen(t, onBack = { table = null })
                             h != null -> HexEditorScreen(h, onBack = { hex = null })
                             p != null -> WebViewerScreen(p, onBack = { preview = null })
                             else -> TextEditorScreen(
@@ -81,6 +79,7 @@ class TextEditActivity : ComponentActivity() {
                                 onBack = { close() },
                                 onPreview = { s -> preview = s },
                                 onOpenHex = { s -> hex = s },
+                                onOpenTable = { s -> table = s },
                             )
                         }
                     }

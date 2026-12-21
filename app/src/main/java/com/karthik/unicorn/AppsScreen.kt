@@ -22,12 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -191,7 +185,7 @@ fun AppsScreen(onBack: () -> Unit, onBrowse: (String) -> Unit) {
                     }
                 }
                 IconButton(onClick = { apps = null; sizes = emptyMap(); reloadTick++ }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Reload")
+                    Icon(Ic.Refresh, contentDescription = "Reload")
                 }
             },
         )
@@ -208,10 +202,10 @@ fun AppsScreen(onBack: () -> Unit, onBrowse: (String) -> Unit) {
                 onValueChange = { query = it },
                 singleLine = true,
                 placeholder = { Text("Search apps") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                leadingIcon = { Icon(Ic.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = "" }) { Icon(Icons.Default.Clear, contentDescription = "Clear") }
+                        IconButton(onClick = { query = "" }) { Icon(Ic.Clear, contentDescription = "Clear") }
                     }
                 },
                 shape = RoundedCornerShape(16.dp),
@@ -610,7 +604,7 @@ private fun LocationRow(loc: DataLocation, onBrowse: (String) -> Unit) {
         val icon = when {
             present == false -> Ic.Folder
             loc.browsable -> Ic.FolderOpen
-            else -> Icons.Default.Warning
+            else -> Ic.Warning
         }
         Box(
             Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -651,7 +645,7 @@ private fun LocationRow(loc: DataLocation, onBrowse: (String) -> Unit) {
 private fun PermissionGroup(title: String, perms: List<AppPermission>) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Ic.Info, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(6.dp))
             Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }

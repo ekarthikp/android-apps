@@ -14,11 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -141,7 +136,7 @@ fun TrashScreen(onBack: () -> Unit) {
                         Icon(Ic.History, contentDescription = "Restore")
                     }
                     IconButton(onClick = { confirmDelete = list.orEmpty().filter { it.trashPath in selected } }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete forever")
+                        Icon(Ic.Delete, contentDescription = "Delete forever")
                     }
                 }
             } else {
@@ -150,9 +145,9 @@ fun TrashScreen(onBack: () -> Unit) {
                     "Recycle bin", onBack,
                     subtitle = if (list.isNullOrEmpty()) null else "${list.size} items  ·  ${formatSize(total)}",
                 ) {
-                    IconButton(onClick = { reloadKey++ }) { Icon(Icons.Default.Refresh, contentDescription = "Refresh") }
+                    IconButton(onClick = { reloadKey++ }) { Icon(Ic.Refresh, contentDescription = "Refresh") }
                     if (!list.isNullOrEmpty()) {
-                        IconButton(onClick = { confirmEmpty = true }) { Icon(Icons.Default.Delete, contentDescription = "Empty bin") }
+                        IconButton(onClick = { confirmEmpty = true }) { Icon(Ic.Delete, contentDescription = "Empty bin") }
                     }
                 }
             }
@@ -162,7 +157,7 @@ fun TrashScreen(onBack: () -> Unit) {
             when {
                 list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 list.isEmpty() -> EmptyState(
-                    Icons.Default.Delete, "The recycle bin is empty",
+                    Ic.Delete, "The recycle bin is empty",
                     "When the recycle bin is on, deleted files wait here for ${Trash.KEEP_DAYS} days so you can restore them. After that they are removed for good.",
                 )
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -186,7 +181,7 @@ fun TrashScreen(onBack: () -> Unit) {
                                 if (!selecting) {
                                     Box {
                                         IconButton(onClick = { menuFor = e.trashPath }) {
-                                            Icon(Icons.Default.MoreVert, contentDescription = "Actions")
+                                            Icon(Ic.MoreVert, contentDescription = "Actions")
                                         }
                                         DropdownMenu(expanded = menuFor == e.trashPath, onDismissRequest = { menuFor = null }) {
                                             DropdownMenuItem(
@@ -196,7 +191,7 @@ fun TrashScreen(onBack: () -> Unit) {
                                             )
                                             DropdownMenuItem(
                                                 text = { Text("Delete forever", color = MaterialTheme.colorScheme.error) },
-                                                leadingIcon = { Icon(Icons.Default.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                                leadingIcon = { Icon(Ic.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                                 onClick = { menuFor = null; confirmDelete = listOf(e) },
                                             )
                                             DropdownMenuItem(

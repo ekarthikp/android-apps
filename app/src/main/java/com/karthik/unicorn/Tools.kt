@@ -33,9 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -582,7 +579,7 @@ fun TagPickerDialog(paths: List<String>, onDismiss: () -> Unit) {
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (current == i) Icon(Icons.Default.Check, contentDescription = "Current", tint = MaterialTheme.colorScheme.surface)
+                                if (current == i) Icon(Ic.Check, contentDescription = "Current", tint = MaterialTheme.colorScheme.surface)
                             }
                             Text(TagNames.getOrElse(i) { "" }, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -738,7 +735,7 @@ fun QuickLookSheet(item: FileItem, onDismiss: () -> Unit, onOpen: () -> Unit) {
                         onClick = { if (!Opener.share(ctx, listOf(item.path))) toast(ctx, "Could not share this file") },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Ic.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Share")
                     }

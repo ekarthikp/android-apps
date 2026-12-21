@@ -78,6 +78,13 @@ import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.padding
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /*
  * The document surface (docs/text-editor-design.md 5.6): a framework EditText inside a ScrollView, hosted with
@@ -92,12 +99,14 @@ data class EditorStyle(
     val fontSp: Float, val wrap: Boolean, val numbers: Boolean, val mono: Boolean, val theme: ReadingTheme,
     val bg: Int, val fg: Int, val gutterBg: Int, val gutterFg: Int, val lineBg: Int, val matchBg: Int, val currentBg: Int,
     val darkSyntax: Boolean,
+    /** A font resource, or 0 for the phone's own. */
+    val font: Int = 0,
 )
 
 /** Builds the style from the settings and the app theme colours (the table in 5.6). */
 fun editorStyleOf(
     fontSp: Float, wrap: Boolean, numbers: Boolean, mono: Boolean, theme: ReadingTheme, dark: Boolean, accent: Color,
-    background: Color, onBackground: Color, onSurfaceVariant: Color, surfaceContainerLow: Color,
+    background: Color, onBackground: Color, onSurfaceVariant: Color, surfaceContainerLow: Color, font: Int = 0,
 ): EditorStyle {
     val bg: Color
     val fg: Color
@@ -131,7 +140,7 @@ fun editorStyleOf(
         fontSp = fontSp, wrap = wrap, numbers = numbers, mono = mono, theme = theme,
         bg = bg.toArgb(), fg = fg.toArgb(), gutterBg = gutterBg.toArgb(), gutterFg = gutterFg.toArgb(),
         lineBg = fg.copy(alpha = 0.06f).toArgb(), matchBg = accent.copy(alpha = 0.30f).toArgb(),
-        currentBg = accent.copy(alpha = 0.65f).toArgb(), darkSyntax = darkSyntax,
+        currentBg = accent.copy(alpha = 0.65f).toArgb(), darkSyntax = darkSyntax, font = font,
     )
 }
 
@@ -145,6 +154,11 @@ private object ReadOnlyFilter : InputFilter {
 class CodeEditText(ctx: Context) : EditText(ctx) {
     var controller: DocController? = null
     var onSel: ((Int, Int) -> Unit)? = null
+    /** A plain tap while only reading (notes start editing this way). */
+    var onReadTap: (() -> Unit)? = null
+    private var downX = 0f
+    private var downY = 0f
+    private var downAt = 0L
     var showNumbers = true
     var gutterBg = 0
     var gutterFg = 0
@@ -209,6 +223,23 @@ class CodeEditText(ctx: Context) : EditText(ctx) {
         val stop = end.coerceAtMost(t.length)
         for (i in 0 until stop) if (t[i] == '\n') n++
         return n
+    }
+
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val tap = onReadTap
+        if (tap != null) when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { downX = event.x; downY = event.y; downAt = event.eventTime }
+            MotionEvent.ACTION_UP -> {
+                val slop = 12f * this.resources.displayMetrics.density
+                if (event.eventTime - downAt < 250 && abs(event.x - downX) < slop && abs(event.y - downY) < slop && this.selectionStart == this.selectionEnd) {
+                    val r = super.onTouchEvent(event)
+                    this.post { tap() }
+                    return r
+                }
+            }
+        }
+        return super.onTouchEvent(event)
     }
 
     override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
@@ -397,13 +428,15 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         e.isSaveEnabled = false
         e.background = null
         e.gravity = Gravity.TOP or Gravity.START
-        e.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        e.inputType = inputTypeFor()
+        spelled = spellingOn()
         e.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
         e.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         if (Build.VERSION.SDK_INT >= 30) e.importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS
         e.breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
         e.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
-        e.setLineSpacing(0f, 1.25f)
+        e.setLineSpacing(0f, if (doc.prose) 1.32f else 1.25f)
+        e.onReadTap = { if (doc.prose && !doc.editing && doc.readOnlyReason == null && doc.draftOffer == null) vm.startEditing(doc) }
         e.controller = this
         e.onSel = { s, en -> onSelection(s, en) }
         val s = EditorScrollView(ctx)
@@ -421,15 +454,35 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         return s
     }
 
+    private var spelled = false
+    private fun spellingOn(): Boolean = doc.prose && TextEditorPrefs.spelling
+
+    private fun inputTypeFor(): Int {
+        val base = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        return if (spellingOn()) base or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+        else base or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+    }
+
+    private fun faceOf(ctx: Context, style: EditorStyle): Typeface =
+        (if (style.font == 0) null else try { ctx.resources.getFont(style.font) } catch (t: Throwable) { null }) ?: if (style.mono) Typeface.MONOSPACE else Typeface.DEFAULT
+
     /** Cheap: compares with the last applied style. Never calls setText. */
     fun applyStyle(style: EditorStyle) {
         val e = et ?: return
+        if (spelled != spellingOn()) {
+            spelled = spellingOn()
+            e.setRawInputType(inputTypeFor())
+            if (doc.editing) imm(e)?.restartInput(e)
+        }
         val old = lastStyle
         if (old == style) return
-        val metrics = old == null || old.fontSp != style.fontSp || old.wrap != style.wrap || old.mono != style.mono
+        val metrics = old == null || old.fontSp != style.fontSp || old.wrap != style.wrap || old.mono != style.mono || old.font != style.font
         val keepLine = if (old != null && metrics && gen >= 0) firstVisibleLine() else -1
         lastStyle = style
-        if (old == null || old.mono != style.mono) e.typeface = if (style.mono) Typeface.MONOSPACE else Typeface.DEFAULT
+        if (old == null || old.mono != style.mono || old.font != style.font) {
+            e.typeface = faceOf(e.context, style)
+            if (style.font != 0) try { e.setFontVariationSettings("'wght' 400") } catch (t: Throwable) { }
+        }
         if (old == null || old.fontSp != style.fontSp) e.setTextSize(TypedValue.COMPLEX_UNIT_SP, style.fontSp)
         if (old == null || old.wrap != style.wrap) e.setHorizontallyScrolling(!style.wrap)
         e.setTextColor(style.fg)
@@ -610,6 +663,15 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
             val at = newlineAt
             newlineAt = -1
             if (s == null || at < 0 || suppressRecord) return
+            if (doc.prose) {
+                val r = try { NoteText.continueList(s, at) } catch (t: Throwable) { null }
+                if (r != null && r.start in 0..r.end && r.end <= s.length) {
+                    pendingHint = MergeHint.FORCE
+                    s.replace(r.start, r.end, r.replacement)
+                    try { et?.setSelection(r.selStart.coerceIn(0, s.length)) } catch (t: Throwable) { }
+                    return
+                }
+            }
             val l = doc.lang
             val bracket = l == Syntax.Lang.CLIKE || l == Syntax.Lang.CSS || l == Syntax.Lang.JSON
             val ins = try { TextIndent.autoIndent(s, at, doc.indent, bracket) } catch (t: Throwable) { "" }
@@ -876,6 +938,66 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         val a = minOf(e.selectionStart, e.selectionEnd).coerceAtLeast(0)
         val b = maxOf(e.selectionStart, e.selectionEnd).coerceAtLeast(0)
         e.text.replace(a, b, sym)
+    }
+
+    /** One undoable edit worked out by a pure function. */
+    private fun applyEdit(r: LineEditResult) {
+        val e = et ?: return
+        if (r.end < r.start || r.start < 0 || r.end > e.text.length) return
+        pendingHint = MergeHint.NEVER
+        BaseInputConnection.removeComposingSpans(e.text)
+        e.text.replace(r.start, r.end, r.replacement)
+        try { e.setSelection(r.selStart.coerceIn(0, e.text.length), r.selEnd.coerceIn(0, e.text.length)) } catch (t: Throwable) { }
+        imm(e)?.restartInput(e)
+    }
+
+    fun mark(kind: NoteMark) {
+        val e = et ?: return
+        if (!doc.editing) return
+        applyEdit(try { NoteText.mark(e.text, e.selectionStart.coerceAtLeast(0), e.selectionEnd.coerceAtLeast(0), kind) } catch (t: Throwable) { return })
+    }
+
+    fun wrapWith(mark: String) {
+        val e = et ?: return
+        if (!doc.editing) return
+        applyEdit(try { NoteText.wrap(e.text, e.selectionStart.coerceAtLeast(0), e.selectionEnd.coerceAtLeast(0), mark) } catch (t: Throwable) { return })
+    }
+
+    /** Runs a text tool on the selected lines, or on everything when nothing is selected. */
+    fun runTool(tool: TextTool) {
+        val e = et ?: return
+        if (!doc.editing) return
+        val all = e.text.toString()
+        var a = minOf(e.selectionStart, e.selectionEnd).coerceAtLeast(0)
+        var b = maxOf(e.selectionStart, e.selectionEnd).coerceAtLeast(0)
+        val whole = a == b
+        if (whole) { a = 0; b = all.length }
+        val byLetter = tool == TextTool.UPPER || tool == TextTool.LOWER || tool == TextTool.TITLE || tool == TextTool.SENTENCE
+        if (!whole && !byLetter) {
+            while (a > 0 && all[a - 1] != '\n') a--
+            while (b < all.length && all[b] != '\n') b++
+        }
+        val rev = doc.revision
+        vm.viewModelScope.launch {
+            val out = withContext(Dispatchers.Default) { try { NoteText.apply(tool, all.substring(a, b)) } catch (t: Throwable) { null } }
+            if (out == null || et == null || doc.revision != rev) { toast(e.context, "The text changed, so nothing was done. Try again."); return@launch }
+            if (out == all.substring(a, b)) { toast(e.context, "Nothing to change"); return@launch }
+            applyEdit(LineEditResult(a, b, out, if (whole) 0 else a, if (whole) 0 else a + out.length))
+        }
+    }
+
+    /** The selected text, or "" when nothing is selected. */
+    fun selectedText(): String {
+        val e = et ?: return ""
+        val a = minOf(e.selectionStart, e.selectionEnd).coerceAtLeast(0)
+        val b = maxOf(e.selectionStart, e.selectionEnd).coerceAtLeast(0)
+        return if (a == b) "" else e.text.subSequence(a, b).toString()
+    }
+
+    /** The text from the first line on screen to the end. */
+    fun textFromHere(): String {
+        val e = et ?: return doc.text ?: ""
+        return e.text.subSequence(offsetAtTop().coerceIn(0, e.text.length), e.text.length).toString()
     }
 
     fun moveCursor(keyCode: Int) {
@@ -1155,6 +1277,40 @@ private val EXTRA_SYMBOLS = listOf(
     "{", "}", "(", ")", "[", "]", "<", ">", "=", ";", ":", "\"", "'", "/", "\\", "|", "&", "!", "?", "#", "$", "%",
     "*", "+", "-", "_", "~", "@", "^",
 )
+
+/** Lists, headings and marks for notes. Icons, because these are not characters people know. */
+@Composable
+fun NoteKeysRow(controller: DocController) {
+    val look = LocalLook.current
+    Row(
+        Modifier.fillMaxWidth().height(50.dp).background(look.panel).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconKey(Ic.Undo, "Undo", controller.canUndo) { controller.undo() }
+        IconKey(Ic.Redo, "Redo", controller.canRedo) { controller.redo() }
+        IconKey(Ic.Checklist, "Checkbox") { controller.mark(NoteMark.CHECK) }
+        IconKey(Ic.Bullets, "Bullet list") { controller.mark(NoteMark.BULLET) }
+        IconKey(Ic.Numbered, "Numbered list") { controller.mark(NoteMark.NUMBER) }
+        IconKey(Ic.Heading, "Heading") { controller.mark(NoteMark.HEADING) }
+        IconKey(Ic.Bold, "Bold") { controller.wrapWith("**") }
+        IconKey(Ic.Italic, "Italic") { controller.wrapWith("*") }
+        IconKey(Ic.Strike, "Strike through") { controller.wrapWith("~~") }
+        IconKey(Ic.Quote, "Quote") { controller.mark(NoteMark.QUOTE) }
+        IconKey(Ic.Code, "Code") { controller.wrapWith("`") }
+        IconKey(Ic.Calendar, "Today's date") { controller.insertSymbol(SimpleDateFormat("d MMMM yyyy", Locale.getDefault()).format(Date())) }
+        IconKey(Ic.ChevronLeft, "Cursor left") { controller.moveCursor(KeyEvent.KEYCODE_DPAD_LEFT) }
+        IconKey(Ic.ChevronRight, "Cursor right") { controller.moveCursor(KeyEvent.KEYCODE_DPAD_RIGHT) }
+    }
+}
+
+@Composable
+private fun IconKey(icon: ImageVector, desc: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val look = LocalLook.current
+    Box(
+        Modifier.size(46.dp).focusProperties { canFocus = false }.press(look.chip, shrink = 0.9f, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, contentDescription = desc, tint = if (enabled) look.ink else look.line, modifier = Modifier.size(23.dp)) }
+}
 
 /** Edit mode only. The keys never take focus, so the EditText keeps it and the keyboard stays open. */
 @Composable

@@ -25,13 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -157,13 +150,13 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
     Scaffold(topBar = {
         UnicornTopBar(title = nameOf(path), onBack = onBack, subtitle = subtitleOf(d, sheetIndex)) {
             if (d != null && d !is OfficeDoc.Unsupported && d !is OfficeDoc.Failed) {
-                IconButton(onClick = { findOpen = !findOpen; if (!findOpen) query = "" }) { Icon(Icons.Default.Search, contentDescription = "Find") }
+                IconButton(onClick = { findOpen = !findOpen; if (!findOpen) query = "" }) { Icon(Ic.Search, contentDescription = "Find") }
             }
             IconButton(onClick = { if (!Opener.share(ctx, listOf(path))) toast(ctx, "Could not share this file") }) {
-                Icon(Icons.Default.Share, contentDescription = "Share")
+                Icon(Ic.Share, contentDescription = "Share")
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
+                IconButton(onClick = { menu = true }) { Icon(Ic.MoreVert, contentDescription = "More") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text("Open with another app") }, onClick = { menu = false; openWith() })
                 }
@@ -187,12 +180,12 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     IconButton(onClick = { if (hits.isNotEmpty()) current = (current - 1 + hits.size) % hits.size }, enabled = hits.isNotEmpty()) {
-                        Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous match")
+                        Icon(Ic.Up, contentDescription = "Previous match")
                     }
                     IconButton(onClick = { if (hits.isNotEmpty()) current = (current + 1) % hits.size }, enabled = hits.isNotEmpty()) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next match")
+                        Icon(Ic.Down, contentDescription = "Next match")
                     }
-                    IconButton(onClick = { findOpen = false; query = "" }) { Icon(Icons.Default.Close, contentDescription = "Close find") }
+                    IconButton(onClick = { findOpen = false; query = "" }) { Icon(Ic.Close, contentDescription = "Close find") }
                 }
             }
             val q = if (findOpen) query.trim() else ""

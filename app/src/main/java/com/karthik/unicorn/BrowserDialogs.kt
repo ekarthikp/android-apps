@@ -1,43 +1,37 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 
 package com.karthik.unicorn
 
+// check:allow ColumnScope
+
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,22 +45,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Every dialog or sheet the browser can show. Item lists are captured when the dialog opens. */
-internal sealed class BrowserDialog {
-    class Delete(val items: List<FileItem>) : BrowserDialog()
+sealed class BrowserDialog {
+    class Delete(val items: List<FileItem>, val forGood: Boolean = false) : BrowserDialog()
     class Rename(val item: FileItem, val taken: Set<String>) : BrowserDialog()
     class NewFolder(val pane: Pane) : BrowserDialog()
     class NewFile(val pane: Pane) : BrowserDialog()
@@ -78,6 +77,10 @@ internal sealed class BrowserDialog {
     class QuickLook(val pane: Pane, val item: FileItem, val siblings: List<FileItem>) : BrowserDialog()
     class SaveSearch(val pane: Pane) : BrowserDialog()
     class GoTo(val pane: Pane, val initial: String) : BrowserDialog()
+    class Places(val pane: Pane) : BrowserDialog()
+    class SendTo(val items: List<FileItem>, val move: Boolean, val start: String) : BrowserDialog()
+    class Style(val path: String) : BrowserDialog()
+    class OpenAs(val item: FileItem) : BrowserDialog()
     object Sort : BrowserDialog()
 }
 
@@ -155,242 +158,255 @@ internal fun BrowserDialogHost(vm: ExplorerViewModel, dialog: BrowserDialog?, se
     val close: () -> Unit = { setDialog(null) }
     key(d) {
         when (d) {
-            is BrowserDialog.Delete -> BrowserDeleteDialog(vm, d.items, close)
+            is BrowserDialog.Delete -> DeleteDialog(vm, d.items, d.forGood, close)
             is BrowserDialog.Rename -> {
                 val item = d.item
                 val others = d.taken - item.name
                 TextInputDialog(
-                    title = "Rename",
-                    initial = item.name,
-                    label = "Name",
-                    confirmLabel = "Rename",
+                    title = "Rename", initial = item.name, label = "Name", confirmLabel = "Rename", nameOnly = !item.isDir,
                     validate = { t: String -> if (t.trim() == item.name) null else validateFileName(t, others) },
-                    onConfirm = { t: String -> close(); vm.rename(item, t) },
-                    onDismiss = close,
+                    onConfirm = { t: String -> close(); vm.rename(item, t) }, onDismiss = close,
                 )
             }
             is BrowserDialog.NewFolder -> {
                 val taken = browserTakenNames(d.pane)
                 TextInputDialog(
-                    title = "New folder",
-                    label = "Name",
-                    confirmLabel = "Create",
-                    validate = { t: String -> validateFileName(t, taken) },
-                    onConfirm = { t: String -> close(); vm.mkdir(d.pane, t) },
-                    onDismiss = close,
+                    title = "New folder", label = "Name", confirmLabel = "Create", validate = { t: String -> validateFileName(t, taken) },
+                    onConfirm = { t: String -> close(); vm.mkdir(d.pane, t) }, onDismiss = close,
                 )
             }
             is BrowserDialog.NewFile -> {
                 val taken = browserTakenNames(d.pane)
                 TextInputDialog(
-                    title = "New file",
-                    label = "Name",
-                    confirmLabel = "Create",
+                    title = "New text file", initial = freeNoteName(taken), label = "Name", confirmLabel = "Create", nameOnly = true,
                     validate = { t: String -> validateFileName(t, taken) },
-                    onConfirm = { t: String -> close(); vm.newFile(d.pane, t) },
-                    onDismiss = close,
+                    onConfirm = { t: String -> close(); vm.newFile(d.pane, if (t.contains('.')) t else "$t.txt") }, onDismiss = close,
                 )
             }
-            is BrowserDialog.More -> BrowserMoreSheet(vm, d.pane, d.items, setDialog)
+            is BrowserDialog.More -> MoreSheet(vm, d.pane, d.items, setDialog)
             is BrowserDialog.Compress -> {
                 val one = d.items.singleOrNull()
                 val initial = if (one != null) {
                     if (one.isDir) one.name else splitName(one.name).first
                 } else d.pane.loc.title.ifBlank { "Archive" }
-                BrowserCompressDialog(
-                    initialName = initial,
-                    onConfirm = { n: String, pw: CharArray? -> close(); vm.compress(d.pane, d.items, n, pw) },
-                    onDismiss = close,
-                )
+                CompressDialog(initial, onConfirm = { n: String, pw: CharArray? -> close(); vm.compress(d.pane, d.items, n, pw) }, onDismiss = close)
             }
             is BrowserDialog.Properties -> PropertiesDialog(d.items, close)
             is BrowserDialog.Tag -> TagPickerDialog(d.paths, close)
-            is BrowserDialog.BatchRename -> BatchRenameDialog(
-                d.items,
-                onDismiss = close,
-                onApply = { pairs: List<Pair<FileItem, String>> -> close(); vm.batchRename(pairs) },
-            )
-            is BrowserDialog.QuickLook -> QuickLookSheet(
-                d.item,
-                onDismiss = close,
-                onOpen = { close(); browserOpenItem(vm, d.pane, d.item, d.siblings) },
-            )
+            is BrowserDialog.BatchRename -> BatchRenameDialog(d.items, onDismiss = close, onApply = { pairs: List<Pair<FileItem, String>> -> close(); vm.batchRename(pairs) })
+            is BrowserDialog.QuickLook -> QuickLookSheet(d.item, onDismiss = close, onOpen = { close(); browserOpenItem(vm, d.pane, d.item, d.siblings) })
             is BrowserDialog.SaveSearch -> TextInputDialog(
-                title = "Save search",
-                initial = d.pane.searchQuery?.trim() ?: "",
-                label = "Name",
-                confirmLabel = "Save",
+                title = "Keep this search", initial = d.pane.searchQuery?.trim()?.ifEmpty { d.pane.filterKind?.label ?: "" } ?: "", label = "Name", confirmLabel = "Keep",
                 validate = { t: String -> if (t.contains('\n')) "One line only" else null },
-                onConfirm = { t: String -> close(); vm.saveSearch(d.pane, t) },
-                onDismiss = close,
+                onConfirm = { t: String -> close(); vm.saveSearch(d.pane, t) }, onDismiss = close,
             )
-            is BrowserDialog.GoTo -> BrowserGoToDialog(vm, d.pane, d.initial, close)
-            is BrowserDialog.Sort -> BrowserSortDialog(vm.current.loc, close)
+            is BrowserDialog.GoTo -> GoToDialog(vm, d.pane, d.initial, close)
+            is BrowserDialog.Sort -> ViewSheet(vm.current.loc, close)
+            is BrowserDialog.Places -> PlacesSheet(vm, onGo = { p: String -> close(); vm.enterPath(d.pane, p) }, onPath = { setDialog(BrowserDialog.GoTo(d.pane, d.pane.loc.dirPath ?: "")) }, onDismiss = close)
+            is BrowserDialog.SendTo -> {
+                val froms = d.items.map { it.parent }.distinct()
+                FolderPickSheet(
+                    title = (if (d.move) "Move " else "Copy ") + (if (d.items.size == 1) "“" + d.items[0].name + "”" else "${d.items.size} items"), action = if (d.move) "Move to" else "Copy to",
+                    volumes = vm.volumes, start = Recents.targets.firstOrNull { it !in froms } ?: d.start, avoid = d.items.filter { it.isDir }.mapTo(HashSet()) { it.path },
+                    blocked = { p: String -> if (d.move && froms.size == 1 && froms[0] == p) "They are already in this folder" else null },
+                    onPick = { p: String -> close(); vm.sendTo(d.items, p, d.move) }, onDismiss = close,
+                )
+            }
+            is BrowserDialog.Style -> FolderStyleSheet(d.path, close)
+            is BrowserDialog.OpenAs -> OpenAsSheet(vm, d.item, close)
         }
     }
 }
 
-// ---------------------------------------------------------------- More sheet
+private fun freeNoteName(taken: Set<String>): String {
+    var n = 1
+    while (true) {
+        val name = if (n == 1) "Note.txt" else "Note $n.txt"
+        if (taken.none { it.equals(name, ignoreCase = true) }) return name
+        n++
+    }
+}
+
+// ---------------------------------------------------------------- More
 
 @Composable
-private fun BrowserSheetRow(icon: ImageVector, label: String, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(label, fontSize = 15.sp) },
-        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-    )
+private fun Tile(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    val look = LocalLook.current
+    Column(
+        modifier.height(76.dp).press(look.control, shrink = 0.95f, role = Role.Button, onClick = onClick).background(look.raised),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = look.ink, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(5.dp))
+        Text(label, style = look.small.copy(color = look.ink), maxLines = 1)
+    }
 }
 
 @Composable
-private fun BrowserMoreSheet(vm: ExplorerViewModel, pane: Pane, items: List<FileItem>, setDialog: (BrowserDialog?) -> Unit) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+private fun MoreSheet(vm: ExplorerViewModel, pane: Pane, items: List<FileItem>, setDialog: (BrowserDialog?) -> Unit) {
+    val look = LocalLook.current
     val close: () -> Unit = { setDialog(null) }
     val one = items.singleOrNull()
     val file = one?.takeIf { !it.isDir }
     val files = items.filter { !it.isDir }
     val other = vm.otherPane(pane)?.takeIf { it.loc is Loc.Dir }
-    val anyHidden = items.any { it.isHidden }
-    val anyShown = items.any { !it.isHidden }
-    val anyImage = items.any { it.kind == FileKind.IMAGE }
-    ModalBottomSheet(onDismissRequest = close, sheetState = sheet) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            SectionTitle(if (items.size == 1) items[0].name else "${items.size} selected")
-            if (one != null) {
-                BrowserSheetRow(Icons.Default.Info, "Quick look") { setDialog(BrowserDialog.QuickLook(pane, one, pane.visible)) }
+    USheet(close) {
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (one != null) { FileThumb(one, 48.dp); Spacer(Modifier.width(14.dp)) }
+            Column(Modifier.weight(1f)) {
+                Text(one?.name ?: (countLabel(items.size) + " selected"), style = look.subheading, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val size = files.sumOf { it.size }
+                Text(if (one != null) (if (file != null) formatSize(file.size) + ", " else "") + whenLabel(one.modified).replaceFirstChar { it.lowercase() } else formatSize(size), style = look.small)
             }
-            if (files.isNotEmpty()) {
-                BrowserSheetRow(Icons.Default.Share, "Share") { close(); vm.share(items, false) }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (one != null) Tile("Rename", Ic.Rename, Modifier.weight(1f)) { setDialog(BrowserDialog.Rename(one, browserSiblingNames(pane, one))) }
+            else Tile("Rename all", Ic.Rename, Modifier.weight(1f)) { setDialog(BrowserDialog.BatchRename(items)) }
+            Tile("Details", Ic.Info, Modifier.weight(1f)) { setDialog(BrowserDialog.Properties(items)) }
+            Tile("Zip", Ic.Archive, Modifier.weight(1f)) { setDialog(BrowserDialog.Compress(pane, items)) }
+            Tile("Tag", Ic.Tag, Modifier.weight(1f)) { setDialog(BrowserDialog.Tag(items.map { it.path })) }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (one != null) SheetRow(Ic.Eye, "Quick look") { setDialog(BrowserDialog.QuickLook(pane, one, pane.visible)) }
+        if (file != null) {
+            SheetRow(Ic.OpenNew, "Open with another app") { close(); vm.openAs(file, "with") }
+            SheetRow(Ic.Doc, "Open as…") { setDialog(BrowserDialog.OpenAs(file)) }
+        }
+        if (file != null && Archives.isArchive(file.name)) {
+            SheetRow(Ic.Unzip, "Extract into its own folder") { close(); vm.extract(file, true) }
+            SheetRow(Ic.FolderOpen, "Extract here") { close(); vm.extract(file, false) }
+        }
+        HorizontalDivider(color = look.line, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        SheetRow(Ic.Copy, "Copy to…") { setDialog(BrowserDialog.SendTo(items, false, pane.loc.dirPath ?: Fs.primaryRoot())) }
+        SheetRow(Ic.Move, "Move to…") { setDialog(BrowserDialog.SendTo(items, true, pane.loc.dirPath ?: Fs.primaryRoot())) }
+        if (other != null) {
+            val t = browserLocTitle(vm, other.loc)
+            SheetRow(Ic.Columns, "Copy to the other side", t) { vm.sendToOtherPane(pane, move = false); close() }
+            SheetRow(Ic.Columns, "Move to the other side", t) { vm.sendToOtherPane(pane, move = true); close() }
+        }
+        if (one != null && one.parent != pane.loc.dirPath) SheetRow(Ic.FolderOpen, "Show in its folder") { close(); vm.reveal(pane, one.path) }
+        if (one != null && one.isDir) {
+            val fav = Store.isBookmarked(one.path)
+            SheetRow(if (fav) Ic.StarFill else Ic.Star, if (fav) "Remove from Places" else "Add to Places") { close(); Store.toggleBookmark(one.path); vm.clearSelection(pane) }
+            SheetRow(Ic.Palette, "Colour and emoji") { setDialog(BrowserDialog.Style(one.path)) }
+        }
+        HorizontalDivider(color = look.line, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+        if (items.any { it.kind == FileKind.IMAGE }) SheetRow(Ic.Share, "Share without the location", "Removes where the photo was taken from the copy that is sent") { close(); vm.share(items, true) }
+        if (files.isNotEmpty()) SheetRow(Ic.ShieldLock, "Lock in the vault") { close(); vm.moveToVault(items) }
+        if (items.any { !it.isHidden }) SheetRow(Ic.EyeOff, "Hide") { close(); vm.toggleHidden(items.filter { !it.isHidden }) }
+        if (items.any { it.isHidden }) SheetRow(Ic.Eye, "Stop hiding") { close(); vm.toggleHidden(items.filter { it.isHidden }) }
+        if (file != null) SheetRow(Ic.Brain, "Ask the private AI about it") { close(); vm.openAs(file, "ai") }
+        SheetRow(Ic.DeleteForever, "Delete for good", "Skips the bin", danger = true) { setDialog(BrowserDialog.Delete(items, forGood = true)) }
+    }
+}
+
+@Composable
+private fun OpenAsSheet(vm: ExplorerViewModel, item: FileItem, close: () -> Unit) {
+    USheet(close, "Open as") {
+        SheetRow(Ic.EditNote, "Text", "In the text editor") { close(); vm.openAs(item, "text") }
+        SheetRow(Ic.Web, "Web page") { close(); vm.openAs(item, "web") }
+        SheetRow(Ic.Hex, "Bytes", "In the hex editor") { close(); vm.openAs(item, "hex") }
+    }
+}
+
+// ---------------------------------------------------------------- a folder's own colour and emoji
+
+private val FolderColors: List<Int> = listOf(
+    0xFFE5484D, 0xFFF76B15, 0xFFFFB224, 0xFFB5C02E, 0xFF46A758, 0xFF12A594, 0xFF0EA5C6, 0xFF3E7BFA, 0xFF6E56CF, 0xFFAB4ABA, 0xFFE93D82, 0xFF8D7B6A, 0xFF7B8794,
+).map { it.toInt() }
+
+private val FolderEmoji = listOf(
+    "📚", "💼", "🎓", "🏠", "✈️", "🎵", "🎮", "🍳", "💪", "💰", "🧾", "❤️", "👶", "🐶", "🌱", "🎨", "📷", "🎬", "🔧", "💡", "🔬", "⚽", "🚗", "🛒", "🎁", "⭐", "🔥", "🌙", "☕", "🦄",
+)
+
+@Composable
+private fun FolderStyleSheet(path: String, close: () -> Unit) {
+    val look = LocalLook.current
+    val style = LookStore.folders[path] ?: FolderStyle()
+    var own: String by remember { mutableStateOf(if (style.emoji.isNotEmpty() && style.emoji !in FolderEmoji) style.emoji else "") }
+    USheet(close) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            FolderIcon(path, 84.dp)
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(nameOf(path), style = look.heading, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("Shown everywhere in Unicorn", style = look.small)
             }
-            if (anyImage) {
-                BrowserSheetRow(Icons.Default.Share, "Share without location") { close(); vm.share(items, true) }
-            }
-            BrowserSheetRow(Ic.Archive, "Compress to zip") { setDialog(BrowserDialog.Compress(pane, items)) }
-            if (file != null && Archives.isArchive(file.name)) {
-                BrowserSheetRow(Ic.Archive, "Extract here") { close(); vm.extract(file, false) }
-                BrowserSheetRow(Ic.FolderOpen, "Extract to a folder") { close(); vm.extract(file, true) }
-            }
-            BrowserSheetRow(Icons.Default.Info, "Properties") { setDialog(BrowserDialog.Properties(items)) }
-            BrowserSheetRow(Ic.Tag, "Tag") { setDialog(BrowserDialog.Tag(items.map { it.path })) }
-            if (one != null && one.isDir) {
-                val fav = Store.isBookmarked(one.path)
-                BrowserSheetRow(Icons.Default.Star, if (fav) "Remove from favourites" else "Add to favourites") {
-                    close(); Store.toggleBookmark(one.path)
+        }
+        SectionTitle("Colour")
+        FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (c in listOf(0) + FolderColors) {
+                val on = style.color == c
+                Box(
+                    Modifier.size(48.dp).press(CircleShape, shrink = 0.9f, role = Role.Button) { LookStore.setFolder(path, style.copy(color = c)) }
+                        .semantics { contentDescription = if (c == 0) "Theme colour" else ColorMath.hex(c) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(if (on) 44.dp else 38.dp).press(CircleShape) { LookStore.setFolder(path, style.copy(color = c)) }.background(if (c == 0) look.folder else Color(c)), contentAlignment = Alignment.Center) {
+                        if (on) Icon(Ic.Check, contentDescription = "Current", tint = Color(ColorMath.inkOn(if (c == 0) argb(look.folder) else c)), modifier = Modifier.size(20.dp))
+                        else if (c == 0) Icon(Ic.AutoBright, contentDescription = null, tint = Color(ColorMath.inkOn(argb(look.folder))), modifier = Modifier.size(18.dp))
+                    }
                 }
             }
-            if (anyShown) {
-                BrowserSheetRow(Ic.EyeOff, "Hide") { close(); vm.toggleHidden(items.filter { !it.isHidden }) }
-            }
-            if (anyHidden) {
-                BrowserSheetRow(Ic.Eye, "Unhide") { close(); vm.toggleHidden(items.filter { it.isHidden }) }
-            }
-            if (file != null) {
-                BrowserSheetRow(Icons.AutoMirrored.Filled.ExitToApp, "Open with") { close(); vm.openAs(file, "with") }
-                BrowserSheetRow(Ic.Doc, "Open as text") { close(); vm.openAs(file, "text") }
-                BrowserSheetRow(Ic.Hex, "Open as hex") { close(); vm.openAs(file, "hex") }
-                BrowserSheetRow(Ic.File, "Open as web page") { close(); vm.openAs(file, "web") }
-                BrowserSheetRow(Ic.Sparkle, "Ask Gemma about this") { close(); vm.openAs(file, "ai") }
-            }
-            if (items.size >= 2) {
-                BrowserSheetRow(Icons.Default.Edit, "Batch rename") { setDialog(BrowserDialog.BatchRename(items)) }
-            }
-            if (other != null) {
-                val otherTitle = browserLocTitle(vm, other.loc)
-                BrowserSheetRow(Ic.Copy, "Copy to “$otherTitle”") { vm.sendToOtherPane(pane, move = false); close() }
-                BrowserSheetRow(Ic.Cut, "Move to “$otherTitle”") { vm.sendToOtherPane(pane, move = true); close() }
-            }
-            if (files.isNotEmpty()) {
-                BrowserSheetRow(Icons.Default.Lock, "Move to vault") { close(); vm.moveToVault(items) }
-            }
-            if (one != null && one.parent != pane.loc.dirPath) {
-                BrowserSheetRow(Ic.FolderOpen, "Show in folder") { close(); vm.enterPath(pane, one.parent) }
-            }
-            Spacer(Modifier.navigationBarsPadding().height(8.dp))
         }
+        SectionTitle("Emoji")
+        FlowRow(Modifier.padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (e in listOf("") + FolderEmoji) {
+                val on = style.emoji == e
+                Box(
+                    Modifier.size(46.dp).press(look.chip, shrink = 0.88f, role = Role.Button) { own = ""; LookStore.setFolder(path, style.copy(emoji = e)) }.background(if (on) look.accentSoft else Color.Transparent),
+                    contentAlignment = Alignment.Center,
+                ) { if (e.isEmpty()) Icon(Ic.Cancel, contentDescription = "No emoji", tint = look.mute, modifier = Modifier.size(24.dp)) else Text(e, fontSize = 24.sp) }
+            }
+        }
+        Field(
+            own, { t: String -> val v = t.take(8); own = v; if (v.isNotBlank()) LookStore.setFolder(path, style.copy(emoji = v.trim())) }, "Or type your own emoji",
+            Modifier.padding(horizontal = 16.dp, vertical = 14.dp), icon = Ic.Emoji, ime = ImeAction.Done, tag = "emoji",
+        )
+        Btn("Done", Modifier.fillMaxWidth().padding(horizontal = 16.dp), onClick = close)
     }
 }
 
 // ---------------------------------------------------------------- Delete
 
 @Composable
-private fun BrowserDeleteDialog(vm: ExplorerViewModel, items: List<FileItem>, onDismiss: () -> Unit) {
-    val trashable: Int? by produceState<Int?>(null, items) {
-        value = withContext(Dispatchers.IO) { try { vm.trashableCount(items) } catch (t: Throwable) { 0 } }
+private fun DeleteDialog(vm: ExplorerViewModel, items: List<FileItem>, forGood: Boolean, onDismiss: () -> Unit) {
+    val trashable: Int? by produceState<Int?>(if (forGood) 0 else null, items) {
+        if (!forGood) value = withContext(Dispatchers.IO) { try { vm.trashableCount(items) } catch (t: Throwable) { 0 } }
     }
-    var permanent: Boolean by remember { mutableStateOf(false) }
     val n = items.size
     val what = if (n == 1) "“" + items[0].name + "”" else "$n items"
-    val inside = if (items.any { it.isDir }) " and everything inside" else ""
+    val inside = if (items.any { it.isDir }) " Folders go with everything inside them." else ""
     val t = trashable
-    val err = MaterialTheme.colorScheme.error
-
-    val title: String
-    val body: String
-    val boxLabel: String?
-    val confirmLabel: String
-    val destructive: Boolean
-    when {
-        t == null -> {
-            title = "Delete $what?"; body = "Checking..."; boxLabel = null; confirmLabel = "Delete"; destructive = false
-        }
-        t == n -> {
-            title = "Delete $what?"
-            body = if (permanent) "Deletes $what$inside permanently. This can't be undone."
-            else "Moves $what$inside to the recycle bin. You can restore from there for ${Trash.KEEP_DAYS} days."
-            boxLabel = "Delete permanently"
-            confirmLabel = if (permanent) "Delete permanently" else "Delete"
-            destructive = permanent
-        }
-        t > 0 -> {
-            title = "Delete $n items?"
-            body = if (permanent) "Deletes all $n items$inside permanently. This can't be undone."
-            else "$t go to the recycle bin for ${Trash.KEEP_DAYS} days. ${n - t} can't go there and will be deleted permanently."
-            boxLabel = "Delete all permanently"
-            confirmLabel = if (permanent) "Delete permanently" else "Delete"
-            destructive = permanent
-        }
-        else -> {
-            title = "Delete $what permanently?"
-            body = "This can't be undone." + (if (inside.isNotEmpty()) " Folders are deleted with everything inside." else "") +
-                (if (!Store.settings.useTrash) " The recycle bin is off in Settings." else " These are in a place the recycle bin can't reach.")
-            boxLabel = null
-            confirmLabel = "Delete permanently"
-            destructive = true
-        }
-    }
-
+    val some = t != null && t > 0 && t < n
+    val bytes = items.filter { !it.isDir }.sumOf { it.size }
+    val size = if (bytes > 0) " (" + formatSize(bytes) + ")" else ""
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { Text(if (some) "Delete $what?" else "Delete $what for good?") },
         text = {
-            Column {
-                Text(body)
-                if (boxLabel != null) {
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        Modifier.fillMaxWidth().clickable { permanent = !permanent }.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = permanent, onCheckedChange = null)
-                        Spacer(Modifier.width(10.dp))
-                        Text(boxLabel, fontSize = 14.sp)
-                    }
-                }
-            }
+            Text(
+                when {
+                    t == null -> "Checking…"
+                    some -> "$t can go to the bin. The other ${n - t} are somewhere the bin can't reach, so they'd be deleted for good."
+                    forGood -> "This skips the bin and can't be undone$size.$inside"
+                    !Store.settings.useTrash -> "The bin is turned off in Settings, so this can't be undone$size.$inside"
+                    else -> "The bin can't reach this place, so this can't be undone$size.$inside"
+                },
+            )
         },
         confirmButton = {
-            TextButton(
-                enabled = t != null,
-                onClick = { onDismiss(); vm.delete(items, permanent = permanent || t == 0) },
-            ) { Text(confirmLabel, color = if (destructive) err else MaterialTheme.colorScheme.primary) }
+            TextButton(enabled = t != null, onClick = { onDismiss(); vm.delete(items, permanent = !some) }) { Text(if (some) "Delete" else "Delete for good", color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Keep") } },
     )
 }
 
 // ---------------------------------------------------------------- Compress
 
 @Composable
-private fun BrowserCompressDialog(initialName: String, onConfirm: (String, CharArray?) -> Unit, onDismiss: () -> Unit) {
+private fun CompressDialog(initialName: String, onConfirm: (String, CharArray?) -> Unit, onDismiss: () -> Unit) {
+    val look = LocalLook.current
     var name: String by remember { mutableStateOf(initialName) }
     var protect: Boolean by remember { mutableStateOf(false) }
     var password: String by remember { mutableStateOf("") }
@@ -398,81 +414,41 @@ private fun BrowserCompressDialog(initialName: String, onConfirm: (String, CharA
     val ok = name.isNotBlank() && nameError == null && (!protect || password.isNotEmpty())
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Compress to zip") },
+        title = { Text("Make a zip") },
         text = {
             Column {
                 OutlinedTextField(
-                    value = name,
-                    onValueChange = { v: String -> name = v },
-                    singleLine = true,
-                    label = { Text("Name") },
-                    suffix = { Text(".zip") },
-                    isError = nameError != null,
-                    supportingText = if (nameError != null) ({ Text(nameError) }) else null,
-                    modifier = Modifier.fillMaxWidth(),
+                    value = name, onValueChange = { v: String -> name = v }, singleLine = true, label = { Text("Name") }, suffix = { Text(".zip") },
+                    isError = nameError != null, supportingText = if (nameError != null) ({ Text(nameError) }) else null, modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier.fillMaxWidth().clickable { protect = !protect }.padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Row(Modifier.fillMaxWidth().clickable { protect = !protect }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = protect, onCheckedChange = null)
-                    Spacer(Modifier.width(10.dp))
-                    Text("Protect with a password", fontSize = 14.sp)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Lock it with a password", style = look.name)
                 }
                 if (protect) {
-                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
-                        value = password,
-                        onValueChange = { v: String -> password = v },
-                        singleLine = true,
-                        label = { Text("Password") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        modifier = Modifier.fillMaxWidth(),
+                        value = password, onValueChange = { v: String -> password = v }, singleLine = true, label = { Text("Password") },
+                        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(6.dp))
-                    Text(
-                        "AES-256. Without the password the files can't be opened.",
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text("AES-256. If you lose the password, nobody can open it, Unicorn included.", style = look.small)
                 }
             }
         },
-        confirmButton = {
-            TextButton(
-                enabled = ok,
-                onClick = { onConfirm(name.trim(), if (protect) password.toCharArray() else null) },
-            ) { Text("Compress") }
-        },
+        confirmButton = { TextButton(enabled = ok, onClick = { onConfirm(name.trim(), if (protect) password.toCharArray() else null) }) { Text("Make zip") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
-// ---------------------------------------------------------------- Sort
-
-@Composable
-private fun BrowserRadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Spacer(Modifier.width(12.dp))
-        Text(label, fontSize = 15.sp)
-    }
-}
+// ---------------------------------------------------------------- Sort and view
 
 /**
  * Applies a view change either to this folder only (`here`) or app-wide. An app-wide change also clears
  * this folder's own value for the same setting, so the folder you are looking at follows it at once.
  */
-private fun browserApplyView(
-    dir: String?,
-    here: Boolean,
-    own: (FolderViewPref) -> FolderViewPref,
-    global: (AppSettings) -> AppSettings,
-    clear: (FolderViewPref) -> FolderViewPref,
+private fun applyView(
+    dir: String?, here: Boolean, own: (FolderViewPref) -> FolderViewPref, global: (AppSettings) -> AppSettings, clear: (FolderViewPref) -> FolderViewPref,
 ) {
     if (here && dir != null) {
         Store.setFolderView(dir, own(Store.folderView(dir) ?: FolderViewPref()))
@@ -486,105 +462,68 @@ private fun browserApplyView(
 }
 
 @Composable
-private fun BrowserSortDialog(loc: Loc, onDismiss: () -> Unit) {
+private fun ViewSheet(loc: Loc, onDismiss: () -> Unit) {
+    val look = LocalLook.current
     val s = Store.settings
     val dir = loc.dirPath
     val own: FolderViewPref? = if (dir != null) Store.folderView(dir) else null
     var onlyHere: Boolean by remember { mutableStateOf(own != null) }
     val here = onlyHere && dir != null
     // Show what this folder actually uses: its own value where it has one, else the app-wide one.
-    val sortBy = own?.sortBy ?: s.sortBy
-    val sortAsc = own?.sortAsc ?: s.sortAsc
+    val by = own?.sortBy ?: s.sortBy
+    val asc = own?.sortAsc ?: s.sortAsc
     val foldersFirst = own?.foldersFirst ?: s.foldersFirst
     val grid = own?.grid ?: s.grid
-    val (ascLabel, descLabel) = when (sortBy) {
+    val fixed = loc == Loc.Cat(Category.RECENT) || loc == Loc.Cat(Category.LARGE)
+    val (up, downwards) = when (by) {
         SortBy.NAME, SortBy.TYPE -> "A to Z" to "Z to A"
         SortBy.SIZE -> "Smallest first" to "Largest first"
         SortBy.DATE -> "Oldest first" to "Newest first"
     }
-    val heading: @Composable (String) -> Unit = { t: String ->
-        Text(t, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Sort and view") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (dir != null) {
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onlyHere = !onlyHere }.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(checked = onlyHere, onCheckedChange = null)
-                        Spacer(Modifier.width(10.dp))
-                        Text("Only this folder", fontSize = 15.sp)
+    USheet(onDismiss, "Sort and view") {
+        Segmented(listOf("List", "Grid"), if (grid) 1 else 0, Modifier.padding(horizontal = 16.dp), icons = listOf(Ic.ListView, Ic.Grid)) { i: Int ->
+            applyView(dir, here, { f -> f.copy(grid = i == 1) }, { st -> st.copy(grid = i == 1) }, { f -> f.copy(grid = null) })
+        }
+        if (grid) Text("Pinch the grid to change the size of the pictures.", style = look.small, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
+        Spacer(Modifier.height(16.dp))
+        if (!fixed) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((k, icon) in listOf(SortBy.NAME to Ic.SortAz, SortBy.DATE to Ic.Clock, SortBy.SIZE to Ic.Scale, SortBy.TYPE to Ic.File)) {
+                    Chip(if (k == SortBy.DATE) "Date" else k.label, by == k, icon = icon) {
+                        // Newest and largest are what people look for, so those start at the top.
+                        val a = if (by == k) asc else k == SortBy.NAME || k == SortBy.TYPE
+                        applyView(dir, here, { f -> f.copy(sortBy = k, sortAsc = a) }, { st -> st.copy(sortBy = k, sortAsc = a) }, { f -> f.copy(sortBy = null, sortAsc = null) })
                     }
-                    Spacer(Modifier.height(8.dp))
-                }
-                heading("Sort by")
-                Spacer(Modifier.height(4.dp))
-                for (by in SortBy.entries) {
-                    BrowserRadioRow(by.label, sortBy == by) {
-                        browserApplyView(dir, here, { f -> f.copy(sortBy = by) }, { st -> st.copy(sortBy = by) }, { f -> f.copy(sortBy = null) })
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                heading("Order")
-                Spacer(Modifier.height(4.dp))
-                BrowserRadioRow(ascLabel, sortAsc) {
-                    browserApplyView(dir, here, { f -> f.copy(sortAsc = true) }, { st -> st.copy(sortAsc = true) }, { f -> f.copy(sortAsc = null) })
-                }
-                BrowserRadioRow(descLabel, !sortAsc) {
-                    browserApplyView(dir, here, { f -> f.copy(sortAsc = false) }, { st -> st.copy(sortAsc = false) }, { f -> f.copy(sortAsc = null) })
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    Modifier.fillMaxWidth().clickable {
-                        val on = !foldersFirst
-                        browserApplyView(dir, here, { f -> f.copy(foldersFirst = on) }, { st -> st.copy(foldersFirst = on) }, { f -> f.copy(foldersFirst = null) })
-                    }.padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Folders first", fontSize = 15.sp, modifier = Modifier.weight(1f))
-                    Switch(checked = foldersFirst, onCheckedChange = { on: Boolean ->
-                        browserApplyView(dir, here, { f -> f.copy(foldersFirst = on) }, { st -> st.copy(foldersFirst = on) }, { f -> f.copy(foldersFirst = null) })
-                    })
-                }
-                Spacer(Modifier.height(10.dp))
-                heading("View")
-                Spacer(Modifier.height(4.dp))
-                BrowserRadioRow("List", !grid) {
-                    browserApplyView(dir, here, { f -> f.copy(grid = false) }, { st -> st.copy(grid = false) }, { f -> f.copy(grid = null) })
-                }
-                BrowserRadioRow("Grid", grid) {
-                    browserApplyView(dir, here, { f -> f.copy(grid = true) }, { st -> st.copy(grid = true) }, { f -> f.copy(grid = null) })
-                }
-                if (grid) {
-                    Text("Pinch the grid to change the thumbnail size.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (loc == Loc.Cat(Category.RECENT) || loc == Loc.Cat(Category.LARGE)) {
-                    Spacer(Modifier.height(8.dp))
-                    Text("Timeline and Large files keep their own order.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
-        dismissButton = if (dir != null && own != null) ({
-            TextButton(onClick = { Store.setFolderView(dir, null); onlyHere = false }) { Text("Reset to default") }
-        }) else null,
-    )
+            Spacer(Modifier.height(10.dp))
+            Segmented(listOf(up, downwards), if (asc) 0 else 1, Modifier.padding(horizontal = 16.dp)) { i: Int ->
+                applyView(dir, here, { f -> f.copy(sortAsc = i == 0) }, { st -> st.copy(sortAsc = i == 0) }, { f -> f.copy(sortAsc = null) })
+            }
+            Spacer(Modifier.height(8.dp))
+            ToggleRow("Folders first", null, foldersFirst) { on: Boolean ->
+                applyView(dir, here, { f -> f.copy(foldersFirst = on) }, { st -> st.copy(foldersFirst = on) }, { f -> f.copy(foldersFirst = null) })
+            }
+            ToggleRow("Headings", "Today, last month, over 1 GB", look.prefs.headings) { on: Boolean -> LookStore.update { it.copy(headings = on) } }
+        }
+        ToggleRow("Hidden files", null, s.showHidden) { on: Boolean -> Store.update { it.copy(showHidden = on) } }
+        if (dir != null) ToggleRow("Remember for this folder only", null, onlyHere) { on: Boolean ->
+            onlyHere = on
+            if (!on) Store.setFolderView(dir, null)
+        }
+    }
 }
 
 // ---------------------------------------------------------------- Go to path
 
 @Composable
-private fun BrowserGoToDialog(vm: ExplorerViewModel, pane: Pane, initial: String, onDismiss: () -> Unit) {
+private fun GoToDialog(vm: ExplorerViewModel, pane: Pane, initial: String, onDismiss: () -> Unit) {
     var value: TextFieldValue by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     var error: String? by remember { mutableStateOf<String?>(null) }
     var busy: Boolean by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val fr = remember { FocusRequester() }
-    LaunchedEffect(Unit) { try { fr.requestFocus() } catch (t: Throwable) { } }
+    LaunchedEffect(Unit) { delay(60); try { fr.requestFocus() } catch (t: Throwable) { } }
     val go: () -> Unit = go@{
         if (busy) return@go
         val path = browserNormalizePath(value.text, pane.loc.dirPath)
@@ -608,14 +547,9 @@ private fun BrowserGoToDialog(vm: ExplorerViewModel, pane: Pane, initial: String
         title = { Text("Go to path") },
         text = {
             OutlinedTextField(
-                value = value,
-                onValueChange = { v: TextFieldValue -> value = v; error = null },
-                singleLine = true,
-                label = { Text("Path") },
-                isError = err != null,
+                value = value, onValueChange = { v: TextFieldValue -> value = v; error = null }, singleLine = true, label = { Text("Path") }, isError = err != null,
                 supportingText = { Text(err ?: "A folder, or a file to show in its folder") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { go() }),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { go() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(fr),
             )
         },

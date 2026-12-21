@@ -24,11 +24,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -209,7 +204,7 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
                     val all = lines.joinToString("\n") { it.text }
                     if (all.isEmpty()) toast(ctx, "Nothing to copy") else copyText(ctx, "Terminal", all)
                 }) { Icon(Ic.Copy, contentDescription = "Copy all") }
-                IconButton(onClick = { lines.clear() }) { Icon(Icons.Default.Delete, contentDescription = "Clear") }
+                IconButton(onClick = { lines.clear() }) { Icon(Ic.Delete, contentDescription = "Clear") }
             }
         },
     ) { pad ->
@@ -255,11 +250,11 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
                     IconButton(enabled = history.isNotEmpty(), onClick = {
                         val next = if (histPos < 0) history.lastIndex else (histPos - 1).coerceAtLeast(0)
                         if (next >= 0) { histPos = next; input = history[next] }
-                    }) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous command") }
+                    }) { Icon(Ic.Up, contentDescription = "Previous command") }
                     IconButton(enabled = histPos >= 0, onClick = {
                         if (histPos >= 0 && histPos < history.lastIndex) { histPos += 1; input = history[histPos] }
                         else { histPos = -1; input = "" }
-                    }) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next command") }
+                    }) { Icon(Ic.Down, contentDescription = "Next command") }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
@@ -276,7 +271,7 @@ fun TerminalScreen(startDir: String, onBack: () -> Unit) {
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(enabled = !running, onClick = { submit() }) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Run", tint = if (running) MaterialTheme.colorScheme.onSurfaceVariant else LocalExtra.current.accent)
+                        Icon(Ic.Send, contentDescription = "Run", tint = if (running) MaterialTheme.colorScheme.onSurfaceVariant else LocalExtra.current.accent)
                     }
                 }
             }

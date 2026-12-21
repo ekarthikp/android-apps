@@ -5,16 +5,13 @@ package com.karthik.unicorn
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -36,9 +33,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -99,14 +93,11 @@ class SaveToActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Store.init(this)
         Fs.ownPackage = this.packageName
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
-        )
+        themeBars(true)
         storageOk = Fs.hasStorageAccess(this)
         val sources = saveToSources(this.intent)
         setContent {
-            UnicornTheme(Store.settings.theme, Store.settings.accent) {
+            ThemedActivity(this) {
                 SaveToScreen(
                     sources = sources,
                     hasAccess = storageOk,
@@ -609,7 +600,7 @@ private fun SaveToPicker(sources: List<SaveToSource>, onClose: () -> Unit) {
                                     onClick = { dir = f.path },
                                     trailing = {
                                         Icon(
-                                            Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                                            Ic.ChevronRight, contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     },
@@ -713,7 +704,7 @@ private fun SaveToChips(current: String?, lastUsed: String?, favourites: List<St
                 label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = {
                     Icon(
-                        if (fav) Icons.Default.Star else Ic.Folder, contentDescription = null,
+                        if (fav) Ic.StarFill else Ic.Folder, contentDescription = null,
                         tint = LocalExtra.current.accent, modifier = Modifier.size(18.dp),
                     )
                 },
@@ -746,7 +737,7 @@ private fun SaveToBreadcrumb(current: String, volumeRoot: String?, volumes: List
         for ((i, c) in crumbs.withIndex()) {
             if (i > 0) {
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                    Ic.ChevronRight, contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp),
                 )
             }

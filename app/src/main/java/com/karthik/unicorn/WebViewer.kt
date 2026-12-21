@@ -21,13 +21,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -199,14 +192,14 @@ fun WebViewerScreen(path: String, onBack: () -> Unit) {
     Scaffold(topBar = {
         UnicornTopBar(nameOf(path), onBack, subtitle = if (showSource) "Source" else if (js) "JavaScript on" else null) {
             IconButton(onClick = { finding = !finding; if (!finding) { query = ""; matchInfo = ""; webView?.clearMatches() } }) {
-                Icon(Icons.Default.Search, contentDescription = "Find in page")
+                Icon(Ic.Search, contentDescription = "Find in page")
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
+                IconButton(onClick = { menu = true }) { Icon(Ic.MoreVert, contentDescription = "More") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
                         text = { Text("JavaScript for this page") },
-                        trailingIcon = { if (js) Icon(Icons.Default.Check, contentDescription = "On") },
+                        trailingIcon = { if (js) Icon(Ic.Check, contentDescription = "On") },
                         onClick = { menu = false; js = !js },
                     )
                     DropdownMenuItem(
@@ -250,13 +243,13 @@ fun WebViewerScreen(path: String, onBack: () -> Unit) {
                         Spacer(Modifier.width(6.dp))
                         Text(matchInfo, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         IconButton(onClick = { webView?.findNext(false) }, enabled = query.isNotEmpty()) {
-                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous match")
+                            Icon(Ic.Up, contentDescription = "Previous match")
                         }
                         IconButton(onClick = { webView?.findNext(true) }, enabled = query.isNotEmpty()) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next match")
+                            Icon(Ic.Down, contentDescription = "Next match")
                         }
                         IconButton(onClick = { finding = false; query = ""; matchInfo = ""; webView?.clearMatches() }) {
-                            Icon(Icons.Default.Close, contentDescription = "Close find")
+                            Icon(Ic.Close, contentDescription = "Close find")
                         }
                     }
                 }

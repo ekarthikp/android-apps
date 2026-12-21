@@ -20,10 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -296,13 +292,13 @@ fun ArchiveScreen(path: String, onBack: () -> Unit, onOpenExtracted: (String) ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             when {
                 loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                error != null -> EmptyState(Icons.Default.Warning, "Could not open archive", error)
+                error != null -> EmptyState(Ic.Warning, "Could not open archive", error)
                 needsPassword && list == null -> Column(
                     Modifier.fillMaxSize().padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Ic.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
                     Text("This archive is password protected.", color = MaterialTheme.colorScheme.onBackground)
                     Spacer(Modifier.height(8.dp))
@@ -406,7 +402,7 @@ private fun Breadcrumb(archiveName: String, cur: String, onGo: (String) -> Unit)
         )
         parts.forEachIndexed { i, p ->
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null,
+                Ic.ChevronRight, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             val target = parts.subList(0, i + 1).joinToString("/")

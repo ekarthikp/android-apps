@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/sc_search"
+        android:shortcutShortLabel="@string/sc_search"
+        android:shortcutLongLabel="@string/sc_search_long">
+        <intent
+            android:action="com.karthik.unicorn.SEARCH"
+            android:targetPackage="com.karthik.unicorn"
+            android:targetClass="com.karthik.unicorn.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="downloads"
+        android:enabled="true"
+        android:icon="@drawable/sc_downloads"
+        android:shortcutShortLabel="@string/sc_downloads">
+        <intent
+            android:action="com.karthik.unicorn.DOWNLOADS"
+            android:targetPackage="com.karthik.unicorn"
+            android:targetClass="com.karthik.unicorn.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="tidy"
+        android:enabled="true"
+        android:icon="@drawable/sc_tidy"
+        android:shortcutShortLabel="@string/sc_tidy">
+        <intent
+            android:action="com.karthik.unicorn.TIDY"
+            android:targetPackage="com.karthik.unicorn"
+            android:targetClass="com.karthik.unicorn.MainActivity" />
+    </shortcut>
+</shortcuts>

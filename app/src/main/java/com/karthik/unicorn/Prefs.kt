@@ -92,7 +92,7 @@ object Store {
     var bookmarks by mutableStateOf<List<String>>(emptyList())
         private set
     /** path -> tag colour index (see TagColors in Theme.kt) */
-    var tags by mutableStateOf<Map<String, Int>>(emptyMap())
+    var tags: Map<String, Int> by mutableStateOf<Map<String, Int>>(emptyMap())
         private set
     var savedSearches by mutableStateOf<List<SavedSearch>>(emptyList())
         private set
@@ -140,6 +140,9 @@ object Store {
         }
         folderViews = views
         ready = true
+        LookStore.init(ctx)
+        Recents.init(ctx)
+        Motion.init(ctx)
     }
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, def: T): T =
@@ -176,6 +179,8 @@ object Store {
 
     /** Call after a rename or move so the tag and bookmark follow the file. */
     fun pathChanged(oldPath: String, newPath: String) {
+        LookStore.pathChanged(oldPath, newPath)
+        Recents.pathChanged(oldPath, newPath)
         val t = tags[oldPath]
         if (t != null) { tags = tags - oldPath + (newPath to t); saveTags() }
         if (oldPath in bookmarks) {

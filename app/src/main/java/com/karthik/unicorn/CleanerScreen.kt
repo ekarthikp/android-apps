@@ -1,77 +1,63 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
-
 package com.karthik.unicorn
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.*
 
 /** The cleaner's finders. `grouped` results are sets of copies where one file is kept. */
 private enum class CleanFinder(val title: String, val hint: String, val grouped: Boolean) {
-    JUNK("Junk files", "Temp and log files, empty folders, thumbnail caches", false),
-    DUPLICATES("Duplicates", "Identical files in more than one place", true),
-    SIMILAR("Similar photos", "Photos that look almost the same", true),
-    LARGE("Large files", "Files over 100 MB", false),
-    OLD_DOWNLOADS("Old downloads", "Downloads not touched for 90 days", false),
-    APKS("Installed APKs", "Installers for apps you already have", false),
+    DUPLICATES("Exact copies", "The same file in more than one place", true),
+    SIMILAR("Look-alike photos", "Burst shots and near copies", true),
+    JUNK("Junk", "Leftover temporary files, logs and empty folders", false),
+    OLD_DOWNLOADS("Forgotten downloads", "Not touched for 90 days", false),
+    APKS("Used installers", "App files for apps you already have", false),
+    LARGE("Big files", "Over 100 MB", false),
 }
 
 private fun finderIcon(f: CleanFinder): ImageVector = when (f) {
     CleanFinder.JUNK -> Ic.Broom
-    CleanFinder.DUPLICATES -> Ic.Copy
-    CleanFinder.SIMILAR -> Ic.Image
-    CleanFinder.LARGE -> Ic.Storage
+    CleanFinder.DUPLICATES -> Ic.Duplicate
+    CleanFinder.SIMILAR -> Ic.Photos
+    CleanFinder.LARGE -> Ic.Scale
     CleanFinder.OLD_DOWNLOADS -> Ic.Download
     CleanFinder.APKS -> Ic.Android
 }
@@ -92,8 +78,12 @@ private fun selectAllFor(f: CleanFinder, groups: List<List<FileItem>>): Set<Stri
 
 /** Finds junk, duplicates, similar photos, large files, old downloads and installed APKs, and deletes what the user picks. */
 @Composable
-fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileItem) -> Unit) {
+fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileItem) -> Unit, onSwipe: (String) -> Unit = {}) {
+    val look = LocalLook.current
+    val view = LocalView.current
     val ctx = LocalContext.current
+    var party: Int by remember { mutableIntStateOf(0) }
+    var told: String? by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     var runId: Int by remember { mutableStateOf(0) }
     var root: String by remember { mutableStateOf("") }
@@ -169,11 +159,11 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
     fun progressLine(f: CleanFinder): String {
         @Suppress("UNUSED_VARIABLE") val t = tick
         return when {
-            f == CleanFinder.SIMILAR && photoProgress.total > 0 -> "Checking photo ${photoProgress.done} of ${photoProgress.total}"
+            f == CleanFinder.SIMILAR && photoProgress.total > 0 -> "Looking at photo ${photoProgress.done} of ${photoProgress.total}"
             f == CleanFinder.DUPLICATES && results.containsKey(CleanFinder.JUNK) && dupProgress.total > 0 ->
-                "Comparing file ${dupProgress.done} of ${dupProgress.total}"
-            !results.containsKey(CleanFinder.JUNK) -> "Scanning: ${walkProgress.files} files"
-            else -> "Checking"
+                "Comparing ${dupProgress.done} of ${dupProgress.total}"
+            !results.containsKey(CleanFinder.JUNK) -> "${countLabel(walkProgress.files.toInt())} files so far"
+            else -> "Checking…"
         }
     }
 
@@ -212,49 +202,62 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
             selected = selected - gone
             freedTotal += freed
             val parts = ArrayList<String>()
-            if (trashedCount > 0) {
-                parts.add("$trashedCount items (${formatSize(trashedBytes)}) moved to the recycle bin (space is freed when it empties, in up to ${Trash.KEEP_DAYS} days)")
-            }
-            if (deletedCount > 0) parts.add("Deleted $deletedCount items permanently, freed ${formatSize(freed)}")
-            if (skipped > 0) parts.add("$skipped folders skipped because they are no longer empty")
+            if (trashedCount > 0) parts.add("${countLabel(trashedCount)} (${formatSize(trashedBytes)}) moved to the bin")
+            if (deletedCount > 0) parts.add("${countLabel(deletedCount)} (${formatSize(freed)}) deleted for good")
+            if (skipped > 0) parts.add("$skipped folders kept because something is in them now")
             if (failures > 0) parts.add("$failures could not be deleted")
             if (parts.isEmpty()) parts.add("Nothing was deleted")
-            toast(ctx, parts.joinToString(". ") { it.replaceFirstChar { c -> c.uppercaseChar() } })
+            told = parts.joinToString(", ")
+            if (trashedCount + deletedCount > 0) { party++; Buzz.ok(view) }
+            HomeData.saveTidy(ctx.applicationContext, results.entries.sumOf { (k, v) -> if (k == CleanFinder.LARGE) 0L else reclaimable(v, k.grouped) })
         }
     }
 
+    val running = results.size + failed.size < CleanFinder.entries.size
+    // Big files are listed, but they are not waste: they do not count towards what could go.
+    val upTo = results.entries.sumOf { (k, v) -> if (k == CleanFinder.LARGE) 0L else reclaimable(v, k.grouped) }
+    LaunchedEffect(running, upTo) { if (!running) HomeData.saveTidy(ctx.applicationContext, upTo) }
+
     val current = open
     if (current == null) {
-        Scaffold(topBar = {
-            UnicornTopBar("Cleaner", onBack, subtitle = root.ifEmpty { null }, actions = {
-                IconButton(onClick = { runId++ }) { Icon(Icons.Default.Refresh, contentDescription = "Scan again") }
-            })
-        }) { pad ->
-            LazyColumn(
-                Modifier.fillMaxSize().padding(pad),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                item(key = "summary") {
-                    val running = results.size + failed.size < CleanFinder.entries.size
-                    val upTo = results.entries.sumOf { (k, v) -> reclaimable(v, k.grouped) }
-                    SummaryCard(running, upTo, freedTotal)
-                }
-                items(CleanFinder.entries.toList(), key = { x: CleanFinder -> x.name }) { f: CleanFinder ->
-                    val groups = results[f]
-                    FinderCard(
-                        f,
-                        groups = groups,
-                        failed = f in failed,
-                        progress = if (groups == null && f !in failed) progressLine(f) else "",
-                        onClick = {
-                            if (groups != null && groups.any { it.isNotEmpty() }) {
-                                selected = defaultSelection(f, groups, emptyDirs)
-                                open = f
+        Scaffold(
+            containerColor = look.bg,
+            topBar = { UnicornTopBar("Tidy up", onBack, actions = { IconButton(onClick = { told = null; runId++ }) { Icon(Ic.Refresh, contentDescription = "Look again") } }) },
+        ) { pad ->
+            Box(Modifier.fillMaxSize().padding(pad)) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+                    item(key = "summary") {
+                        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 16.dp)) {
+                            Text(if (running) "Found so far" else "Could go", style = look.small)
+                            CountUp(upTo, look.hero) { v -> formatSize(v) }
+                            Spacer(Modifier.height(10.dp))
+                            HornProgress(if (running) (results.size + failed.size + 0.35f) / (CleanFinder.entries.size + 0.35f) else 1f, height = 26.dp)
+                            val t = told
+                            if (t != null) Text(t.replaceFirstChar { it.uppercase() }, style = look.label.copy(color = look.good), modifier = Modifier.padding(top = 12.dp))
+                            else Text("Nothing is removed until you say so. Some files can be in more than one list.", style = look.small, modifier = Modifier.padding(top = 12.dp))
+                        }
+                    }
+                    item(key = "lists") {
+                        Group {
+                            for (f in CleanFinder.entries) {
+                                val groups = results[f]
+                                FinderRow(f, groups, f in failed, if (groups == null && f !in failed) progressLine(f) else "") {
+                                    if (groups != null && groups.any { it.isNotEmpty() }) {
+                                        selected = defaultSelection(f, groups, emptyDirs)
+                                        told = null
+                                        open = f
+                                    }
+                                }
                             }
-                        },
-                    )
+                        }
+                    }
+                    item(key = "swipe") {
+                        SectionTitle("One by one")
+                        Group { SettingRow("Swipe to tidy", "Keep or bin, one file at a time", Ic.Swipe, onClick = { onSwipe("photos") }) { Icon(Ic.ChevronRight, contentDescription = null, tint = look.mute) } }
+                        Spacer(Modifier.navigationBarsPadding())
+                    }
                 }
+                Celebrate(party)
             }
         }
     } else {
@@ -262,46 +265,33 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
         val all: List<FileItem> = remember(groups) { groups.flatten() }
         val selItems = all.filter { it.path in selected }.distinctBy { it.path }
         val selBytes = selItems.sumOf { it.size }
+        val every = selectAllFor(current, groups)
         Scaffold(
+            containerColor = look.bg,
             topBar = {
-                UnicornTopBar(current.title, { open = null }, subtitle = "${selItems.size} of ${all.size} selected", actions = {
-                    IconButton(onClick = { selected = selectAllFor(current, groups) }) {
-                        Icon(Ic.SelectAll, contentDescription = "Select all")
-                    }
-                    IconButton(onClick = { selected = emptySet() }) {
-                        Icon(Icons.Default.Clear, contentDescription = "Select none")
-                    }
+                UnicornTopBar(current.title, { open = null }, subtitle = countLabel(selItems.size) + " of " + countLabel(all.size) + " picked", actions = {
+                    val full = selected.size >= every.size && every.isNotEmpty()
+                    IconButton(onClick = { selected = if (full) emptySet() else every }) { Icon(Ic.SelectAll, contentDescription = if (full) "Pick none" else "Pick all", tint = if (full) look.accent else look.ink) }
                 })
             },
             bottomBar = {
-                if (selItems.isNotEmpty()) {
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                        Button(
-                            onClick = { confirm = true },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError,
-                            ),
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
-                        ) {
-                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Delete ${selItems.size} (${formatSize(selBytes)})")
-                        }
-                    }
+                if (selItems.isNotEmpty()) Box(Modifier.fillMaxWidth().background(look.bg).navigationBarsPadding().padding(16.dp)) {
+                    Btn((if (Store.settings.useTrash) "Move to the bin, " else "Delete for good, ") + formatSize(selBytes), Modifier.fillMaxWidth(), kind = if (Store.settings.useTrash) BtnKind.MAIN else BtnKind.DANGER, icon = Ic.Delete) { confirm = true }
                 }
             },
         ) { pad ->
             if (all.isEmpty()) {
-                EmptyState(finderIcon(current), "All clean", "Nothing left here.", Modifier.padding(pad))
+                EmptyState(Ic.CheckCircle, "All clean", null, Modifier.padding(pad), action = "Back to Tidy up") { open = null }
             } else {
                 LazyColumn(Modifier.fillMaxSize().padding(pad)) {
                     if (current.grouped) {
                         groups.forEachIndexed { gi, g ->
                             val oldest = g.minByOrNull { it.modified }
                             item(key = "group|$gi|" + g.first().path) {
-                                val each = g.maxOf { it.size }
-                                SectionTitle("Group ${gi + 1}  ·  ${g.size} files  ·  ${formatSize(each)} each")
+                                Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp)) {
+                                    Text(if (g.size == 2) "2 copies" else "${g.size} copies", style = look.subheading, modifier = Modifier.weight(1f))
+                                    Text(formatSize(g.maxOf { it.size }) + " each", style = look.figures)
+                                }
                             }
                             items(g, key = { x: FileItem -> "item|" + x.path }) { f: FileItem ->
                                 CleanRow(
@@ -324,131 +314,69 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
             }
         }
         if (confirm) {
-            val where = if (Store.settings.useTrash) {
-                "${formatSize(selBytes)} go to the recycle bin and are kept there for ${Trash.KEEP_DAYS} days; the space is freed when it empties. Anything that cannot go to the recycle bin is deleted permanently."
-            } else {
-                "${formatSize(selBytes)} will be freed. They are deleted permanently. This cannot be undone."
-            }
             val losing = if (current.grouped) groupsLosingEveryCopy(groups, selected) else 0
-            val warn = if (losing > 0) "\n\n$losing groups will lose every copy." else ""
-            val emptyNote = if (selItems.any { it.isDir && it.path in emptyDirs }) {
-                " Empty folders are removed only if they are still empty."
-            } else ""
             ConfirmDialog(
-                title = "Delete ${selItems.size} items?",
-                text = where + emptyNote + warn,
-                confirmLabel = "Delete",
-                destructive = true,
-                onConfirm = { confirm = false; deleteSelected(current) },
+                title = if (Store.settings.useTrash) "Move ${countLabel(selItems.size)} to the bin?" else "Delete ${countLabel(selItems.size)} for good?",
+                text = (if (Store.settings.useTrash) "They stay there for ${Trash.KEEP_DAYS} days. The room comes back when the bin empties, or when you empty it yourself." else "The bin is off in Settings, so this can't be undone.") +
+                    (if (losing > 0) "\n\nCareful: in $losing of these groups you picked every copy." else ""),
+                confirmLabel = if (Store.settings.useTrash) "Move to the bin" else "Delete for good",
+                destructive = !Store.settings.useTrash || losing > 0,
+                onConfirm = { confirm = false; deleteSelected(current); open = null },
                 onDismiss = { confirm = false },
             )
         }
     }
 
     val o = op
-    if (o != null) {
-        ProgressDialog(o, onCancel = { stopDelete.set(true) })
-    }
+    if (o != null) ProgressDialog(o, onCancel = { stopDelete.set(true) })
 }
 
 @Composable
-private fun SummaryCard(running: Boolean, upTo: Long, freed: Long) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            FileIconBox(FileKind.OTHER, 48.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    if (running) "Looking for space to free" else "Up to ${formatSize(upTo)} can be freed",
-                    fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    if (running) "Found ${formatSize(upTo)} so far" else "Some files appear in more than one list.",
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (freed > 0) {
-                    Spacer(Modifier.height(4.dp))
-                    Text("Freed ${formatSize(freed)} so far (deleted permanently)", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LocalExtra.current.accent)
-                }
-            }
-            if (running) CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.5.dp)
-        }
-    }
-}
-
-@Composable
-private fun FinderCard(f: CleanFinder, groups: List<List<FileItem>>?, failed: Boolean, progress: String, onClick: () -> Unit) {
+private fun FinderRow(f: CleanFinder, groups: List<List<FileItem>>?, failed: Boolean, progress: String, onClick: () -> Unit) {
+    val look = LocalLook.current
     val count = groups?.sumOf { it.size } ?: 0
     val bytes = if (groups == null) 0L else reclaimable(groups, f.grouped)
-    Card(
-        onClick = onClick,
-        enabled = groups != null && count > 0,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ),
-        modifier = Modifier.fillMaxWidth(),
+    val line = when {
+        failed -> "Couldn't check this"
+        groups == null -> progress
+        count == 0 -> "Nothing found"
+        f.grouped -> f.hint
+        else -> f.hint
+    }
+    Row(
+        Modifier.fillMaxWidth().alpha(if (groups != null && count == 0) 0.55f else 1f).press(shrink = 0.985f, enabled = count > 0, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            val tint = LocalExtra.current.accent
-            Icon(finderIcon(f), contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(f.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                val line = when {
-                    failed -> "Could not check this"
-                    groups == null -> progress
-                    count == 0 -> "Nothing found"
-                    f.grouped -> "${groups.size} groups  ·  ${count} files  ·  ${formatSize(bytes)} to free"
-                    else -> "$count items  ·  ${formatSize(bytes)}"
-                }
-                Text(
-                    line, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(f.hint, fontSize = 12.sp, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f))
+        Icon(finderIcon(f), contentDescription = null, tint = look.accent, modifier = Modifier.size(25.dp))
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(f.title, style = look.name)
+            Text(line, style = look.small.copy(color = if (failed) look.danger else look.mute), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (count > 0) {
+            Column(horizontalAlignment = Alignment.End) {
+                Text(formatSize(bytes), style = look.label)
+                Text(countLabel(count) + if (count == 1) " item" else " items", style = look.figures)
             }
-            Spacer(Modifier.width(8.dp))
-            if (groups == null && !failed) {
-                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-            } else if (count > 0) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Open", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Icon(Ic.ChevronRight, contentDescription = null, tint = look.mute, modifier = Modifier.padding(start = 6.dp).size(20.dp))
         }
     }
 }
 
 @Composable
-private fun CleanRow(
-    item: FileItem,
-    root: String,
-    isOriginal: Boolean,
-    checked: Boolean,
-    onCheck: (Boolean) -> Unit,
-    onOpen: () -> Unit,
-    onBrowse: () -> Unit,
-) {
-    val where = item.parent.removePrefix(root).ifEmpty { "/" }
-    val sub = buildString {
-        if (isOriginal) append("Oldest copy  ·  ")
-        append(formatSize(item.size))
-        val d = formatDay(item.modified)
-        if (d.isNotEmpty()) append("  ·  ").append(d)
-        append("  ·  ").append(where)
-    }
+private fun CleanRow(item: FileItem, root: String, isOriginal: Boolean, checked: Boolean, onCheck: (Boolean) -> Unit, onOpen: () -> Unit, onBrowse: () -> Unit) {
+    val look = LocalLook.current
+    val where = item.parent.removePrefix(root).trim('/').ifEmpty { "the top folder" }
     FileRow(
         item,
-        subtitle = sub,
-        onClick = onOpen,
-        onLongClick = { onCheck(!checked) },
+        subtitle = (if (isOriginal) "Oldest, in " else formatSize(item.size) + ", in ") + where,
+        selected = checked,
+        onClick = { onCheck(!checked) },
+        onLongClick = onOpen,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBrowse) { Icon(Ic.FolderOpen, contentDescription = "Show in folder") }
+                IconButton(onClick = onOpen) { Icon(Ic.Eye, contentDescription = "Look at it", tint = look.mute) }
+                IconButton(onClick = onBrowse) { Icon(Ic.FolderOpen, contentDescription = "Show in its folder", tint = look.mute) }
                 Checkbox(checked = checked, onCheckedChange = onCheck)
             }
         },
