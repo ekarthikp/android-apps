@@ -28,11 +28,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: rest, what: rest, keys: soft, glass: "on", hw: false }
-          - { name: soft-glass, what: robot, keys: soft, glass: "on", hw: false }
-          - { name: hard-glass, what: robot, keys: hard, glass: "on", hw: true }
-          - { name: soft-plain, what: robot, keys: soft, glass: "off", hw: false }
-          - { name: hard-plain, what: robot, keys: hard, glass: "off", hw: true }
+          - { name: small-a, what: robot, keys: soft, glass: "on", hw: false, size: "540x1200:210", seeds: "1 2 3", robot: com.karthik.unicorn }
+          - { name: small-b, what: robot, keys: soft, glass: "on", hw: false, size: "540x1200:210", seeds: "4 5 6", robot: com.karthik.unicorn }
+          - { name: contacts, what: robot, keys: soft, glass: "on", hw: false, size: "", seeds: "1 2 3", robot: com.google.android.contacts }
+          - { name: contacts-b, what: robot, keys: soft, glass: "on", hw: false, size: "", seeds: "4 5 6", robot: com.google.android.contacts }
+          - { name: rest, what: rest, keys: soft, glass: "on", hw: false, size: "", seeds: "", robot: "" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -49,6 +49,9 @@ jobs:
           KEYS: ${{ matrix.keys }}
           GLASS: ${{ matrix.glass }}
           WHAT: ${{ matrix.what }}
+          SIZE: ${{ matrix.size }}
+          SEEDS: ${{ matrix.seeds }}
+          ROBOT: ${{ matrix.robot }}
         with:
           api-level: 35
           target: google_apis
