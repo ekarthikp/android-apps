@@ -292,26 +292,34 @@ fun Modifier.glassSource(g: GlassState, enabled: Boolean): Modifier = if (!enabl
     drawLayer(g.layer)
 }
 
-/** The bar itself: what is behind it, blurred, under a thin wash of the panel colour and a hairline rim. */
+/**
+ * The bar itself: what is behind it, blurred, under a thin wash of the panel colour and a hairline rim.
+ * With g = null it is solid for the moment; when the glass comes back the wash thins out softly.
+ */
 @Composable
 fun Modifier.glass(g: GlassState?, shape: Shape): Modifier {
     val look = LocalLook.current
-    if (g == null || !glassWorks || !look.prefs.glass) return this.clip(shape).background(look.panel).ring(shape)
+    if (!glassWorks || !look.prefs.glass) return this.clip(shape).background(look.panel).ring(shape)
     val soft = rememberGraphicsLayer()
     var at: Offset by remember { mutableStateOf(Offset.Zero) }
-    val wash = look.panel.copy(alpha = if (look.dark) 0.62f else 0.70f)
+    val clear: Float by animateFloatAsState(if (g != null) 1f else 0f, Motion.enter(), label = "glass")
+    val panel = look.panel
+    val thin = if (look.dark) 0.62f else 0.70f
     val page = look.bg
     return this
         .onGloballyPositioned { c -> at = c.positionInRoot() }
         .clip(shape)
         .drawBehind {
-            val r = 16f * density
-            soft.renderEffect = BlurEffect(r, r, TileMode.Clamp)
-            soft.record { translate(-at.x, -at.y) { drawLayer(g.layer) } }
-            // The page has no paint of its own behind its text: without this the sharp text would show through the blur.
-            drawRect(page)
-            drawLayer(soft)
-            drawRect(wash)
+            if (g == null) drawRect(panel)
+            else {
+                val r = 16f * density
+                soft.renderEffect = BlurEffect(r, r, TileMode.Clamp)
+                soft.record { translate(-at.x, -at.y) { drawLayer(g.layer) } }
+                // The page has no paint of its own behind its text: without this the sharp text would show through the blur.
+                drawRect(page)
+                drawLayer(soft)
+                drawRect(panel, alpha = 1f - (1f - thin) * clear)
+            }
         }
         .ring(shape, if (look.dark) look.ink.copy(alpha = 0.13f) else look.line)
 }

@@ -42,6 +42,8 @@ Design rules are in `docs/design.md`. Where things live now:
 | `DocRich.kt`, `DocView.kt`, `OfficeViewer.kt` | Word, OpenDocument, RTF and EPUB as headings, lists, tables and pictures |
 | `Archives.kt` | One walker per format; RAR 5, disc images, cab, lzh, zst, deb and rpm go through libarchive (native) |
 | `OpenFile.kt`, `SaveTo.kt` | "Open with" and "Save to" from other apps |
+| `Setup.kt`, `SetupText.kt` | Colours, tags, places and folder looks in one `.unicorn` text file: saved in Settings, offered on the home screen of a fresh install |
+| `BinNotes.kt` | The list inside each bin that says where its files came from |
 | `tools/shots`, `tools/play`, `docs/play-store` | Pictures of every screen, the store pictures made from them, and the store page |
 
 ## Build facts (do not change)
@@ -220,13 +222,13 @@ object Fs {
     fun writeText(path: String, text: String): Boolean            // blocking; temp file then replace
 }
 
-// ---- Trash.kt ----   recycle bin: <volume root>/.UnicornTrash, index in SharedPreferences "trash"
+// ---- Trash.kt ----   recycle bin: <volume root>/.UnicornTrash, index in SharedPreferences "trash" and in .UnicornTrash/.where
 object Trash {
     const val DIR_NAME = ".UnicornTrash"
     const val KEEP_DAYS = 30
     fun canTrash(ctx: Context, path: String): Boolean
     fun moveToTrash(ctx: Context, path: String): TrashEntry?   // blocking; null when it could not be moved
-    fun entries(ctx: Context): List<TrashEntry>                // newest first; drops entries whose file is gone
+    fun entries(ctx: Context): List<TrashEntry>                // newest first; drops entries whose file is gone, picks up files this install never saw
     fun restore(ctx: Context, e: TrashEntry): String?          // blocking; restored path (renamed if the original name is taken)
     fun purge(ctx: Context, e: TrashEntry): Boolean            // blocking; permanent
     fun purgeExpired(ctx: Context): Int                        // blocking; deletes entries older than KEEP_DAYS

@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.animateDpAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import rikka.shizuku.Shizuku
 
@@ -177,9 +178,13 @@ fun AppRoot(vm: ExplorerViewModel) {
 
     val music by MusicPlayer.state.collectAsStateWithLifecycle()
     val mini = music.queue.isNotEmpty() && d.root
-    val glass = rememberGlass()
-    val useGlass = d.root && look.prefs.glass && glassWorks
     val typing = WindowInsets.isImeVisible
+    // While a keyboard slides in or out the page changes height in every frame. The glass is solid until that is over:
+    // blurring each of those frames is wasted work, and one graphics driver was seen to crash on it.
+    var calm: Boolean by remember { mutableStateOf(true) }
+    LaunchedEffect(typing) { if (typing) calm = false else if (!calm) { delay(500); calm = true } }
+    val glass = rememberGlass()
+    val useGlass = d.root && look.prefs.glass && glassWorks && calm && !typing
     var jobs: Boolean by remember { mutableStateOf(false) }
     val desk = remember(vm) { BrowserDesk(vm) }
 
