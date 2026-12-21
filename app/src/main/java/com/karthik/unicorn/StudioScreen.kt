@@ -10,7 +10,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -242,8 +241,9 @@ private fun Studio(onBack: () -> Unit) {
                 }
             }
             val bar: Modifier = Modifier.align(Alignment.BottomCenter)
-            AnimatedVisibility(
-                draft != null, bar, enter = fadeIn(Motion.enter()) + slideInVertically(Motion.enter()) { it / 2 }, exit = fadeOut(Motion.exit()) + slideOutVertically(Motion.exit()) { it / 2 },
+            // Written out in full: inside a Column the short name means the Column's own version.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = draft != null, modifier = bar, enter = fadeIn(Motion.enter()) + slideInVertically(Motion.enter()) { it / 2 }, exit = fadeOut(Motion.exit()) + slideOutVertically(Motion.exit()) { it / 2 },
             ) {
                 Row(
                     Modifier.navigationBarsPadding().padding(16.dp).fillMaxWidth().clip(look.dockShape).background(look.panel).ring(look.dockShape).padding(8.dp),
