@@ -5,7 +5,7 @@ package com.karthik.unicorn
 import android.util.Log
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
@@ -34,7 +36,7 @@ import java.io.File
 /**
  * Shared set-up and helpers for the screen tests. Tests tap and wait like a person: every lookup waits for the
  * node to be on screen (folder listings and viewers load on background threads), and picks the copy that is
- * actually displayed (the navigation drawer keeps its items composed off screen while it is closed).
+ * actually displayed.
  */
 abstract class ScreenTestBase {
     companion object {
@@ -53,8 +55,7 @@ abstract class ScreenTestBase {
     // ---------------------------------------------------------------- finding
 
     /**
-     * True when the node is really on screen: placed, with its centre inside the display, not inside the closed
-     * navigation drawer (whose items stay composed while it is shut), and passing assertIsDisplayed.
+     * True when the node is really on screen: placed, with its centre inside the display, and passing assertIsDisplayed.
      */
     private fun onScreen(node: SemanticsNode): Boolean {
         if (!node.layoutInfo.isPlaced) return false
@@ -64,21 +65,7 @@ abstract class ScreenTestBase {
         val cx = b.center.x
         val cy = b.center.y
         if (cx < 0f || cy < 0f || cx > dm.widthPixels.toFloat() || cy > dm.heightPixels.toFloat()) return false
-        return !inClosedDrawer(node)
-    }
-
-    /** The drawer pane carries a pane title and gets a Dismiss action only while it is open. */
-    private fun inClosedDrawer(node: SemanticsNode): Boolean {
-        var p: SemanticsNode? = node
-        while (p != null) {
-            val c = p.config
-            if (SemanticsProperties.PaneTitle in c && SemanticsProperties.IsDialog !in c) {
-                val title: String = c[SemanticsProperties.PaneTitle]
-                if (title.contains("Navigation", ignoreCase = true) && SemanticsActions.Dismiss !in c) return true
-            }
-            p = p.parent
-        }
-        return false
+        return true
     }
 
     /** The last exception fetching nodes threw (an exception from the app is rethrown there), for reports. */
@@ -167,10 +154,9 @@ abstract class ScreenTestBase {
         for (n in nodes) {
             val b = try { n.boundsInWindow.toString() } catch (t: Throwable) { "?" }
             val placed = try { n.layoutInfo.isPlaced } catch (t: Throwable) { false }
-            val drawer = try { inClosedDrawer(n) } catch (t: Throwable) { false }
             val on = try { onScreen(n) } catch (t: Throwable) { false }
             sb.append("  id=").append(n.id).append(" boundsInWindow=").append(b).append(" placed=").append(placed)
-                .append(" inClosedDrawer=").append(drawer).append(" onScreen=").append(on).append('\n')
+                .append(" onScreen=").append(on).append('\n')
         }
         return sb.toString()
     }
@@ -257,21 +243,14 @@ abstract class ScreenTestBase {
     /** A button inside an AlertDialog (the screen behind may show the same word). */
     protected fun tapDialogButton(t: String, timeoutMs: Long = shortWait) = tap(inDialog(clickableText(t)), timeoutMs)
 
-    /** An item inside the open navigation drawer (its pane carries a pane title). */
-    protected fun drawerItem(t: String): SemanticsMatcher =
-        clickableText(t) and hasAnyAncestor(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle))
+    /** One of the three places in the dock at the bottom: Home, Files, Tools. */
+    protected fun tapDock(t: String) = tap(clickableText(t) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab), longWait)
 
-    /** Scrolls the open drawer to the item (the drawer list is taller than the screen) and waits for it. */
-    protected fun showDrawerItem(t: String) {
-        waitExists(drawerItem(t))
-        rule.onAllNodes(drawerItem(t)).onFirst().performScrollTo()
-        waitShown(drawerItem(t))
-    }
-
-    /** Opens the drawer item: scrolls to it and taps it. */
-    protected fun tapDrawerItem(t: String) {
-        showDrawerItem(t)
-        tap(drawerItem(t))
+    /** A row of the Tools page (scrolled to when it is below the fold). */
+    protected fun openTool(t: String) {
+        tapDock("Tools")
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t) and hasClickAction())
+        tap(hasText(t) and hasClickAction())
     }
 
     /** An item of an open dropdown menu; long menus scroll on small screens. */
@@ -326,18 +305,16 @@ abstract class ScreenTestBase {
 
     // ---------------------------------------------------------------- app flows
 
-    /** From the home screen: open Internal storage, then "Go to path" to `path`. Waits for the folder to load. */
+    /** From the home screen: Files in the dock, then "Go to path" to `path`. Waits for the folder to load. */
     protected fun openBrowserAt(path: String) {
-        // "Browse" on the Internal storage card: the drawer has an "Internal storage" item too, "Browse" is home-only.
-        waitShown(text("Internal storage"), longWait)
-        tap(clickableText("Browse"))
-        waitShown(button("More options"))
+        tapDock("Files")
+        waitShown(button("Sort and view"))
         goToPath(path)
     }
 
     /** In the browser: overflow menu > Go to path, type the path, Go. */
     protected fun goToPath(path: String) {
-        tapButton("More options")
+        tapButton("More")
         tapMenuItem("Go to path")
         shown(inDialog(hasSetTextAction())).performTextReplacement(path)
         tapDialogButton("Go")
@@ -358,6 +335,6 @@ abstract class ScreenTestBase {
 
     protected fun backToBrowser() {
         pressBack()
-        waitShown(button("More options"))
+        waitShown(button("Sort and view"))
     }
 }

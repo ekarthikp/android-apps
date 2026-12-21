@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,23 +22,25 @@ import org.junit.runner.RunWith
 class BrowserScreenTest : ScreenTestBase() {
 
     @Test
-    fun homeShowsStorageLibraryToolsAndDrawerOpens() {
+    fun homeShowsStorageAndLibrary_andTheDockOpensEveryPlace() {
         waitShown(text("Internal storage"), longWait)
-        waitShown(text("LIBRARY")) // SectionTitle shows titles in capitals
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Archives") and hasClickAction())
         for (tile in listOf("Images", "Videos", "Music", "Documents")) waitShown(clickableText(tile))
 
-        // The Tools tiles sit below the Library tiles; on a small screen they need a scroll.
-        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(clickableText("Recycle bin"))
-        waitShown(text("TOOLS"))
-        for (tile in listOf("Vault", "Recycle bin", "Ask Claude")) waitShown(clickableText(tile))
-
-        tapButton("Menu")
-        showDrawerItem("Device root")
-        showDrawerItem("Organise with Claude")
-
+        tapDock("Tools")
+        for (row in listOf("Unicorn Text", "Theme Studio", "Tidy up")) waitShown(clickableText(row))
+        openTool("Vault")
+        waitShown(text("Vault"))
         pressBack()
-        waitGone(drawerItem("Device root"))
-        waitShown(text("Unicorn Explorer"))
+
+        tapDock("Files")
+        waitShown(button("Drives and places"))
+        tapButton("Drives and places")
+        waitShown(text("Go to"))
+        waitShown(clickableText("Internal storage"))
+        pressBack()
+        tapDock("Home")
+        waitShown(text("Internal storage"))
     }
 
     @Test
@@ -48,11 +52,11 @@ class BrowserScreenTest : ScreenTestBase() {
         openBrowserAt(files.dir.absolutePath)
         waitRow("visible-alpha.txt")
         waitRow("visible-beta.txt")
-        waitShown(text("1 hidden item"))
+        waitShown(text("Show 1 hidden item"))
         assertFalse("a hidden file is listed while Show hidden files is off", isShown(text(".hidden-gamma.txt")))
 
-        tapButton("More options")
-        tapMenuItem("Show hidden files")
+        tapButton("More")
+        tapMenuItem("Hidden files")
         waitRow(".hidden-gamma.txt")
         waitRow("visible-alpha.txt")
     }
@@ -67,12 +71,12 @@ class BrowserScreenTest : ScreenTestBase() {
         waitRow("copy-me.txt")
         selectByLongPress("copy-me.txt")
         tapText("Copy")
-        waitShown(clickableText("Paste here"))
-        waitShown(text("1 item to copy"))
+        waitShown(clickableText("Copy here"))
+        waitShown(clickableText("Move here"))
 
         goToPath(files.path("to"))
         waitShown(text("This folder is empty"))
-        tap(clickableText("Paste here") and isEnabled())
+        tap(clickableText("Copy here") and isEnabled())
 
         waitFor("to/copy-me.txt on disk") { files.file("to/copy-me.txt").isFile }
         waitRow("copy-me.txt")
@@ -90,21 +94,19 @@ class BrowserScreenTest : ScreenTestBase() {
         openBrowserAt(files.dir.absolutePath)
         waitRow("trash-me.txt")
 
-        // Delete to the recycle bin, then Undo from the snackbar.
+        // Delete goes to the bin at once; Undo is in the message above the dock.
         deleteRow("trash-me.txt")
         waitFor("trash-me.txt gone from the folder") { !victim.exists() }
         tap(clickableText("Undo"))
         waitFor("trash-me.txt back in the folder") { victim.isFile }
         waitRow("trash-me.txt")
 
-        // Delete again and restore it from the Recycle bin screen.
+        // Delete again and restore it from the Bin screen.
         deleteRow("trash-me.txt")
         waitFor("trash-me.txt gone from the folder") { !victim.exists() }
-        tapButton("Menu")
-        tapDrawerItem("Recycle bin")
-        waitShown(text("Recycle bin"))
+        openTool("Bin")
         tap(row("trash-me.txt"))
-        tapMenuItem("Restore")
+        tapText("Restore")
         waitFor("trash-me.txt back in the folder") { victim.isFile }
         assertEquals("throw me away\n", files.read("trash-me.txt"))
         assertTrue(files.file("keep-me.txt").isFile)
@@ -117,7 +119,8 @@ class BrowserScreenTest : ScreenTestBase() {
         openBrowserAt(files.dir.absolutePath)
         waitRow("old-name.txt")
         selectByLongPress("old-name.txt")
-        tap(clickableText("Rename") and isEnabled())
+        tapText("More")
+        tapText("Rename")
         shown(inDialog(hasSetTextAction())).performTextReplacement("new-name.txt")
         tap(inDialog(clickableText("Rename")) and isEnabled())
 
@@ -127,7 +130,6 @@ class BrowserScreenTest : ScreenTestBase() {
         waitRow("new-name.txt")
     }
 
-    /** Long-press a row, Delete in the bottom bar, confirm (to the recycle bin) in the dialog. */
     @Test
     fun deleteFromImagesThenUndoBringsThePhotoBack() {
         // A real picture, known to Android's media index, so it is listed under Library > Images.
@@ -160,12 +162,40 @@ class BrowserScreenTest : ScreenTestBase() {
         )?.use { it.count > 0 } ?: false
     } catch (t: Throwable) { false }
 
+    /** Long-press a row, then Delete in the dock. No question is asked: the file goes to the bin and can come back. */
     private fun deleteRow(name: String) {
         selectByLongPress(name)
         tapText("Delete")
-        // The dialog checks in the background whether the file can go to the recycle bin; Delete is enabled after.
-        waitShown(inDialog(textPart("recycle bin")))
-        tap(inDialog(clickableText("Delete")) and isEnabled())
-        waitGone(inDialog(hasText("Delete") and hasClickAction()))
+    }
+
+    @Test
+    fun undoInHistoryTakesBackARename() {
+        files.text("before.txt", "same file\n")
+        openBrowserAt(files.dir.absolutePath)
+        waitRow("before.txt")
+        selectByLongPress("before.txt")
+        tapText("More")
+        tapText("Rename")
+        shown(inDialog(hasSetTextAction())).performTextReplacement("after.txt")
+        tap(inDialog(clickableText("Rename")) and isEnabled())
+        waitFor("after.txt on disk") { files.file("after.txt").isFile }
+        openTool("History")
+        waitShown(textPart("Renamed “before.txt”"))
+        rule.onAllNodes(clickableText("Undo")).onFirst().performClick()
+        waitFor("before.txt back") { files.file("before.txt").isFile && !files.file("after.txt").exists() }
+    }
+
+    @Test
+    fun searchUnderstandsKindsAndSizes() {
+        files.text("report-one.pdf", "x")
+        files.text("report-two.txt", "x")
+        files.text("deep/down/report-three.pdf", "x")
+        openBrowserAt(files.dir.absolutePath)
+        waitRow("report-one.pdf")
+        tapButton("Search")
+        shown(hasTestTag("search")).performTextReplacement("report pdf")
+        waitRow("report-one.pdf")
+        waitRow("report-three.pdf")
+        waitGone(row("report-two.txt"))
     }
 }

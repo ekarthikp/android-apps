@@ -156,7 +156,7 @@ fun ClaudeLinkScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -
         }
     }
 
-    Scaffold(topBar = { UnicornTopBar("Organise with Claude", onBack) }) { pad ->
+    Scaffold(topBar = { UnicornTopBar("Organise with an AI chat", onBack) }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             val j = journal
             if (j != null) {
@@ -314,11 +314,11 @@ private fun ClaudeSendPane(startPath: String, onGoToApply: () -> Unit) {
     val r = root
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(vertical = 8.dp)) {
         ClaudeCard {
-            Text("Let Claude help you tidy a folder", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Let an AI chat plan the tidy-up", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
             Text(
-                "Unicorn makes a list of the files in a folder (a file map). You share it with the Claude app, " +
-                    "Claude replies with a plan, and you bring the plan back in step 2. You see every change before anything happens.",
+                "Unicorn writes a list of the file names in a folder. You give it to an AI app you trust, " +
+                    "it replies with a plan, and you bring that back here in step 2. You see every change before anything happens. Only names are in the list, never what is inside your files.",
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(6.dp))
@@ -409,7 +409,7 @@ private fun ClaudeSendPane(startPath: String, onGoToApply: () -> Unit) {
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Send it to the Claude app (or any assistant). When Claude replies with a plan, copy the whole reply and open step 2.",
+                    "Send it to your AI app. When it replies with a plan, copy the whole reply and open step 2.",
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TextButton(onClick = onGoToApply) { Text("Go to step 2") }
@@ -561,7 +561,7 @@ private fun ClaudeApplyPane(
         rootConfirmed = false
         result = null
         ticks.clear()
-        if (t.isBlank()) { parseError = "Paste Claude's reply first."; return }
+        if (t.isBlank()) { parseError = "Paste the reply first."; return }
         checking = true
         scope.launch {
             // Reading a long reply can take a moment: never on the main thread.
@@ -686,10 +686,10 @@ private fun ClaudeApplyPane(
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             item {
                 ClaudeCard {
-                    Text("Bring back Claude's plan", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Bring the plan back", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Copy Claude's whole reply, then tap Paste. You can also share the reply to Unicorn.",
+                        "Copy the whole reply, then tap Paste. You can also share the reply to Unicorn.",
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(8.dp))
@@ -735,10 +735,10 @@ private fun ClaudeApplyPane(
                         }
                         if (p.questions.isNotEmpty()) {
                             Spacer(Modifier.height(10.dp))
-                            Text("Claude asks", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LocalExtra.current.accent)
+                            Text("It asks", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = LocalExtra.current.accent)
                             for (q in p.questions) Text("•  $q", fontSize = 13.sp)
                             Text(
-                                "Answer these in your chat with Claude and bring back the new plan, or apply this one as it is.",
+                                "Answer these in your AI chat and bring back the new plan, or apply this one as it is.",
                                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

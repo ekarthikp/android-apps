@@ -270,7 +270,7 @@ object ClaudePlan {
     fun parse(reply: String): ClaudePlanParse {
         if (reply.length > MAX_INPUT_CHARS) return ClaudePlanParse(null, "This text is too long to be a plan.")
         val json = try { extract(reply) } catch (t: Throwable) { null }
-            ?: return ClaudePlanParse(null, "No plan was found in this text. Copy Claude's whole reply, including the part that starts with ```unicorn-plan.")
+            ?: return ClaudePlanParse(null, "No plan was found in this text. Copy the whole reply, including the part that starts with ```unicorn-plan.")
         return try {
             val v = ClaudeJson.parse(json)
             fromJson(v, json)

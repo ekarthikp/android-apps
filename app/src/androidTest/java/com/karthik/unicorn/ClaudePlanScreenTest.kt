@@ -40,9 +40,9 @@ class ClaudePlanScreenTest : ScreenTestBase() {
 
         openBrowserAt(root)
         waitRow("plan-a.txt")
-        tapButton("More options")
-        tapMenuItem("Organise this folder with Claude")
-        waitShown(text("Organise with Claude"))
+        tapButton("More")
+        tapMenuItem("Organise with an AI chat")
+        waitShown(text("Organise with an AI chat"))
         tap(hasText("Apply a plan", substring = true) and hasClickAction())
         waitShown(clickableText("Paste from clipboard"))
 

@@ -2,7 +2,7 @@
 
 package com.karthik.unicorn
 
-// check:allow ColumnScope drawRoundRect drawCircle
+// check:allow ColumnScope drawRoundRect drawCircle AnimatedVisibility
 
 import android.content.Context
 import android.graphics.BitmapFactory

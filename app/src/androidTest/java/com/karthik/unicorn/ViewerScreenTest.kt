@@ -51,7 +51,7 @@ class ViewerScreenTest : ScreenTestBase() {
         // Paged part: scroll half way, then the 1.1 crash gesture on the list of rows.
         tap(row("big-40000.txt"))
         waitShown(textPart("Line 00001 of 40000"), longWait)
-        waitShown(textPart(" lines  ·  "), longWait) // indexing finished
+        waitShown(textPart(" lines, "), longWait) // indexing finished
         rule.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(20000)
         waitShown(textPart("Line 20001 of 40000"))
 
@@ -65,7 +65,7 @@ class ViewerScreenTest : ScreenTestBase() {
         // Document part: the same gesture on the EditText.
         tap(row("big-2000.txt"))
         waitDocText("Line 00001 of 2000")
-        waitShown(textPart(" lines  ·  "))
+        waitShown(textPart(" lines, "))
         longPressAndDragPastBottom(shown(hasTestTag("text-doc")))
         waitShown(text("big-2000.txt"))
         waitDocText("Line 02000 of 2000")

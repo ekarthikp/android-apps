@@ -3,7 +3,7 @@ name: Tests
 # Results go to the branch test-results-<branch> (read by tools/ci_tests.sh).
 on:
   push:
-    branches-ignore: ["apk-builds-*", "test-results-*"]
+    branches-ignore: ["apk-builds-*", "test-results-*", "screens-*"]
   workflow_dispatch:
 permissions:
   contents: write

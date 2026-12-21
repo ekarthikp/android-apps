@@ -76,6 +76,8 @@ class UiTestFiles : TestRule {
             Store.init(ctx)
             // Single pane even on a wide emulator, so every file name is on screen once.
             Store.update { AppSettings(dualPane = false) }
+            LookStore.update { LookPrefs(motion = MotionLevel.OFF, power = true) }
+            Recents.clearAll()
         }
 
         Vault.lock()

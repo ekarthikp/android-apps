@@ -19,8 +19,7 @@ class VaultScreenTest : ScreenTestBase() {
     fun vaultSetUpLockUnlockAndWrongPin() {
         // UiTestFiles moved any existing vault aside, so this is a first-time set-up.
         waitShown(text("Internal storage"), longWait)
-        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(clickableText("Vault"))
-        tapText("Vault")
+        openTool("Vault")
 
         waitShown(text("Create a PIN"), longWait)
         enterPin("1357")
