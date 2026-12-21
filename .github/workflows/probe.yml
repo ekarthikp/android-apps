@@ -1,0 +1,84 @@
+name: Probe
+on:
+  push:
+    branches: ["probe-emulator"]
+permissions:
+  contents: write
+concurrency:
+  group: probe
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.13" }
+      - run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        with: { name: apks, path: "app/build/outputs/apk/**/*.apk", retention-days: 1 }
+  probe:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: rest, what: rest, keys: soft, glass: "on", hw: false }
+          - { name: soft-glass, what: robot, keys: soft, glass: "on", hw: false }
+          - { name: hard-glass, what: robot, keys: hard, glass: "on", hw: true }
+          - { name: soft-plain, what: robot, keys: soft, glass: "off", hw: false }
+          - { name: hard-plain, what: robot, keys: hard, glass: "off", hw: true }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - run: |
+          find apks -name '*.apk'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2.38.0
+        continue-on-error: true
+        timeout-minutes: 45
+        env:
+          KEYS: ${{ matrix.keys }}
+          GLASS: ${{ matrix.glass }}
+          WHAT: ${{ matrix.what }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 3
+          ram-size: 4096M
+          heap-size: 512M
+          enable-hw-keyboard: ${{ matrix.hw }}
+          disable-animations: false
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash probe/run.sh ${{ matrix.name }} apks/debug/app-debug.apk apks/androidTest/debug/app-debug-androidTest.apk out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "out-${{ matrix.name }}", path: out, retention-days: 1, if-no-files-found: ignore }
+  collect:
+    needs: probe
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "out-*", path: all, merge-multiple: true }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd all && cat *-summary.txt *-rest.txt > SUMMARY.txt || true
+          echo "$GITHUB_SHA" > SOURCE_SHA
+          git init -q -b screens-probe-emulator
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Probe for $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screens-probe-emulator

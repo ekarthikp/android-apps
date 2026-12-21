@@ -110,7 +110,7 @@ fun HornGauge(parts: List<HornPart>, modifier: Modifier = Modifier, ridges: Int 
     }
 }
 
-/** Progress of something running. fraction < 0 means "working, no idea how long": light travels along the horn. */
+/** Progress of something running. fraction < 0 means "working, no idea how long": light travels along the horn. live = false: it only moves when the number does. */
 @Composable
 fun HornProgress(
     fraction: Float,
@@ -119,11 +119,17 @@ fun HornProgress(
     track: Color = LocalLook.current.raised,
     height: Dp = 16.dp,
     ridges: Int = 28,
+    live: Boolean = true,
 ) {
     val cache = remember { Ridges() }
     val shown: Float by animateFloatAsState(fraction.coerceIn(0f, 1f), Motion.move(), label = "horn")
-    val run = rememberInfiniteTransition(label = "hornRun")
-    val phase: Float by run.animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart), label = "hornPhase")
+    // Only while something is really running: a pulse that nobody needs keeps the whole phone awake.
+    val beats = fraction < 0f || (live && fraction < 1f)
+    val phase: Float = if (beats) {
+        val run = rememberInfiniteTransition(label = "hornRun")
+        val p: Float by run.animateFloat(0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart), label = "hornPhase")
+        p
+    } else 0.5f
     val info = if (fraction < 0f) ProgressBarRangeInfo.Indeterminate else ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
     Canvas(modifier.fillMaxWidth().height(height).semantics { progressBarRangeInfo = info }) {
         val paths = cache.of(size.width, size.height, ridges, 1.4.dp.toPx())

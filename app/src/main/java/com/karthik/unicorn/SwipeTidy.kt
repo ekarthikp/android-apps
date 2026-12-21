@@ -215,7 +215,7 @@ fun SwipeTidyScreen(vm: ExplorerViewModel, pile: String, onBack: () -> Unit) {
             }
             if (cards != null && cards.isNotEmpty()) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-                    HornProgress((at.toFloat() / cards.size).coerceIn(0f, 1f), height = 16.dp)
+                    HornProgress((at.toFloat() / cards.size).coerceIn(0f, 1f), height = 16.dp, live = false)
                     Spacer(Modifier.height(6.dp))
                     Row {
                         Text(countLabel(minOf(at + 1, cards.size)) + " of " + countLabel(cards.size), style = look.figures, modifier = Modifier.weight(1f))
