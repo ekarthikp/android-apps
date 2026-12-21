@@ -23,7 +23,7 @@ adb shell "grep -c glass /data/data/$PKG/shared_prefs/look.xml; grep glass /data
 M=${ROBOT:-$PKG}
 [ -n "${SIZE:-}" ] && { adb shell wm size "${SIZE%%:*}"; adb shell wm density "${SIZE##*:}"; sleep 3; }
 for SEED in ${SEEDS:-1 2 3}; do
-  adb shell am force-stop $PKG; adb shell am force-stop $M; adb logcat -c; adb shell 'rm -rf /data/anr/*'; [ $M = $PKG ] && adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
+  adb shell am force-stop $PKG; adb shell am force-stop $M; adb shell am force-stop com.google.android.apps.nexuslauncher; adb logcat -c; adb shell 'rm -rf /data/anr/*'; [ $M = $PKG ] && adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
   # how long each frame takes, every second, until the robot is done
   ( while true; do echo "$(date +%T.%1N) $(timeout 5 adb shell dumpsys gfxinfo $M 2>/dev/null | tr -d '\r' | grep -E 'Total frames|50th percentile|99th percentile|50th gpu|99th gpu' | awk -F: '{printf "%s;", $2}')"; sleep 1; done ) > "$OUT/$NAME-seed$SEED-frames.txt" 2>/dev/null & W=$!
   timeout 700 adb shell monkey -p $M -s $SEED --throttle 60 --pct-touch 40 --pct-motion 30 --pct-trackball 4 --pct-nav 12 --pct-majornav 10 --pct-pinchzoom 4 --pct-syskeys 0 --pct-appswitch 0 --ignore-security-exceptions --kill-process-after-error --monitor-native-crashes -v -v 6000 2>&1 | tr -d '\r' > "$OUT/$NAME-seed$SEED-monkey.txt"

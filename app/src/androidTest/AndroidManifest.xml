@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Bare" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <!-- one plain Android text field and nothing else: what does the robot do to that? -->
+        <activity android:name="com.karthik.unicorn.bare.BareActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
