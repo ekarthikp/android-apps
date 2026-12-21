@@ -61,9 +61,21 @@ class ShotsTour {
         Log.i("Shots", name)
     }
 
+    private var looked = false
+
+    /** Which state keeps changing, when a page never comes to rest. */
+    private fun whatMoves(): String {
+        val seen = java.util.concurrent.ConcurrentHashMap<String, Int>()
+        val h = androidx.compose.runtime.snapshots.Snapshot.registerApplyObserver { changed, _ -> for (c in changed) { val k = c.toString().take(240); seen[k] = (seen[k] ?: 0) + 1 } }
+        val end: String = try { rule.waitForIdle(); "at rest now" } catch (t: Throwable) { "still busy" } finally { h.dispose() }
+        val roots = try { androidx.compose.runtime.Recomposer.runningRecomposers.value.joinToString { r -> r.state.toString() + (if (r.hasPendingWork) " pending" else "") } } catch (t: Throwable) { "?" }
+        return end + ", recomposers: " + roots + "\n" + seen.entries.sortedByDescending { it.value }.take(25).joinToString("\n") { "" + it.value + " x " + it.key } + "\n"
+    }
+
     private fun step(name: String, block: () -> Unit) {
         try { block() } catch (t: Throwable) {
             problems.append("== ").append(name).append('\n').append(t.toString().take(1500)).append('\n')
+            if (!looked && t.toString().contains("NotIdle")) { looked = true; problems.append(whatMoves()) }
             File(out, "problems.txt").writeText(problems.toString())
             Log.e("Shots", "step $name", t)
         }
