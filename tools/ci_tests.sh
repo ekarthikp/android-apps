@@ -40,8 +40,8 @@ for i in $(seq 1 160); do
     echo "---- screen tests (last 80 lines of screen/instrument.txt) ----"
     show screen/instrument.txt | tail -n 80
     echo "---- robot crash logs ----"
-    git ls-tree -r --name-only FETCH_HEAD -- robot/ 2>/dev/null \
-      | grep -E "summary\.txt|crash|/anr/|anr-analysis" | while IFS= read -r f; do
+    git ls-tree -r --name-only FETCH_HEAD -- robot/ mini/ 2>/dev/null \
+      | grep -E "summary\.txt|crash|/anr/|anr-analysis|mini/" | while IFS= read -r f; do
         BODY=$(show "$f")
         [ -n "$BODY" ] || continue
         echo "== $f"; printf '%s\n' "$BODY" | head -n 120

@@ -13,7 +13,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     env:
       APP_APK: app/build/outputs/apk/debug/app-debug.apk
       TEST_APK: app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -44,6 +44,14 @@ jobs:
           gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee ci-out/build-log.txt
           test -f "$APP_APK" && test -f "$TEST_APK"
 
+      - name: 2b. Build the shrunk app for the emulator
+        id: mini
+        if: steps.build.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace :app:assembleMini 2>&1 | tee ci-out/mini-log.txt
+
       - name: 3. Seed files
         id: seed
         continue-on-error: true
@@ -60,7 +68,7 @@ jobs:
         id: emulator
         if: steps.build.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 55
+        timeout-minutes: 68
         uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           api-level: 35
@@ -74,7 +82,7 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           # Each line of script runs on its own, so the whole run is one bash script.
-          script: bash tools/robot/run_on_emulator.sh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ci-out/seed ci-out/emulator
+          script: bash tools/robot/run_on_emulator.sh app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk ci-out/seed ci-out/emulator app/build/outputs/apk/mini/app-mini.apk
 
       - name: 5. Publish test-results branch
         id: publish
@@ -230,7 +238,22 @@ jobs:
           else:
               summary.append("robot: failed - not run (%s)" % not_run)
 
-          all_ok = unit_ok and build_ok and seed_ok and screen_ok and robot_ok
+          # ---- the shrunk store build
+          mini_ok = emu_ran and status_file("mini.status") == "ok"
+          mini_log = read("ci-out/mini-log.txt")
+          if os.path.isfile("app/build/outputs/apk/mini/app-mini.apk"):
+              size = os.path.getsize("app/build/outputs/apk/mini/app-mini.apk") // 1048576
+              summary.append("store build: %s - %d MB" % ("ok" if mini_ok else "failed", size))
+          else:
+              summary.append("store build: failed - did not build")
+              errs = [l for l in mini_log.splitlines() if l.startswith("e: ") or "What went wrong" in l or "R8" in l or "Missing class" in l or "error:" in l]
+              put("mini/errors.txt", "\n".join(errs[:200]) + "\n" + "\n".join(mini_log.splitlines()[-120:]) + "\n")
+          for name in ("summary.txt", "crash-buffer.txt"):
+              text = read(os.path.join(emu, "mini", name))
+              if text.strip():
+                  put("mini/" + name, text)
+
+          all_ok = unit_ok and build_ok and seed_ok and screen_ok and robot_ok and mini_ok
           with open(os.path.join(out, "summary.txt"), "w", encoding="utf-8") as f:
               f.write("\n".join(summary) + "\n")
           with open(os.path.join(out, "STATUS"), "w") as f:

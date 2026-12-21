@@ -14,12 +14,13 @@ adb shell appops set $PKG GET_USAGE_STATS allow
 for d in "$SEED"/*/; do adb push "$d" /sdcard/ >/dev/null; done
 adb shell content call --method scan_volume --uri content://media --arg external_primary >/dev/null
 adb shell settings put system screen_off_timeout 2147483647
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell cmd uimode night yes
 # a tidy status bar: full battery, full signal, 9:30
 adb shell settings put global sysui_demo_allowed 1
 D="adb shell am broadcast -a com.android.systemui.demo -e command"
 $D enter >/dev/null; $D clock -e hhmm 0930 >/dev/null; $D battery -e level 100 -e plugged false >/dev/null
-$D network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4 >/dev/null; $D notifications -e visible false >/dev/null
+$D network -e wifi show -e level 4 -e fully true >/dev/null; $D network -e mobile show -e datatype 5g -e level 4 -e fully true >/dev/null; $D notifications -e visible false >/dev/null
 adb logcat -c
 timeout 1500 adb shell am instrument -w -e class com.karthik.unicorn.ShotsTour $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/instrument.txt"
 adb pull /sdcard/Android/data/$PKG/files/shots/. "$OUT/" 2>&1 | tail -n 2

@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,7 +36,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -470,7 +472,7 @@ private fun Shelf(vm: PadViewModel) {
     val shown: List<PadItem> = remember(list, q) { val f = SmartQuery.flat(q); (list ?: emptyList()).filter { q.isEmpty() || SmartQuery.flat(it.title + " " + it.preview).contains(f) } }
 
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(bottom = 140.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = 140.dp)) {
             item(key = "top") {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp).height(60.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Unicorn Text", style = look.screenTitle, modifier = Modifier.weight(1f).semantics { heading() })
@@ -521,6 +523,8 @@ private fun Shelf(vm: PadViewModel) {
             }
         }
     }
+
+    StatusShade()
 
     val i = held
     if (i != null) USheet({ held = null }, i.title) {

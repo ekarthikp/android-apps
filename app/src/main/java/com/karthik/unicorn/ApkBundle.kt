@@ -817,16 +817,16 @@ fun BundleInstallScreen(path: String, onBack: () -> Unit, onBrowse: () -> Unit) 
                             )
                         }
                     }
-                    item { SectionTitle("Will install  ·  ${chosen.size}  ·  ${formatSize(chosenBytes)}") }
+                    item { SectionTitle("Will install ${chosen.size}, ${formatSize(chosenBytes)}") }
                     items(chosen, key = { s: BundleSplit -> "c:" + s.entry }) { s: BundleSplit -> BundleSplitRow(s) }
                     if (skipped.isNotEmpty()) {
-                        item { SectionTitle("Skipped  ·  ${skipped.size}  ·  ${formatSize(skipped.sumOf { it.size.coerceAtLeast(0L) })}") }
+                        item { SectionTitle("Skipped ${skipped.size}, ${formatSize(skipped.sumOf { it.size.coerceAtLeast(0L) })}") }
                         items(skipped, key = { s: BundleSplit -> "s:" + s.entry }) { s: BundleSplit -> BundleSplitRow(s) }
                     }
                     if (cur.obbs.isNotEmpty()) {
-                        item { SectionTitle("Game data (OBB)  ·  ${formatSize(obbBytes)}") }
+                        item { SectionTitle("Game data, ${formatSize(obbBytes)}") }
                         items(cur.obbs, key = { o: BundleObb -> "o:" + o.entry }) { o: BundleObb ->
-                            BundleLine(o.name, "Copied to Android/obb after install  ·  " + formatSize(o.size), true)
+                            BundleLine(o.name, "Copied to Android/obb after install, " + formatSize(o.size), true)
                         }
                     }
                 }
@@ -929,7 +929,7 @@ private fun BundleHeaderCard(info: BundleInfo, icon: ImageBitmap?, totalBytes: L
                 if (info.versionName.isNotEmpty()) parts.add("Version " + info.versionName)
                 if (info.error == null) parts.add(formatSize(totalBytes))
                 if (parts.isNotEmpty()) {
-                    Text(parts.joinToString("  ·  "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(parts.joinToString(", "), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (info.error == null && info.pkg.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
@@ -977,8 +977,8 @@ private fun BundleNoticeCard(text: String, error: Boolean, action: String? = nul
 @Composable
 private fun BundleSplitRow(s: BundleSplit) {
     val kind = if (s.qualifier.isNotEmpty()) s.kind.label + ": " + s.qualifier else s.kind.label
-    val module = if (s.module != "base" && s.kind != BundleSplitKind.FEATURE) "  ·  " + s.module else ""
-    BundleLine(s.name, kind + module + "  ·  " + formatSize(s.size) + "  ·  " + s.note, s.chosen)
+    val module = if (s.module != "base" && s.kind != BundleSplitKind.FEATURE) ", " + s.module else ""
+    BundleLine(s.name, kind + module + ", " + formatSize(s.size) + ". " + s.note, s.chosen)
 }
 
 @Composable

@@ -99,6 +99,21 @@ object Opener {
         } catch (t: Throwable) { src }
     }
 
+    /** Wallpaper, contact photo and whatever else other apps offer. */
+    fun useAs(ctx: Context, path: String): Boolean = try {
+        val i = Intent(Intent.ACTION_ATTACH_DATA).setDataAndType(uriFor(ctx, path), mimeOf(nameOf(path))).putExtra("mimeType", mimeOf(nameOf(path)))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        ctx.startActivity(Intent.createChooser(i, "Use as").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        true
+    } catch (t: Throwable) { false }
+
+    fun edit(ctx: Context, path: String): Boolean = try {
+        val i = Intent(Intent.ACTION_EDIT).setDataAndType(uriFor(ctx, path), mimeOf(nameOf(path)))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        ctx.startActivity(Intent.createChooser(i, "Edit with").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (t: Throwable) { false }
+
     fun appInfo(ctx: Context, pkg: String): Boolean = try {
         ctx.startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

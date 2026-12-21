@@ -4,6 +4,7 @@ package com.karthik.unicorn
 
 // check:allow canFocus
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -17,8 +18,10 @@ import android.text.InputFilter
 import android.text.InputType
 import android.text.Layout
 import android.text.Spannable
+import android.text.SpannableString
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextUtils
 import android.text.TextWatcher
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
@@ -30,6 +33,7 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
@@ -99,14 +103,13 @@ data class EditorStyle(
     val fontSp: Float, val wrap: Boolean, val numbers: Boolean, val mono: Boolean, val theme: ReadingTheme,
     val bg: Int, val fg: Int, val gutterBg: Int, val gutterFg: Int, val lineBg: Int, val matchBg: Int, val currentBg: Int,
     val darkSyntax: Boolean,
-    /** A font resource, or 0 for the phone's own. */
-    val font: Int = 0,
+    val faces: EditorFaces, val accent: Int, val onAccent: Int,
 )
 
 /** Builds the style from the settings and the app theme colours (the table in 5.6). */
 fun editorStyleOf(
     fontSp: Float, wrap: Boolean, numbers: Boolean, mono: Boolean, theme: ReadingTheme, dark: Boolean, accent: Color,
-    background: Color, onBackground: Color, onSurfaceVariant: Color, surfaceContainerLow: Color, font: Int = 0,
+    background: Color, onBackground: Color, onSurfaceVariant: Color, surfaceContainerLow: Color, faces: EditorFaces,
 ): EditorStyle {
     val bg: Color
     val fg: Color
@@ -136,11 +139,13 @@ fun editorStyleOf(
             darkSyntax = dark
         }
     }
+    val strong = Color(ColorMath.readable(argb(accent), 3.2, argb(bg)))
     return EditorStyle(
         fontSp = fontSp, wrap = wrap, numbers = numbers, mono = mono, theme = theme,
         bg = bg.toArgb(), fg = fg.toArgb(), gutterBg = gutterBg.toArgb(), gutterFg = gutterFg.toArgb(),
         lineBg = fg.copy(alpha = 0.06f).toArgb(), matchBg = accent.copy(alpha = 0.30f).toArgb(),
-        currentBg = accent.copy(alpha = 0.65f).toArgb(), darkSyntax = darkSyntax, font = font,
+        currentBg = accent.copy(alpha = 0.65f).toArgb(), darkSyntax = darkSyntax,
+        faces = faces, accent = strong.toArgb(), onAccent = ColorMath.inkOn(argb(strong)),
     )
 }
 
@@ -159,6 +164,7 @@ class CodeEditText(ctx: Context) : EditText(ctx) {
     private var downX = 0f
     private var downY = 0f
     private var downAt = 0L
+    private var downBox = -1
     var showNumbers = true
     var gutterBg = 0
     var gutterFg = 0
@@ -228,11 +234,22 @@ class CodeEditText(ctx: Context) : EditText(ctx) {
     @android.annotation.SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val tap = onReadTap
-        if (tap != null) when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { downX = event.x; downY = event.y; downAt = event.eventTime }
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { downX = event.x; downY = event.y; downAt = event.eventTime; downBox = controller?.boxAt(event.x, event.y) ?: -1 }
             MotionEvent.ACTION_UP -> {
                 val slop = 12f * this.resources.displayMetrics.density
-                if (event.eventTime - downAt < 250 && abs(event.x - downX) < slop && abs(event.y - downY) < slop && this.selectionStart == this.selectionEnd) {
+                val c = controller
+                if (c != null && downBox >= 0 && event.eventTime - downAt < 500 && abs(event.x - downX) < slop && abs(event.y - downY) < slop) {
+                    // The cursor stays where it was and the keyboard stays away.
+                    val stop = MotionEvent.obtain(event)
+                    stop.action = MotionEvent.ACTION_CANCEL
+                    super.onTouchEvent(stop)
+                    stop.recycle()
+                    c.toggleBox(downBox)
+                    downBox = -1
+                    return true
+                }
+                if (tap != null && event.eventTime - downAt < 250 && abs(event.x - downX) < slop && abs(event.y - downY) < slop && this.selectionStart == this.selectionEnd) {
                     val r = super.onTouchEvent(event)
                     this.post { tap() }
                     return r
@@ -393,6 +410,9 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         private set
     var tall: Boolean by mutableStateOf(false)
         private set
+    /** The first line has scrolled out of sight. */
+    var titleGone: Boolean by mutableStateOf(false)
+        private set
     var hasSelection: Boolean by mutableStateOf(false)
         private set
     var selectedChars: Int by mutableIntStateOf(0)
@@ -408,6 +428,21 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
     private var findOpt = FindOptions()
     private var findJob: Job? = null
     private var findFrom = -1
+
+    /** Notes look finished while they are written: big headings, tick boxes, bold. */
+    var rich = false
+        set(v) { if (field != v) { field = v; retext() } }
+    /** The first line of a note is its title. */
+    var titled = false
+    /** Runs after a tick box was tapped. */
+    var onTick: (() -> Unit)? = null
+    private var noteLook: NoteLook? = null
+    private var hasFence = false
+    private var shownLine = -1
+    private var eatAt = -1
+    private var editFrom = 0
+    private var editTo = 0
+    private var popAt = -1
 
     var onSaveKey: (() -> Unit)? = null
     var onFindKey: (() -> Unit)? = null
@@ -436,6 +471,7 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         e.breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
         e.hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
         e.setLineSpacing(0f, if (doc.prose) 1.32f else 1.25f)
+        if (titled) e.hint = "Write something"
         e.onReadTap = { if (doc.prose && !doc.editing && doc.readOnlyReason == null && doc.draftOffer == null) vm.startEditing(doc) }
         e.controller = this
         e.onSel = { s, en -> onSelection(s, en) }
@@ -463,8 +499,20 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         else base or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
     }
 
-    private fun faceOf(ctx: Context, style: EditorStyle): Typeface =
-        (if (style.font == 0) null else try { ctx.resources.getFont(style.font) } catch (t: Throwable) { null }) ?: if (style.mono) Typeface.MONOSPACE else Typeface.DEFAULT
+    private fun load(ctx: Context, res: Int, other: Typeface): Typeface = (if (res == 0) null else try { ctx.resources.getFont(res) } catch (t: Throwable) { null }) ?: other
+
+    private fun faceOf(ctx: Context, style: EditorStyle): Typeface = load(ctx, style.faces.regular, if (style.mono) Typeface.MONOSPACE else Typeface.DEFAULT)
+
+    private fun noteLookOf(e: CodeEditText, s: EditorStyle): NoteLook {
+        val bold = load(e.context, s.faces.bold, Typeface.create(Typeface.DEFAULT, Typeface.BOLD))
+        val mute = ColorMath.readable(ColorMath.mix(s.fg, s.bg, 0.42), 4.5, s.bg)
+        return NoteLook(
+            ink = s.fg, mute = mute, line = ColorMath.mix(s.bg, s.fg, 0.22), accent = s.accent, onAccent = s.onAccent,
+            code = ColorMath.readable(ColorMath.mix(s.fg, s.accent, 0.55), 4.5, s.bg),
+            em = e.textSize, dp = e.resources.displayMetrics.density, wide = (e.width - e.paddingLeft - e.paddingRight).let { if (it > 0) it else e.resources.displayMetrics.widthPixels },
+            bold = bold, title = load(e.context, s.faces.title, bold), mono = load(e.context, Fonts.monoFiles.regular, Typeface.MONOSPACE),
+        )
+    }
 
     /** Cheap: compares with the last applied style. Never calls setText. */
     fun applyStyle(style: EditorStyle) {
@@ -476,21 +524,23 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         }
         val old = lastStyle
         if (old == style) return
-        val metrics = old == null || old.fontSp != style.fontSp || old.wrap != style.wrap || old.mono != style.mono || old.font != style.font
+        val metrics = old == null || old.fontSp != style.fontSp || old.wrap != style.wrap || old.mono != style.mono || old.faces != style.faces
         val keepLine = if (old != null && metrics && gen >= 0) firstVisibleLine() else -1
         lastStyle = style
-        if (old == null || old.mono != style.mono || old.font != style.font) {
+        if (old == null || old.mono != style.mono || old.faces != style.faces) {
             e.typeface = faceOf(e.context, style)
-            if (style.font != 0) try { e.setFontVariationSettings("'wght' 400") } catch (t: Throwable) { }
+            // In code, "->" and "==" must look like what was typed.
+            e.fontFeatureSettings = if (style.mono) "'liga' 0, 'calt' 0" else null
         }
         if (old == null || old.fontSp != style.fontSp) e.setTextSize(TypedValue.COMPLEX_UNIT_SP, style.fontSp)
         if (old == null || old.wrap != style.wrap) e.setHorizontallyScrolling(!style.wrap)
         e.setTextColor(style.fg)
+        e.setHintTextColor(style.gutterFg)
         e.highlightColor = style.matchBg
         sv?.setBackgroundColor(style.bg)
         e.gutterBg = style.gutterBg
         e.gutterFg = style.gutterFg
-        e.currentLineBg = style.lineBg
+        e.currentLineBg = if (doc.prose) 0 else style.lineBg
         e.showNumbers = style.numbers
         e.numberPaint.typeface = e.typeface
         e.numberPaint.textSize = e.textSize
@@ -503,6 +553,8 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
             scheduleHighlight(0)
         }
         if (old != null && (old.matchBg != style.matchBg || old.currentBg != style.currentBg)) paintMatches()
+        noteLook = noteLookOf(e, style)
+        if (old != null && richNow(e.text?.length ?: 0)) { retext(); return }
         e.invalidate()
         if (keepLine >= 0) e.doOnNextLayout { scrollToLine(keepLine) }
     }
@@ -537,7 +589,15 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
             watcherOn = false
         }
         val keep = if (gen >= 0) currentPos() else null
-        val ssb = SpannableStringBuilder(doc.text ?: "")
+        val raw = doc.text ?: ""
+        val nl = noteLook
+        // SpannableString takes many spans quickly; the EditText copies it into its own editable text.
+        val ssb: Spannable = if (nl != null && richNow(raw.length)) SpannableString(raw) else SpannableStringBuilder(raw)
+        if (ssb is SpannableString && nl != null) try {
+            hasFence = raw.contains("```")
+            NoteDress.dress(ssb, 0, raw.length, if (doc.editing && keep != null) keep.cursor else -1, titled, false, nl, e.paint)
+        } catch (t: Throwable) { }
+        shownLine = -1
         val span = TabStopSpan.Standard(tabWidthPx())
         ssb.setSpan(span, 0, ssb.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
         tabSpan = span
@@ -561,6 +621,104 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         if (doc.busy == "Opening…") doc.busy = null
         scheduleHighlight(60)
         if (findQuery.isNotEmpty()) findRun(findQuery, findOpt, jump = false)
+    }
+
+    private fun richNow(length: Int): Boolean = rich && TextEditorPrefs.rich && doc.prose && length <= NoteDress.MAX
+
+    /** Puts the text in again with fresh spans, after the look changed. Position and undo stay. */
+    private fun retext() {
+        val e = et ?: return
+        if (gen < 0 || loadingText) return
+        if (draftPending && doc.dirty) flushDraftNow()
+        BaseInputConnection.removeComposingSpans(e.text)
+        doc.text = e.text.toString()
+        setTextNow(e, gen)
+        if (doc.editing) imm(e)?.restartInput(e)
+    }
+
+    /** Off or on for all notes; the screen calls this after the setting changed. */
+    fun formattingChanged() = retext()
+
+    /** Styles the lines around an edit at once, so a heading is big from its first letter. */
+    private fun dressNow(from: Int, to: Int) {
+        val e = et ?: return
+        val t = e.text ?: return
+        val nl = noteLook ?: return
+        if (!richNow(t.length)) return
+        try {
+            val a = NoteDress.lineStart(t, from)
+            NoteDress.dress(t, a, to, revealAt(e), titled, hasFence && NoteInk.fencedAt(t, a), nl, e.paint)
+        } catch (x: Throwable) { }
+    }
+
+    /** The marks (#, **) are shown on the line being edited. */
+    private fun revealAt(e: CodeEditText): Int = if (doc.editing && e.selectionStart == e.selectionEnd) e.selectionStart else -1
+
+    private fun reveal() {
+        val e = et ?: return
+        val ls = doc.lineStarts ?: return
+        if (!richNow(e.text?.length ?: 0) || selS != selE) return
+        val line = if (doc.editing && selS >= 0) (try { ls.lineOf(selS) } catch (t: Throwable) { -1 }) else -1
+        if (line == shownLine) return
+        val old = shownLine
+        shownLine = line
+        for (l in listOf(old, line)) if (l in 0 until ls.lineCount) { val at = try { ls.startOf(l) } catch (t: Throwable) { -1 }; if (at in 0..e.text.length) dressNow(at, at) }
+    }
+
+    /** The character inside the tick box under a touch, or -1. */
+    fun boxAt(x: Float, y: Float): Int {
+        val e = et ?: return -1
+        val nl = noteLook ?: return -1
+        val lay = e.layout ?: return -1
+        val t = e.text ?: return -1
+        if (!richNow(t.length)) return -1
+        return try {
+            val py = y.toInt() - e.paddingTop
+            if (py < 0 || py > lay.height) return -1
+            val at = lay.getLineStart(lay.getLineForVertical(py))
+            if (at > 0 && t[at - 1] != '\n') return -1
+            val box = NoteInk.boxAt(t, at)
+            if (box < 0) return -1
+            val span = t.getSpans(box, box + 1, BoxSpan::class.java).firstOrNull() ?: return -1
+            val left = lay.getPrimaryHorizontal(t.getSpanStart(span)) + e.paddingLeft
+            // Everything from the edge of the screen to the first letter.
+            if (x <= left + BoxSpan.width(nl) + 2f * nl.dp) box else -1
+        } catch (x2: Throwable) { -1 }
+    }
+
+    /** Ticks or unticks, also while only reading. */
+    fun toggleBox(at: Int) {
+        val e = et ?: return
+        val t = e.text ?: return
+        if (gen < 0 || loadingText || at !in 0 until t.length || (doc.readOnlyReason != null && !doc.editing) || doc.draftOffer != null) return
+        val on = t[at] == ' '
+        val reading = !doc.editing
+        if (reading) { doc.ticking = true; e.filters = arrayOf<InputFilter>() }
+        try {
+            pendingHint = MergeHint.NEVER
+            if (on && Motion.on) popAt = at
+            BaseInputConnection.removeComposingSpans(t)
+            t.replace(at, at + 1, if (on) "x" else " ")
+        } catch (x: Throwable) { } finally {
+            pendingHint = null
+            if (reading) e.filters = arrayOf<InputFilter>(ReadOnlyFilter)
+        }
+        if (on) Buzz.ok(e) else Buzz.tick(e)
+        onTick?.invoke()
+    }
+
+    /** The tick draws itself in. */
+    private fun pop(e: CodeEditText) {
+        val at = popAt
+        popAt = -1
+        if (at < 0 || at >= e.text.length) return
+        val span = e.text.getSpans(at, at + 1, BoxSpan::class.java).firstOrNull() ?: return
+        span.grow = 0f
+        val a = ValueAnimator.ofFloat(0f, 1f)
+        a.duration = 260
+        a.interpolator = DecelerateInterpolator(1.6f)
+        a.addUpdateListener { v -> span.grow = v.animatedValue as? Float ?: 1f; e.invalidate() }
+        a.start()
     }
 
     /** A load replaced the doc text (reload, other encoding): show it in place. */
@@ -624,6 +782,8 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
             e.isCursorVisible = false
             imm(e)?.hideSoftInputFromWindow(e.windowToken, 0)
         }
+        handler.removeCallbacks(cursorRunnable)
+        handler.post(cursorRunnable)
     }
 
     private fun imm(v: View): InputMethodManager? =
@@ -642,7 +802,10 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
             if (s == null) return
             val inserted = if (count > 0) s.subSequence(start, start + count).toString() else ""
             newlineAt = -1
-            if (!doc.editing || removed == inserted) return
+            eatAt = -1
+            editFrom = start
+            editTo = start + count
+            if (!(doc.editing || doc.ticking) || removed == inserted) return
             try { doc.lineStarts?.applyEdit(start, removed, inserted) } catch (t: Throwable) { doc.lineStarts = LineStarts.of(s) }
             if (!suppressRecord) {
                 val composing = s is Spannable && BaseInputConnection.getComposingSpanStart(s) >= 0
@@ -650,6 +813,7 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
                 pendingHint = null
                 doc.undo.record(TextEdit(start, removed, inserted, selBefore, start + inserted.length, System.currentTimeMillis()), hint)
                 if (inserted == "\n" && removed.isEmpty() && hint != MergeHint.FORCE) newlineAt = start
+                if (count == 0 && before == 1 && removed == " " && hint != MergeHint.FORCE && richNow(s.length)) eatAt = start
             }
             doc.revision = doc.undo.revision()
             updateUndoState()
@@ -661,8 +825,20 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
 
         override fun afterTextChanged(s: Editable?) {
             val at = newlineAt
+            val eat = eatAt
             newlineAt = -1
-            if (s == null || at < 0 || suppressRecord) return
+            eatAt = -1
+            if (s == null) return
+            // One press of the delete key takes a whole tick box or dot away.
+            val rest = if (eat >= 0 && !suppressRecord) NoteInk.leftover(s, eat) else null
+            if (rest != null) {
+                pendingHint = MergeHint.FORCE
+                s.delete(rest.first, rest.last + 1)
+                return
+            }
+            dressNow(editFrom.coerceAtMost(s.length), editTo.coerceAtMost(s.length))
+            if (popAt >= 0) et?.let { pop(it) }
+            if (at < 0 || suppressRecord) return
             if (doc.prose) {
                 val r = try { NoteText.continueList(s, at) } catch (t: Throwable) { null }
                 if (r != null && r.start in 0..r.end && r.end <= s.length) {
@@ -776,6 +952,7 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
             doc.lineOfCursor = l + 1
             doc.colOfCursor = s - ls.startOf(l) + 1
         } catch (t: Throwable) { }
+        reveal()
     }
 
     fun collapseSelection() {
@@ -920,6 +1097,7 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
 
     private fun onScrolled(y: Int) {
         val range = scrollRange()
+        titleGone = y > (et?.textSize ?: 40f) * 1.6f
         scrollFraction = if (range <= 0) 0f else (y.toFloat() / range.toFloat()).coerceIn(0f, 1f)
         updateScrollInfo()
         scheduleHighlight(120)
@@ -1041,9 +1219,11 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
     private fun applyHighlight() {
         val e = et ?: return
         val s = sv ?: return
-        val lang = doc.lang ?: return
         val lay = e.layout ?: return
         val t = e.text ?: return
+        val dressed = richNow(t.length)
+        val lang = doc.lang
+        if (!dressed && lang == null) return
         val h = max(s.height, 1)
         val top = (s.scrollY - 2 * h - e.paddingTop).coerceAtLeast(0)
         val bottom = (s.scrollY + 3 * h - e.paddingTop).coerceAtLeast(0)
@@ -1052,6 +1232,12 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         a = if (a <= 0) 0 else t.lastIndexOf('\n', a - 1) + 1
         b = b.coerceIn(a, t.length)
         if (b - a > 40_000) b = a + 40_000
+        if (dressed) {
+            hasFence = TextUtils.indexOf(t, "```") >= 0
+            dressNow(a, b)
+            return
+        }
+        if (lang == null) return
         val spans: List<HlSpan> = try { Syntax.spans(t.subSequence(a, b).toString(), lang) } catch (x: Throwable) { emptyList() }
         for (sp in hlSpans) t.removeSpan(sp)
         hlSpans.clear()
@@ -1253,10 +1439,10 @@ class DocController(val doc: TextDoc, val vm: TextEditorViewModel) {
         val dens = e.resources.displayMetrics.density
         val lines = doc.lineStarts?.lineCount ?: 1
         val digits = max(4, lines.toString().length)
-        val gutter = if (st.numbers) (digits * charWidth + 16f * dens).toInt() else (12f * dens).toInt()
+        val gutter = if (st.numbers) (digits * charWidth + 16f * dens).toInt() else ((if (doc.prose) 20f else 12f) * dens).toInt()
         e.gutterWidth = if (st.numbers) gutter else 0
         e.gutterGap = 8f * dens
-        if (e.paddingLeft != gutter) e.setPadding(gutter, (8f * dens).toInt(), (12f * dens).toInt(), (8f * dens).toInt())
+        if (e.paddingLeft != gutter) e.setPadding(gutter, (8f * dens).toInt(), ((if (doc.prose) 20f else 12f) * dens).toInt(), ((if (doc.prose) 40f else 8f) * dens).toInt())
     }
 }
 

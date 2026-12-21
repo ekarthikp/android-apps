@@ -6,8 +6,10 @@ import java.util.Locale
 
 enum class NoteMark { BULLET, NUMBER, CHECK, HEADING, QUOTE }
 
-/** Things that can be done to the selected lines, or to the whole text. */
-enum class TextTool(val label: String, val hint: String) {
+/** Things that can be done to the selected lines, or to the whole text. `notes`: only offered in notes (true) or code (false). */
+enum class TextTool(val label: String, val hint: String, val notes: Boolean? = null) {
+    TICKED_DOWN("Ticked items last", "Open ones move up", true),
+    NO_TICKED("Clear ticked items", "Removes what is done", true),
     SORT("Sort lines", "A to Z"),
     SORT_BACK("Sort lines", "Z to A"),
     DEDUPE("Remove repeats", "Keeps the first of each line"),
@@ -20,8 +22,8 @@ enum class TextTool(val label: String, val hint: String) {
     LOWER("lower case", ""),
     TITLE("Title Case", ""),
     SENTENCE("Sentence case", ""),
-    JSON("Lay out JSON", "Two-space steps"),
-    JSON_SMALL("Squeeze JSON", "No spaces"),
+    JSON("Lay out JSON", "Two-space steps", false),
+    JSON_SMALL("Squeeze JSON", "No spaces", false),
 }
 
 class TextStats(val words: Int, val chars: Int, val lines: Int) {
@@ -136,9 +138,46 @@ object NoteText {
             TextTool.LOWER -> text.lowercase(Locale.getDefault())
             TextTool.TITLE -> title(text)
             TextTool.SENTENCE -> sentence(text)
+            TextTool.TICKED_DOWN -> tickedDown(lines()).joinToString("\n") + end
+            TextTool.NO_TICKED -> noTicked(lines()).joinToString("\n") + end
             TextTool.JSON -> json(text, false)
             TextTool.JSON_SMALL -> json(text, true)
         }
+    }
+
+    private val LISTED = Regex("^[ \\t]*(?:[-*+•]|\\d{1,4}[.)]) .*$")
+    private val TICKED = Regex("^[ \\t]*[-*+•] \\[[xX]](?: .*)?$")
+    private fun depth(l: String): Int = l.indexOfFirst { it != ' ' && it != '\t' }.coerceAtLeast(0)
+
+    /** In each run of list lines, ticked items go to the end. An item takes the deeper lines under it along. */
+    private fun tickedDown(lines: List<String>): List<String> {
+        val out = ArrayList<String>(lines.size)
+        var i = 0
+        while (i < lines.size) {
+            if (!LISTED.matches(lines[i])) { out.add(lines[i]); i++; continue }
+            val done = ArrayList<String>()
+            while (i < lines.size && LISTED.matches(lines[i])) {
+                val to = if (TICKED.matches(lines[i])) done else out
+                val d = depth(lines[i])
+                to.add(lines[i])
+                i++
+                while (i < lines.size && LISTED.matches(lines[i]) && depth(lines[i]) > d) { to.add(lines[i]); i++ }
+            }
+            out.addAll(done)
+        }
+        return out
+    }
+
+    private fun noTicked(lines: List<String>): List<String> {
+        val out = ArrayList<String>(lines.size)
+        var i = 0
+        while (i < lines.size) {
+            if (!TICKED.matches(lines[i])) { out.add(lines[i]); i++; continue }
+            val d = depth(lines[i])
+            i++
+            while (i < lines.size && LISTED.matches(lines[i]) && depth(lines[i]) > d) i++
+        }
+        return out
     }
 
     private fun title(t: String): String {

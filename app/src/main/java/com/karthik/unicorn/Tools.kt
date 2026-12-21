@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
-
 package com.karthik.unicorn
 
 import android.content.ClipData
@@ -8,48 +6,37 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.os.Build
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -65,9 +52,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,7 +59,6 @@ import java.io.File
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -166,19 +149,22 @@ private fun typeLabel(item: FileItem): String = when {
     }
 }
 
+/** A path as people say it: "Internal storage, Documents, House". */
+internal fun placePath(path: String): String {
+    val root = try { Fs.primaryRoot() } catch (t: Throwable) { "" }
+    val p = if (root.isNotEmpty() && (path == root || path.startsWith("$root/"))) "Internal storage" + path.removePrefix(root) else path.removePrefix("/storage/")
+    return p.trim('/').split('/').filter { it.isNotEmpty() }.joinToString("  ›  ").ifEmpty { "/" }
+}
+
+/** One fact about a file. With `onClick` it can be copied. */
 @Composable
-private fun InfoLine(label: String, value: String, onClick: (() -> Unit)? = null) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = 5.dp),
-    ) {
-        Text(label, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(96.dp))
-        Text(
-            value, fontSize = 13.sp, modifier = Modifier.weight(1f),
-            color = if (onClick != null) LocalExtra.current.accent else MaterialTheme.colorScheme.onSurface,
-        )
+internal fun InfoLine(label: String, value: String, onClick: (() -> Unit)? = null) {
+    val look = LocalLook.current
+    val m = Modifier.fillMaxWidth().then(if (onClick != null) Modifier.press(shrink = 0.985f, onClick = onClick) else Modifier).padding(horizontal = 20.dp, vertical = 8.dp)
+    Row(m) {
+        Text(label, style = look.small.copy(lineHeight = look.body.lineHeight), modifier = Modifier.width(104.dp))
+        Text(value, style = look.body.copy(fontSize = 15.sp), modifier = Modifier.weight(1f))
+        if (onClick != null) Icon(Ic.Copy, contentDescription = "Copy", tint = look.mute, modifier = Modifier.padding(start = 10.dp).size(19.dp))
     }
 }
 
@@ -204,203 +190,169 @@ private fun loadExtras(ctx: Context, item: FileItem): Extras {
     }
 }
 
-// ---------------------------------------------------------------- properties
+// ---------------------------------------------------------------- details
 
 @Composable
 fun PropertiesDialog(items: List<FileItem>, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val alive = remember { AtomicBoolean(true) }
     DisposableEffect(Unit) { onDispose { alive.set(false) } }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (items.size == 1) items[0].name else "${items.size} items", maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (items.size == 1) SingleProperties(ctx, items[0], alive) else MultiProperties(items, alive)
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
-    )
+    USheet(onDismiss, if (items.size == 1) null else countLabel(items.size) + " items") {
+        if (items.size == 1) SingleProperties(ctx, items[0], alive) else MultiProperties(items, alive)
+    }
 }
 
 @Composable
 private fun MultiProperties(items: List<FileItem>, alive: AtomicBoolean) {
-    val total by produceState<Long?>(initialValue = null, items) {
-        value = withContext(Dispatchers.IO) {
-            try { Fs.totalSize(items) { alive.get() } } catch (t: Throwable) { -1L }
-        }
+    val total: Long? by produceState<Long?>(initialValue = null, items) {
+        value = withContext(Dispatchers.IO) { try { Fs.totalSize(items) { alive.get() } } catch (t: Throwable) { -1L } }
     }
     val folders = items.count { it.isDir }
     val files = items.size - folders
-    InfoLine("Items", "$files files, $folders folders")
-    val t = total
-    InfoLine("Total size", if (t == null) "Calculating..." else formatSize(t))
+    val t: Long? = total
+    InfoLine("Size", if (t == null) "Adding it up…" else if (t < 0) "Couldn't be read" else formatSize(t))
+    InfoLine("What", listOf(if (files > 0) countLabel(files) + (if (files == 1) " file" else " files") else "", if (folders > 0) countLabel(folders) + (if (folders == 1) " folder" else " folders") else "").filter { it.isNotEmpty() }.joinToString(" and "))
     val parents = items.map { it.parent }.distinct()
-    if (parents.size == 1) InfoLine("Location", parents[0])
+    InfoLine("Where", if (parents.size == 1) placePath(parents[0]) else countLabel(parents.size) + " different folders")
 }
 
 @Composable
 private fun SingleProperties(ctx: Context, item: FileItem, alive: AtomicBoolean) {
+    val look = LocalLook.current
     val stats by produceState<DirStats?>(initialValue = null, item.path) {
-        if (item.isDir) value = withContext(Dispatchers.IO) {
-            try { Fs.dirStats(item.path) { alive.get() } } catch (t: Throwable) { null }
-        }
+        if (item.isDir) value = withContext(Dispatchers.IO) { try { Fs.dirStats(item.path) { alive.get() } } catch (t: Throwable) { null } }
     }
     val extras by produceState(initialValue = Extras(), item.path) {
         value = withContext(Dispatchers.IO) { try { loadExtras(ctx, item) } catch (t: Throwable) { Extras() } }
     }
-    InfoLine("Path", item.path, onClick = { copyText(ctx, "Path", item.path) })
-    InfoLine("Type", typeLabel(item))
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        FileThumb(item, 64.dp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(item.name, style = look.subheading, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(typeLabel(item), style = look.small)
+        }
+    }
     if (item.isDir) {
         val s = stats
-        InfoLine("Size", if (s == null) "Calculating..." else formatSize(s.bytes))
-        InfoLine("Contains", if (s == null) "Calculating..." else "${s.files} files, ${s.folders} folders")
-    } else {
-        InfoLine("Size", formatSize(item.size) + if (item.size >= 1024) "  (${String.format(Locale.US, "%,d", item.size)} bytes)" else "")
-    }
-    if (item.modified > 0) InfoLine("Modified", formatDate(item.modified))
-    val fl = extras.flags
-    if (fl != null && !item.viaShell) {
-        InfoLine("Readable", if (fl.readable) "Yes" else "No")
-        InfoLine("Writable", if (fl.writable) "Yes" else "No")
-    }
-    InfoLine("Hidden", if (item.isHidden) "Yes" else "No")
-    if (item.viaShell) InfoLine("Access", "Through the elevated shell")
-    extras.image?.let { InfoLine("Dimensions", "${it.first} x ${it.second} px") }
+        InfoLine("Size", if (s == null) "Adding it up…" else formatSize(s.bytes))
+        if (s != null) InfoLine("Inside", countLabel(s.files) + (if (s.files == 1) " file" else " files") + (if (s.folders > 0) " in " + countLabel(s.folders) + (if (s.folders == 1) " folder" else " folders") else ""))
+    } else InfoLine("Size", formatSize(item.size) + if (item.size >= 1024) ", " + String.format(Locale.getDefault(), "%,d", item.size) + " bytes" else "")
+    extras.image?.let { InfoLine("Picture", "${it.first} by ${it.second}") }
     extras.media?.let { m ->
-        if (m.durationMs > 0) InfoLine("Duration", formatDuration(m.durationMs))
-        if (m.width > 0 && m.height > 0) InfoLine("Resolution", "${m.width} x ${m.height}")
+        if (m.durationMs > 0) InfoLine("Length", formatDuration(m.durationMs))
+        if (m.width > 0 && m.height > 0) InfoLine("Picture", "${m.width} by ${m.height}")
     }
     extras.apk?.let { a ->
-        if (a.label.isNotEmpty()) InfoLine("App", a.label)
+        if (a.label.isNotEmpty()) InfoLine("App", a.label + ", version " + a.version)
         InfoLine("Package", a.pkg, onClick = { copyText(ctx, "Package", a.pkg) })
-        InfoLine("Version", a.version)
     }
+    if (item.modified > 0) InfoLine("Changed", formatDate(item.modified))
+    InfoLine("Where", placePath(item.parent))
+    InfoLine("Path", item.path, onClick = { copyText(ctx, "Path", item.path) })
+    val fl = extras.flags
+    if (item.viaShell) InfoLine("Access", "Through Shizuku or root")
+    else if (fl != null && !fl.readable) InfoLine("Access", "Android doesn't let Unicorn read this")
+    else if (fl != null && !fl.writable) InfoLine("Access", "Can be read, but not changed")
     if (!item.isDir && !item.viaShell) {
-        Spacer(Modifier.height(10.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(10.dp))
-        ChecksumSection(ctx, item, alive)
+        var open: Boolean by remember { mutableStateOf(false) }
+        if (!open) SheetRow(Ic.Verified, "Check the file is intact", "Compares it with a checksum") { open = true }
+        else Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) { ChecksumSection(ctx, item, alive) }
     }
 }
 
 @Composable
 private fun ChecksumSection(ctx: Context, item: FileItem, alive: AtomicBoolean) {
+    val look = LocalLook.current
     val scope = rememberCoroutineScope()
-    var algo by remember { mutableStateOf("") }
-    var result by remember { mutableStateOf<String?>(null) }
-    var running by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var expected by remember { mutableStateOf("") }
-    var job by remember { mutableStateOf<Job?>(null) }
+    var algo: String by remember { mutableStateOf("") }
+    var result: String? by remember { mutableStateOf<String?>(null) }
+    var running: Boolean by remember { mutableStateOf(false) }
+    var error: String? by remember { mutableStateOf<String?>(null) }
+    var expected: String by remember { mutableStateOf("") }
     val runFlag = remember { mutableStateOf(AtomicBoolean(true)) }
 
-    Text("Checksum", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-    Text(
-        "Compare with the hash published by the source to make sure the file is not corrupted.",
-        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (a in listOf("MD5", "SHA-1", "SHA-256")) {
-            FilterChip(
-                selected = algo == a,
-                onClick = {
-                    job?.cancel()
-                    runFlag.value.set(false)
-                    val flag = AtomicBoolean(true)
-                    runFlag.value = flag
-                    algo = a
-                    result = null
-                    error = null
-                    running = true
-                    job = scope.launch {
-                        val r = withContext(Dispatchers.IO) {
-                            try { Fs.checksum(item.path, a) { flag.get() && alive.get() } } catch (t: Throwable) { null }
-                        }
-                        if (flag.get()) {
-                            running = false
-                            if (r == null) error = "Could not read the file" else result = r
-                        }
-                    }
-                },
-                label = { Text(a) },
-            )
-        }
-    }
-    if (running) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(10.dp))
-            Text("Computing $algo...", fontSize = 13.sp, modifier = Modifier.weight(1f))
-            TextButton(onClick = {
-                runFlag.value.set(false)
-                job?.cancel()
+    fun work(a: String) {
+        runFlag.value.set(false)
+        val flag = AtomicBoolean(true)
+        runFlag.value = flag
+        algo = a
+        result = null
+        error = null
+        running = true
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { try { Fs.checksum(item.path, a) { flag.get() && alive.get() } } catch (t: Throwable) { null } }
+            if (flag.get()) {
                 running = false
-                algo = ""
-            }) { Text("Cancel") }
+                if (r == null) error = "The file couldn't be read" else result = r
+            }
         }
     }
-    error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+
+    Text("Is this file intact?", style = look.subheading)
+    Text("Paste the checksum from the website you got it from. If they match, not one byte is different.", style = look.small)
+    Spacer(Modifier.height(10.dp))
+    Field(
+        expected, { t: String ->
+            expected = t
+            // Its length says which kind it is, so nobody has to know.
+            val kind = when (t.trim().replace(" ", "").length) { 32 -> "MD5"; 40 -> "SHA-1"; 64 -> "SHA-256"; else -> "" }
+            if (kind.isNotEmpty() && kind != algo) work(kind)
+        },
+        "Paste a checksum", icon = Ic.Paste, ime = ImeAction.Done, tag = "checksum",
+    )
+    Spacer(Modifier.height(10.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (a in listOf("MD5", "SHA-1", "SHA-256")) Chip(a, algo == a) { work(a) }
+    }
+    if (running) HornProgress(-1f, Modifier.padding(vertical = 14.dp), height = 16.dp)
+    error?.let { Text(it, style = look.small.copy(color = look.danger), modifier = Modifier.padding(top = 10.dp)) }
     val r = result
     if (r != null) {
-        Spacer(Modifier.height(8.dp))
-        SelectionContainer {
-            Text(r, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            SelectionContainer(Modifier.weight(1f)) { Text(r, style = look.small.copy(fontFamily = Fonts.mono, color = look.ink)) }
+            IconButton(onClick = { copyText(ctx, algo, r) }) { Icon(Ic.Copy, contentDescription = "Copy", tint = look.mute) }
         }
-        TextButton(onClick = { copyText(ctx, algo, r) }) {
-            Icon(Ic.Copy, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Copy")
-        }
-    }
-    OutlinedTextField(
-        value = expected, onValueChange = { expected = it },
-        label = { Text("Expected hash (paste here)") }, singleLine = true,
-        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    val want = expected.trim().lowercase(Locale.ROOT).replace(" ", "")
-    if (want.isNotEmpty()) {
-        val guess = when (want.length) { 32 -> "MD5"; 40 -> "SHA-1"; 64 -> "SHA-256"; else -> "" }
-        when {
-            r != null -> {
-                val ok = want == r
-                Text(
-                    if (ok) "Match: the file is intact" else "No match" + if (guess.isNotEmpty() && guess != algo) " (that looks like a $guess hash)" else "",
-                    color = if (ok) LocalExtra.current.accent else MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
-                )
+        val want = expected.trim().lowercase(Locale.ROOT).replace(" ", "")
+        if (want.isNotEmpty()) {
+            val ok = want == r
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                Icon(if (ok) Ic.CheckCircle else Ic.Warning, contentDescription = null, tint = if (ok) look.good else look.danger, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(9.dp))
+                Text(if (ok) "They match. The file is intact." else "They don't match. Download the file again.", style = look.label.copy(color = if (ok) look.good else look.danger))
             }
-            !running && guess.isNotEmpty() -> Text(
-                "Tap $guess above to compare.", fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
-            )
         }
     }
 }
 
-// ---------------------------------------------------------------- batch rename
+// ---------------------------------------------------------------- rename many
 
+private fun modeName(m: RenameMode): String = when (m) {
+    RenameMode.PATTERN -> "Number them"
+    RenameMode.REPLACE -> "Find and replace"
+    RenameMode.AFFIX -> "Add text"
+    RenameMode.CASE -> "Capitals"
+}
+
+/** Renames many files at once. The new names are shown as they will be, before anything happens. */
 @Composable
 fun BatchRenameDialog(items: List<FileItem>, onDismiss: () -> Unit, onApply: (List<Pair<FileItem, String>>) -> Unit) {
-    var mode by remember { mutableStateOf(RenameMode.PATTERN) }
-    var pattern by remember { mutableStateOf("{name}") }
-    var startText by remember { mutableStateOf("1") }
-    var stepText by remember { mutableStateOf("1") }
-    var find by remember { mutableStateOf("") }
-    var replace by remember { mutableStateOf("") }
-    var regex by remember { mutableStateOf(false) }
-    var ignoreCase by remember { mutableStateOf(false) }
-    var includeExt by remember { mutableStateOf(false) }
-    var caseStyle by remember { mutableStateOf(CaseStyle.TITLE) }
-    var prefix by remember { mutableStateOf("") }
-    var suffix by remember { mutableStateOf("") }
+    val look = LocalLook.current
+    var mode: RenameMode by remember { mutableStateOf(RenameMode.PATTERN) }
+    // The folder's name with a counter is what most people want for a set of photos.
+    var pattern: String by remember { mutableStateOf("{parent} {n" + (if (items.size > 999) ":4" else if (items.size > 99) ":3" else if (items.size > 9) ":2" else "") + "}") }
+    var startText: String by remember { mutableStateOf("1") }
+    var find: String by remember { mutableStateOf("") }
+    var replace: String by remember { mutableStateOf("") }
+    var regex: Boolean by remember { mutableStateOf(false) }
+    var ignoreCase: Boolean by remember { mutableStateOf(true) }
+    var includeExt: Boolean by remember { mutableStateOf(false) }
+    var caseStyle: CaseStyle by remember { mutableStateOf(CaseStyle.TITLE) }
+    var prefix: String by remember { mutableStateOf("") }
+    var suffix: String by remember { mutableStateOf("") }
 
-    val sources = remember(items) {
-        items.map { RenameSource(it.name, it.isDir, it.modified, it.parent, nameOf(it.parent)) }
-    }
-    val existing by produceState<Map<String, Collection<String>>?>(initialValue = null, items) {
+    val sources = remember(items) { items.map { RenameSource(it.name, it.isDir, it.modified, it.parent, nameOf(it.parent)) } }
+    val existing: Map<String, Collection<String>>? by produceState<Map<String, Collection<String>>?>(initialValue = null, items) {
         value = withContext(Dispatchers.IO) {
             val out = HashMap<String, Collection<String>>()
             for (dir in items.map { it.parent }.distinct()) {
@@ -413,145 +365,87 @@ fun BatchRenameDialog(items: List<FileItem>, onDismiss: () -> Unit, onApply: (Li
         }
     }
     val rule = RenameRule(
-        mode = mode, pattern = pattern,
-        start = startText.trim().toIntOrNull() ?: 1, step = stepText.trim().toIntOrNull() ?: 1,
-        find = find, replace = replace, regex = regex, ignoreCase = ignoreCase, includeExt = includeExt,
-        case = caseStyle, prefix = prefix, suffix = suffix,
+        mode = mode, pattern = pattern, start = startText.trim().toIntOrNull() ?: 1, step = 1,
+        find = find, replace = replace, regex = regex, ignoreCase = ignoreCase, includeExt = includeExt, case = caseStyle, prefix = prefix, suffix = suffix,
     )
     val ex = existing
     val rows = remember(rule, ex, sources) { RenamePlan.plan(sources, rule, ex ?: emptyMap()) }
     val problems = rows.count { it.problem != null }
     val changes = rows.count { it.changed && it.problem == null }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Rename ${items.size} items") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (m in RenameMode.entries) {
-                        FilterChip(selected = mode == m, onClick = { mode = m }, label = { Text(m.label) })
+    USheet(onDismiss, "Rename ${countLabel(items.size)} items", scroll = false) {
+        Column(Modifier.fillMaxHeight(0.92f).imePadding()) {
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
+                item(key = "how") {
+                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (m in listOf(RenameMode.PATTERN, RenameMode.REPLACE, RenameMode.AFFIX, RenameMode.CASE)) Chip(modeName(m), mode == m) { mode = m }
                     }
-                }
-                Spacer(Modifier.height(8.dp))
-                when (mode) {
-                    RenameMode.PATTERN -> {
-                        OutlinedTextField(
-                            value = pattern, onValueChange = { pattern = it }, singleLine = true,
-                            label = { Text("Pattern") }, modifier = Modifier.fillMaxWidth(),
-                        )
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            for (tok in listOf("{name}", "{n}", "{n:3}", "{date}", "{parent}", "{ext}")) {
-                                TextButton(onClick = { pattern += tok }) { Text(tok, fontSize = 12.sp) }
+                    Spacer(Modifier.height(12.dp))
+                    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        when (mode) {
+                            RenameMode.PATTERN -> {
+                                Field(pattern, { pattern = it }, "New name", icon = Ic.Rename, ime = ImeAction.Done, tag = "pattern")
+                                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Add", style = look.small)
+                                    for ((t, l) in listOf("{n:3}" to "Number", "{name}" to "Old name", "{date}" to "Date", "{parent}" to "Folder")) Chip(l, false) { pattern += t }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Start counting at", style = look.name, modifier = Modifier.weight(1f))
+                                    Field(startText, { t: String -> startText = t.filter { c -> c.isDigit() }.take(7) }, "1", Modifier.width(120.dp), icon = null, ime = ImeAction.Done, tag = "start")
+                                }
+                            }
+                            RenameMode.REPLACE -> {
+                                Field(find, { find = it }, "Find", ime = ImeAction.Next, tag = "find")
+                                Field(replace, { replace = it }, "Replace with", icon = Ic.Swap, ime = ImeAction.Done, tag = "replace")
+                                CheckRow("Capitals matter", !ignoreCase) { ignoreCase = !it }
+                                CheckRow("Change the ending too", includeExt) { includeExt = it }
+                                if (look.prefs.power) CheckRow("Regular expression", regex) { regex = it }
+                            }
+                            RenameMode.CASE -> Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (c in CaseStyle.entries) Chip(c.label, caseStyle == c) { caseStyle = c }
+                            }
+                            RenameMode.AFFIX -> {
+                                Field(prefix, { prefix = it }, "In front of the name", icon = Ic.Add, ime = ImeAction.Next, tag = "prefix")
+                                Field(suffix, { suffix = it }, "After the name", icon = Ic.Add, ime = ImeAction.Done, tag = "suffix")
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = startText, onValueChange = { startText = it.filter { c -> c.isDigit() || c == '-' }.take(9) },
-                                label = { Text("Start") }, singleLine = true, modifier = Modifier.weight(1f),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            )
-                            OutlinedTextField(
-                                value = stepText, onValueChange = { stepText = it.filter { c -> c.isDigit() || c == '-' }.take(9) },
-                                label = { Text("Step") }, singleLine = true, modifier = Modifier.weight(1f),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            )
-                        }
-                        Text(
-                            "The extension is kept unless the pattern has {ext} or ends with one, like .jpg. {n:3} counts 001, 002...",
-                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp),
-                        )
                     }
-                    RenameMode.REPLACE -> {
-                        OutlinedTextField(
-                            value = find, onValueChange = { find = it }, singleLine = true,
-                            label = { Text("Find") }, modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = replace, onValueChange = { replace = it }, singleLine = true,
-                            label = { Text("Replace with") }, modifier = Modifier.fillMaxWidth(),
-                        )
-                        CheckRow("Regular expression (use \$1 for groups)", regex) { regex = it }
-                        CheckRow("Ignore case", ignoreCase) { ignoreCase = it }
-                        CheckRow("Include the extension", includeExt) { includeExt = it }
-                    }
-                    RenameMode.CASE -> {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            for (c in CaseStyle.entries) {
-                                FilterChip(selected = caseStyle == c, onClick = { caseStyle = c }, label = { Text(c.label) })
-                            }
-                        }
-                        Text("Applies to the name, not the extension.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    RenameMode.AFFIX -> {
-                        OutlinedTextField(
-                            value = prefix, onValueChange = { prefix = it }, singleLine = true,
-                            label = { Text("Prefix") }, modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = suffix, onValueChange = { suffix = it }, singleLine = true,
-                            label = { Text("Suffix (before the extension)") }, modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    Text(
+                        if (ex == null) "Looking at the folder…" else if (problems > 0) (if (problems == 1) "1 name won't work" else "${countLabel(problems)} names won't work") else "How they will look",
+                        style = look.subheading.copy(color = if (problems > 0) look.danger else look.ink), modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
+                    )
                 }
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    when {
-                        ex == null -> "Checking the folder..."
-                        problems > 0 -> "$problems problem(s) to fix"
-                        else -> "$changes of ${rows.size} will change"
-                    },
-                    fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                    color = if (problems > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(6.dp))
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                ) {
-                    Column(Modifier.padding(10.dp)) {
-                        val shown = rows.take(200)
-                        for (row in shown) {
-                            val bad = row.problem != null
-                            Text(
-                                row.oldName + "  ->  " + row.newName, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                color = when {
-                                    bad -> MaterialTheme.colorScheme.error
-                                    row.changed -> MaterialTheme.colorScheme.onSurface
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            )
-                            if (bad) Text(row.problem ?: "", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
-                            Spacer(Modifier.height(4.dp))
-                        }
-                        if (rows.size > shown.size) {
-                            Text("and ${rows.size - shown.size} more", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                items(rows.size, key = { i: Int -> i }) { i: Int ->
+                    val row = rows[i]
+                    val bad = row.problem
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FileThumb(items[i], 38.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(row.newName, style = look.name.copy(color = if (bad != null) look.danger else if (row.changed) look.ink else look.mute), maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                            Text(bad ?: if (row.changed) "was " + row.oldName else "stays the same", style = look.small.copy(color = if (bad != null) look.danger else look.mute), maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
+            Btn(
+                if (changes == 0) "Nothing to rename" else "Rename " + countLabel(changes), Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                 enabled = ex != null && problems == 0 && changes > 0,
-                onClick = {
-                    val order = RenamePlan.applyOrder(sources, rows)
-                    onApply(order.map { items[it] to rows[it].newName })
-                },
-            ) { Text("Apply") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+            ) {
+                val order = RenamePlan.applyOrder(sources, rows)
+                onApply(order.map { items[it] to rows[it].newName })
+            }
+        }
+    }
 }
 
 @Composable
 private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable { onChange(!checked) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = checked, onCheckedChange = onChange)
-        Text(label, fontSize = 14.sp)
+    val look = LocalLook.current
+    Row(Modifier.fillMaxWidth().press(look.chip, shrink = 0.985f, role = Role.Checkbox) { onChange(!checked) }.heightIn(min = 48.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(if (checked) Ic.CheckCircle else Ic.Circle, contentDescription = if (checked) "On" else "Off", tint = if (checked) look.accent else look.mute, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(label, style = look.name)
     }
 }
 
@@ -559,42 +453,26 @@ private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Uni
 
 @Composable
 fun TagPickerDialog(paths: List<String>, onDismiss: () -> Unit) {
+    val look = LocalLook.current
     val current = paths.map { Store.tags[it] }.distinct().singleOrNull()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (paths.size == 1) "Tag" else "Tag ${paths.size} items") },
-        text = {
-            Column {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TagColors.forEachIndexed { i, c ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(c)
-                                    .clickable {
-                                        for (p in paths) Store.setTag(p, i)
-                                        onDismiss()
-                                    },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (current == i) Icon(Ic.Check, contentDescription = "Current", tint = MaterialTheme.colorScheme.surface)
-                            }
-                            Text(TagNames.getOrElse(i) { "" }, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+    USheet(onDismiss, if (paths.size == 1) "Tag “${nameOf(paths[0])}”" else "Tag ${countLabel(paths.size)} items") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            TagColors.forEachIndexed { i, c ->
+                Column(
+                    Modifier.weight(1f).press(look.chip, shrink = 0.9f, role = Role.Button) { for (p in paths) Store.setTag(p, i); onDismiss() }.padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
+                        if (current == i) Icon(Ic.Check, contentDescription = "Tagged now", tint = Color(ColorMath.inkOn(argb(c))), modifier = Modifier.size(22.dp))
                     }
+                    Spacer(Modifier.height(6.dp))
+                    Text(TagNames.getOrElse(i) { "" }, style = look.tiny, maxLines = 1)
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                for (p in paths) Store.setTag(p, null)
-                onDismiss()
-            }) { Text("No tag") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+        }
+        if (paths.any { Store.tags.containsKey(it) }) SheetRow(Ic.Close, "Take the tag off") { for (p in paths) Store.setTag(p, null); onDismiss() }
+        Text("Find tagged files from Home, or type a colour in search.", style = look.small, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
+    }
 }
 
 // ---------------------------------------------------------------- quick look
@@ -616,7 +494,6 @@ fun QuickLookSheet(item: FileItem, onDismiss: () -> Unit, onOpen: () -> Unit) {
     val ctx = LocalContext.current
     val alive = remember { AtomicBoolean(true) }
     DisposableEffect(Unit) { onDispose { alive.set(false) } }
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isAlive: () -> Boolean = { alive.get() }
     val peek by produceState<Peek>(initialValue = Peek.Loading, item.path) {
         value = withContext(Dispatchers.IO) {
@@ -643,105 +520,63 @@ fun QuickLookSheet(item: FileItem, onDismiss: () -> Unit, onOpen: () -> Unit) {
             } catch (t: Throwable) { Peek.Details }
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .navigationBarsPadding(),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FileIconBox(item.kind, 36.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(item.name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    val sub = if (item.isDir) formatDate(item.modified) else formatSize(item.size) + "  ·  " + formatDate(item.modified)
-                    Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+    val look = LocalLook.current
+    USheet(onDismiss) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            FileThumb(item, 46.dp)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(item.name, style = look.subheading, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(if (item.isDir) whenLabel(item.modified) else formatSize(item.size) + ", " + whenLabel(item.modified), style = look.small)
             }
-            Spacer(Modifier.height(14.dp))
-            when (val p = peek) {
-                Peek.Loading -> Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                is Peek.Picture -> {
-                    Image(
-                        bitmap = p.bmp, contentDescription = item.name, contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp).clip(RoundedCornerShape(12.dp)),
+        }
+        when (val p = peek) {
+            Peek.Loading -> Box(Modifier.fillMaxWidth().height(170.dp).padding(horizontal = 70.dp), contentAlignment = Alignment.Center) { HornProgress(-1f) }
+            is Peek.Picture -> {
+                Image(
+                    bitmap = p.bmp, contentDescription = item.name, contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(max = 460.dp).clip(look.panelShape),
+                )
+                InfoLine("Picture", "${p.w} by ${p.h}")
+            }
+            is Peek.Textual -> {
+                SelectionContainer(Modifier.padding(horizontal = 16.dp).clip(look.panelShape).background(look.raised)) {
+                    Text(
+                        if (p.text.isEmpty()) "Nothing in it yet" else p.text, style = look.small.copy(fontFamily = if (item.kind == FileKind.TEXT) look.textFont else Fonts.mono, color = look.ink, lineHeight = 1.45.em),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(16.dp),
                     )
-                    Text("${p.w} x ${p.h} px", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                 }
-                is Peek.Textual -> {
-                    Card(
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    ) {
-                        SelectionContainer {
-                            Text(
-                                if (p.text.isEmpty()) "(empty file)" else p.text,
-                                fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 16.sp,
-                                modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(12.dp),
-                            )
-                        }
-                    }
-                    if (p.truncated) Text("Showing the beginning of the file.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
-                }
-                is Peek.Media -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FileThumb(item, 120.dp)
-                        Spacer(Modifier.width(16.dp))
-                        Column {
-                            val m = p.info
-                            if (m == null) Text("No media details", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            else {
-                                if (m.durationMs > 0) InfoLine("Duration", formatDuration(m.durationMs))
-                                if (m.width > 0 && m.height > 0) InfoLine("Resolution", "${m.width} x ${m.height}")
-                            }
-                        }
-                    }
-                }
-                is Peek.Apk -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FileThumb(item, 72.dp)
-                        Spacer(Modifier.width(16.dp))
-                        Column {
-                            val a = p.info
-                            if (a == null) Text("Could not read this package", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            else {
-                                if (a.label.isNotEmpty()) Text(a.label, fontWeight = FontWeight.SemiBold)
-                                InfoLine("Package", a.pkg)
-                                InfoLine("Version", a.version)
-                            }
-                        }
-                    }
-                }
-                is Peek.Folder -> {
-                    val s = p.stats
-                    InfoLine("Contains", if (s == null) "Could not read this folder" else "${s.files} files, ${s.folders} folders")
-                    if (s != null) InfoLine("Size", formatSize(s.bytes))
-                    InfoLine("Location", item.parent)
-                }
-                Peek.Details -> {
-                    InfoLine("Type", typeLabel(item))
-                    if (!item.isDir) InfoLine("Size", formatSize(item.size))
-                    if (item.modified > 0) InfoLine("Modified", formatDate(item.modified))
-                    InfoLine("Location", item.parent)
+                if (p.truncated) Text("The first part of the file.", style = look.small, modifier = Modifier.padding(start = 20.dp, top = 8.dp))
+            }
+            is Peek.Media -> {
+                Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) { FileThumb(item, 190.dp) }
+                val m = p.info
+                if (m != null && m.durationMs > 0) InfoLine("Length", formatDuration(m.durationMs))
+                if (m != null && m.width > 0 && m.height > 0) InfoLine("Picture", "${m.width} by ${m.height}")
+            }
+            is Peek.Apk -> {
+                val a = p.info
+                if (a == null) InfoLine("App", "This package couldn't be read") else {
+                    if (a.label.isNotEmpty()) InfoLine("App", a.label)
+                    InfoLine("Version", a.version)
+                    InfoLine("Package", a.pkg)
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                Button(onClick = onOpen, modifier = Modifier.weight(1f)) { Text("Open") }
-                if (!item.isDir) {
-                    OutlinedButton(
-                        onClick = { if (!Opener.share(ctx, listOf(item.path))) toast(ctx, "Could not share this file") },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(Ic.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Share")
-                    }
-                }
+            is Peek.Folder -> {
+                val s = p.stats
+                InfoLine("Inside", if (s == null) "This folder couldn't be read" else countLabel(s.files) + (if (s.files == 1) " file" else " files") + (if (s.folders > 0) " in " + countLabel(s.folders) + (if (s.folders == 1) " folder" else " folders") else ""))
+                if (s != null) InfoLine("Size", formatSize(s.bytes))
+                InfoLine("Where", placePath(item.parent))
             }
-            Spacer(Modifier.height(16.dp))
+            Peek.Details -> {
+                InfoLine("Kind", typeLabel(item))
+                InfoLine("Where", placePath(item.parent))
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Btn("Open", Modifier.weight(1f), onClick = onOpen)
+            if (!item.isDir) Btn("Share", Modifier.weight(1f), kind = BtnKind.SOFT, icon = Ic.Share) { if (!Opener.share(ctx, listOf(item.path))) toast(ctx, "No app can share this") }
         }
     }
 }

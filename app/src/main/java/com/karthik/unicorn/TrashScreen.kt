@@ -4,6 +4,7 @@ package com.karthik.unicorn
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -47,7 +48,7 @@ private fun daysLeft(e: TrashEntry): Int {
 }
 
 private fun daysLabel(n: Int): String = when (n) {
-    0 -> "deleted within a day"
+    0 -> "goes today"
     1 -> "1 day left"
     else -> "$n days left"
 }
@@ -81,7 +82,7 @@ fun TrashScreen(onBack: () -> Unit) {
 
     fun restore(list: List<TrashEntry>) {
         if (list.isEmpty()) return
-        busy = "Restoring..."
+        busy = "Restoring…"
         scope.launch {
             var ok = 0
             var last: String? = null
@@ -108,7 +109,7 @@ fun TrashScreen(onBack: () -> Unit) {
     }
 
     fun purge(list: List<TrashEntry>) {
-        busy = "Deleting..."
+        busy = "Deleting…"
         scope.launch {
             var ok = 0
             withContext(Dispatchers.IO) {
@@ -116,7 +117,7 @@ fun TrashScreen(onBack: () -> Unit) {
             }
             busy = null
             selected = emptySet()
-            toast(ctx, if (ok == list.size) "Deleted forever" else "Deleted $ok of ${list.size}")
+            toast(ctx, if (ok == list.size) "Deleted for good" else "Deleted $ok of ${list.size}")
             reloadKey++
         }
     }
@@ -136,14 +137,14 @@ fun TrashScreen(onBack: () -> Unit) {
                         Icon(Ic.History, contentDescription = "Restore")
                     }
                     IconButton(onClick = { confirmDelete = list.orEmpty().filter { it.trashPath in selected } }) {
-                        Icon(Ic.Delete, contentDescription = "Delete forever")
+                        Icon(Ic.Delete, contentDescription = "Delete for good")
                     }
                 }
             } else {
                 val total = list.orEmpty().sumOf { it.size }
                 UnicornTopBar(
-                    "Recycle bin", onBack,
-                    subtitle = if (list.isNullOrEmpty()) null else "${list.size} items  ·  ${formatSize(total)}",
+                    "Bin", onBack,
+                    subtitle = if (list.isNullOrEmpty()) null else (if (list.size == 1) "1 item, " else countLabel(list.size) + " items, ") + formatSize(total),
                 ) {
                     IconButton(onClick = { reloadKey++ }) { Icon(Ic.Refresh, contentDescription = "Refresh") }
                     if (!list.isNullOrEmpty()) {
@@ -157,15 +158,14 @@ fun TrashScreen(onBack: () -> Unit) {
             when {
                 list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 list.isEmpty() -> EmptyState(
-                    Ic.Delete, "The recycle bin is empty",
-                    "When the recycle bin is on, deleted files wait here for ${Trash.KEEP_DAYS} days so you can restore them. After that they are removed for good.",
+                    Ic.Restore, "The bin is empty",
+                    "Files you delete wait here for ${Trash.KEEP_DAYS} days, in case you want them back.",
                 )
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                     item {
                         Text(
-                            "Items are deleted for good ${Trash.KEEP_DAYS} days after they were moved here.",
-                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                            "Each one goes for good after ${Trash.KEEP_DAYS} days. Emptying the bin gives the room back now.",
+                            style = LocalLook.current.small, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
                         )
                     }
                     items(list, key = { it.trashPath }) { e ->
@@ -173,12 +173,13 @@ fun TrashScreen(onBack: () -> Unit) {
                         val toggle = { selected = if (isSel) selected - e.trashPath else selected + e.trashPath }
                         FileRow(
                             item = asItem(e),
-                            subtitle = "From " + shortParent(e.originalPath) + "  ·  " + formatSize(e.size) + "  ·  " + daysLabel(daysLeft(e)),
+                            subtitle = formatSize(e.size) + ", " + daysLabel(daysLeft(e)),
                             selected = isSel,
                             onClick = { if (selecting) toggle() else menuFor = e.trashPath },
                             onLongClick = toggle,
                             trailing = {
-                                if (!selecting) {
+                                if (!selecting) Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Btn("Restore", kind = BtnKind.QUIET, small = true) { restore(listOf(e)) }
                                     Box {
                                         IconButton(onClick = { menuFor = e.trashPath }) {
                                             Icon(Ic.MoreVert, contentDescription = "Actions")
@@ -190,7 +191,7 @@ fun TrashScreen(onBack: () -> Unit) {
                                                 onClick = { menuFor = null; restore(listOf(e)) },
                                             )
                                             DropdownMenuItem(
-                                                text = { Text("Delete forever", color = MaterialTheme.colorScheme.error) },
+                                                text = { Text("Delete for good", color = MaterialTheme.colorScheme.error) },
                                                 leadingIcon = { Icon(Ic.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                                 onClick = { menuFor = null; confirmDelete = listOf(e) },
                                             )
@@ -213,9 +214,9 @@ fun TrashScreen(onBack: () -> Unit) {
     val del = confirmDelete
     if (del != null) {
         ConfirmDialog(
-            title = "Delete forever?",
-            text = if (del.size == 1) "\"" + nameOf(del[0].originalPath) + "\" will be deleted permanently. This cannot be undone."
-            else "${del.size} items (${formatSize(del.sumOf { it.size })}) will be deleted permanently. This cannot be undone.",
+            title = "Delete for good?",
+            text = if (del.size == 1) "“" + nameOf(del[0].originalPath) + "” can't be brought back after this."
+            else "${del.size} items (${formatSize(del.sumOf { it.size })}) can't be brought back after this.",
             confirmLabel = "Delete",
             destructive = true,
             onConfirm = { confirmDelete = null; purge(del) },
@@ -225,8 +226,8 @@ fun TrashScreen(onBack: () -> Unit) {
     if (confirmEmpty) {
         val all = list.orEmpty()
         ConfirmDialog(
-            title = "Empty the recycle bin?",
-            text = "${all.size} items (${formatSize(all.sumOf { it.size })}) will be deleted permanently. This cannot be undone.",
+            title = "Empty the bin?",
+            text = "This frees ${formatSize(all.sumOf { it.size })}. The ${all.size} items in it can't be brought back after this.",
             confirmLabel = "Empty bin",
             destructive = true,
             onConfirm = { confirmEmpty = false; purge(all) },

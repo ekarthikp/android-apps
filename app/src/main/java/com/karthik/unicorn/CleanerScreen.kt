@@ -47,7 +47,7 @@ import kotlinx.coroutines.*
 private enum class CleanFinder(val title: String, val hint: String, val grouped: Boolean) {
     DUPLICATES("Exact copies", "The same file in more than one place", true),
     SIMILAR("Look-alike photos", "Burst shots and near copies", true),
-    JUNK("Junk", "Leftover temporary files, logs and empty folders", false),
+    JUNK("Junk", "Temporary files, logs, empty folders", false),
     OLD_DOWNLOADS("Forgotten downloads", "Not touched for 90 days", false),
     APKS("Used installers", "App files for apps you already have", false),
     LARGE("Big files", "Over 100 MB", false),

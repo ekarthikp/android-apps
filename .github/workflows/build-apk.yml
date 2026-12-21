@@ -21,10 +21,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-      - name: Build release APK
+      - name: Build release APK and store bundle
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace :app:assembleRelease 2>&1 | tee build-log.txt
+          gradle --no-daemon --stacktrace :app:assembleRelease :app:bundleRelease 2>&1 | tee build-log.txt
       - name: Publish result branch
         if: always()
         env:
@@ -34,6 +34,7 @@ jobs:
           OUT_DIR="$(mktemp -d)"
           APK="$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -n 1)"
           if [ -n "$APK" ]; then cp "$APK" "$OUT_DIR/app.apk"; echo ok > "$OUT_DIR/STATUS"; else echo failed > "$OUT_DIR/STATUS"; fi
+          cp app/build/outputs/bundle/release/*.aab "$OUT_DIR/app.aab" 2>/dev/null || true
           echo "$GITHUB_SHA" > "$OUT_DIR/SOURCE_SHA"
           grep -E "^(e: |w: .*deprecat)|What went wrong|error:|FAILED|Could not|Duplicate|Manifest merger" build-log.txt | grep -v "^w: " | head -n 400 > "$OUT_DIR/errors.txt" 2>/dev/null || true
           tail -n 300 build-log.txt > "$OUT_DIR/build-log.txt" 2>/dev/null || true

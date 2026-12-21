@@ -108,7 +108,7 @@ fun AiScreen(filePath: String?, onBack: () -> Unit, onRenamed: (oldPath: String,
         curPath != null -> nameOf(curPath ?: "")
         st.status == GemmaStatus.LOADING -> "Loading..."
         st.status == GemmaStatus.GENERATING -> "Writing..."
-        st.status == GemmaStatus.READY -> "On this phone · " + Gemma.backendInUse
+        st.status == GemmaStatus.READY -> "On this phone, " + Gemma.backendInUse
         else -> "On this phone"
     }
 
@@ -273,7 +273,7 @@ private fun AiSetupPane(current: GemmaState, onChosen: (String) -> Unit) {
             items(found.toList(), key = { x: FileItem -> x.path }) { f: FileItem ->
                 FileRow(
                     item = f,
-                    subtitle = formatSize(f.size) + "  ·  " + parentOf(f.path),
+                    subtitle = formatSize(f.size) + ", " + parentOf(f.path),
                     onClick = { onChosen(f.path) },
                     trailing = { TextButton(onClick = { onChosen(f.path) }) { Text("Use this") } },
                 )

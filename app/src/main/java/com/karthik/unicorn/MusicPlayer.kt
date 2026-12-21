@@ -2,6 +2,8 @@
 
 package com.karthik.unicorn
 
+// check:allow scaleX scaleY
+
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
@@ -10,9 +12,21 @@ import android.media.MediaMetadataRetriever
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.core.graphics.scale
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,17 +44,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,7 +61,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -560,157 +565,147 @@ private fun rememberCover(path: String?, maxPx: Int): ImageBitmap? {
 }
 
 @Composable
-private fun CoverBox(cover: ImageBitmap?, modifier: Modifier, corner: Int, iconFraction: Float) {
-    val accent = LocalExtra.current.accent
-    Box(
-        modifier.clip(RoundedCornerShape(corner.dp)).background(accent.copy(alpha = 0.16f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (cover != null) {
-            Image(bitmap = cover, contentDescription = "Cover art", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        } else {
-            Icon(Ic.Music, contentDescription = null, tint = accent, modifier = Modifier.fillMaxSize(iconFraction))
-        }
+private fun CoverBox(cover: ImageBitmap?, modifier: Modifier, shape: Shape, iconFraction: Float) {
+    val look = LocalLook.current
+    Box(modifier.clip(shape).background(look.accentSoft), contentAlignment = Alignment.Center) {
+        if (cover != null) Image(bitmap = cover, contentDescription = "Cover art", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        else Icon(Ic.Music, contentDescription = null, tint = look.onAccentSoft, modifier = Modifier.fillMaxSize(iconFraction))
     }
 }
 
 /** Slim "now playing" bar. Draws nothing when the queue is empty. */
 @Composable
 fun MusicMiniBar(onExpand: () -> Unit) {
+    val look = LocalLook.current
     val s by MusicPlayer.state.collectAsStateWithLifecycle()
     if (s.queue.isEmpty()) return
     val path = s.queue.getOrNull(s.index)
     val cover = rememberCover(path, 160)
-    Column(Modifier.fillMaxWidth().clickable { onExpand() }) {
-        val f = if (s.durationMs > 0) (s.positionMs.toFloat() / s.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-        LinearProgressIndicator(
-            progress = { f },
-            modifier = Modifier.fillMaxWidth().height(2.dp),
-            color = LocalExtra.current.accent,
-            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            CoverBox(cover, Modifier.size(40.dp), 8, 0.6f)
+    val f = if (s.durationMs > 0) (s.positionMs.toFloat() / s.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+    Column(Modifier.fillMaxWidth().press(shrink = 0.985f) { onExpand() }) {
+        Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            CoverBox(cover, Modifier.size(42.dp), look.chip, 0.6f)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(
-                    s.title.ifEmpty { if (path != null) nameOf(path) else "" },
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    formatDuration(s.positionMs) + " / " + formatDuration(s.durationMs),
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text(s.title.ifEmpty { if (path != null) nameOf(path) else "" }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = look.label)
+                Text(formatDuration(s.positionMs) + " of " + formatDuration(s.durationMs), style = look.figures, maxLines = 1)
             }
-            IconButton(onClick = { MusicPlayer.toggle() }) {
-                Icon(if (s.playing) Ic.Pause else Ic.Play, contentDescription = if (s.playing) "Pause" else "Play")
-            }
-            IconButton(onClick = { MusicPlayer.next() }) { Icon(Ic.SkipNext, contentDescription = "Next") }
-            IconButton(onClick = { MusicPlayer.stop() }) { Icon(Ic.Close, contentDescription = "Stop") }
+            IconButton(onClick = { MusicPlayer.toggle() }) { Icon(if (s.playing) Ic.Pause else Ic.Play, contentDescription = if (s.playing) "Pause" else "Play", tint = look.ink) }
+            IconButton(onClick = { MusicPlayer.next() }) { Icon(Ic.SkipNext, contentDescription = "Next", tint = look.ink) }
+            IconButton(onClick = { MusicPlayer.stop() }) { Icon(Ic.Close, contentDescription = "Stop", tint = look.mute) }
         }
+        Box(Modifier.fillMaxWidth().height(3.dp).background(look.raised)) { Box(Modifier.fillMaxWidth(f).height(3.dp).background(look.accent)) }
     }
 }
 
-/** Full player: cover, tags, seek bar, transport controls, shuffle/repeat and the queue. */
+/** The app's look, in colours taken from a cover. Null until the cover has been read, or when there is none. */
+@Composable
+private fun rememberCoverLook(cover: ImageBitmap?): Look? {
+    val look = LocalLook.current
+    val seed: PaletteSeed? by produceState<PaletteSeed?>(null, cover) {
+        value = if (cover == null) null else withContext(Dispatchers.Default) {
+            try {
+                val b = cover.asAndroidBitmap().scale(64, 64)
+                val px = IntArray(64 * 64)
+                b.getPixels(px, 0, 64, 0, 0, 64, 64)
+                ColorEngine.fromPixels(px)
+            } catch (t: Throwable) { null }
+        }
+    }
+    val s = seed ?: return null
+    return remember(s, look) { Look(ColorEngine.build(s, look.dark, look.c.bg == 0xFF000000.toInt(), look.prefs.contrast, look.prefs.vivid), look.prefs) }
+}
+
+/** Full player, dressed in the cover's colours: cover, horn to seek with, controls and the queue. */
 @Composable
 fun MusicPlayerScreen(onBack: () -> Unit) {
     val s by MusicPlayer.state.collectAsStateWithLifecycle()
-    val opts by MusicPlayer.options.collectAsStateWithLifecycle()
     val path = s.queue.getOrNull(s.index)
-    val accent = LocalExtra.current.accent
+    val cover = rememberCover(path, 1024)
+    val worn = rememberCoverLook(cover)
+    LookTheme(worn ?: LocalLook.current) { PlayerPage(s, path, cover, onBack) }
+}
+
+@Composable
+private fun PlayerPage(s: MusicState, path: String?, cover: ImageBitmap?, onBack: () -> Unit) {
+    val look = LocalLook.current
+    val opts by MusicPlayer.options.collectAsStateWithLifecycle()
     val info by produceState<TrackInfo?>(initialValue = null, path) {
         value = if (path == null) null else withContext(Dispatchers.IO) { MusicPlayer.info(path) }
     }
-    val cover = rememberCover(path, 1024)
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
     val listState = rememberLazyListState()
+    val page: Color by animateColorAsState(look.bg, Motion.fill(), label = "page")
 
-    Scaffold(topBar = { UnicornTopBar("Now playing", onBack, subtitle = if (s.queue.isEmpty()) null else "${s.index + 1} of ${s.queue.size}") }) { pad ->
+    Column(Modifier.fillMaxSize().background(page)) {
+        UnicornTopBar("Now playing", onBack, subtitle = if (s.queue.size < 2) null else "Song ${s.index + 1} of ${s.queue.size}")
         if (s.queue.isEmpty() || path == null) {
-            Box(Modifier.fillMaxSize().padding(pad)) {
-                EmptyState(Ic.Music, "Nothing playing", "Open a song in any folder. Every song in that folder becomes the queue.")
-            }
-        } else LazyColumn(Modifier.fillMaxSize().padding(pad), state = listState) {
-            item {
-                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    CoverBox(cover, Modifier.widthIn(max = 340.dp).fillMaxWidth(0.82f).aspectRatio(1f), 24, 0.45f)
-                    Spacer(Modifier.height(20.dp))
+            EmptyState(Ic.Music, "Nothing playing", "Open a song in any folder. The rest of that folder plays after it.")
+            return@Column
+        }
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 40.dp)) {
+            item(key = "player") {
+                // The cover steps back while paused.
+                val size: Float by animateFloatAsState(if (s.playing) 1f else 0.9f, Motion.move(), label = "cover")
+                Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    CoverBox(cover, Modifier.widthIn(max = 380.dp).fillMaxWidth().aspectRatio(1f).graphicsLayer { scaleX = size; scaleY = size }, look.panelShape, 0.4f)
+                    Spacer(Modifier.height(22.dp))
                     Text(
-                        info?.title ?: splitName(nameOf(path)).first,
-                        fontSize = 21.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onBackground,
+                        info?.title ?: splitName(nameOf(path)).first, style = look.screenTitle.copy(fontSize = 25.sp, lineHeight = 30.sp), textAlign = TextAlign.Center,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
-                    val sub = listOfNotNull(info?.artist?.takeIf { it.isNotEmpty() }, info?.album?.takeIf { it.isNotEmpty() }).joinToString("  ·  ")
-                    Text(
-                        sub.ifEmpty { "Unknown artist" },
-                        fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    val max = s.durationMs.coerceAtLeast(1L).toFloat()
-                    Slider(
-                        value = if (dragging) dragValue else s.positionMs.toFloat().coerceIn(0f, max),
-                        onValueChange = { dragging = true; dragValue = it },
-                        onValueChangeFinished = { MusicPlayer.seekTo(dragValue.toLong()); dragging = false },
-                        valueRange = 0f..max,
+                    val sub = listOfNotNull(info?.artist?.takeIf { it.isNotEmpty() }, info?.album?.takeIf { it.isNotEmpty() }).distinct().joinToString(", ")
+                    if (sub.isNotEmpty()) Text(sub, style = look.body.copy(color = look.mute), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(18.dp))
+                    val max = s.durationMs.coerceAtLeast(1L)
+                    val at = if (dragging) (dragValue * max).toLong() else s.positionMs.coerceIn(0L, max)
+                    HornSeek(
+                        at.toFloat() / max, { v: Float -> dragging = true; dragValue = v }, { MusicPlayer.seekTo((dragValue * max).toLong()); dragging = false },
                         enabled = s.durationMs > 0,
-                        modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(formatDuration(if (dragging) dragValue.toLong() else s.positionMs), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        Text(formatDuration(at), style = look.figures)
                         Spacer(Modifier.weight(1f))
-                        Text(formatDuration(s.durationMs), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(formatDuration(s.durationMs), style = look.figures)
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                        IconButton(onClick = { MusicPlayer.previous() }, modifier = Modifier.size(56.dp)) {
-                            Icon(Ic.SkipPrev, contentDescription = "Previous", modifier = Modifier.size(32.dp))
-                        }
-                        Spacer(Modifier.width(16.dp))
-                        FilledIconButton(
-                            onClick = { MusicPlayer.toggle() },
-                            modifier = Modifier.size(72.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(containerColor = accent),
-                        ) {
-                            Icon(if (s.playing) Ic.Pause else Ic.Play, contentDescription = if (s.playing) "Pause" else "Play", modifier = Modifier.size(40.dp))
-                        }
-                        Spacer(Modifier.width(16.dp))
-                        IconButton(onClick = { MusicPlayer.next() }, modifier = Modifier.size(56.dp)) {
-                            Icon(Ic.SkipNext, contentDescription = "Next", modifier = Modifier.size(32.dp))
-                        }
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        Round(Ic.SkipPrev, "Previous", 58.dp, look.panel, look.ink) { MusicPlayer.previous() }
+                        Round(if (s.playing) Ic.Pause else Ic.Play, if (s.playing) "Pause" else "Play", 78.dp, look.accent, look.onAccent) { MusicPlayer.toggle() }
+                        Round(Ic.SkipNext, "Next", 58.dp, look.panel, look.ink) { MusicPlayer.next() }
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FilterChip(selected = opts.shuffle, onClick = { MusicPlayer.setShuffle(!opts.shuffle) }, label = { Text("Shuffle") })
-                        FilterChip(selected = opts.repeat != MusicRepeat.OFF, onClick = { MusicPlayer.cycleRepeat() }, label = { Text(opts.repeat.label) })
+                    Spacer(Modifier.height(18.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Chip("Shuffle", opts.shuffle, icon = Ic.Shuffle) { MusicPlayer.setShuffle(!opts.shuffle) }
+                        Chip(opts.repeat.label, opts.repeat != MusicRepeat.OFF, icon = Ic.Loop) { MusicPlayer.cycleRepeat() }
                     }
                 }
             }
-            item { SectionTitle("Queue  ·  ${s.queue.size} " + if (s.queue.size == 1) "song" else "songs") }
-            itemsIndexed(s.queue) { i, p ->
+            if (s.queue.size > 1) item(key = "next") { SectionTitle("Up next") }
+            if (s.queue.size > 1) itemsIndexed(s.queue) { i, p ->
                 val current = i == s.index
                 Row(
-                    Modifier.fillMaxWidth()
-                        .background(if (current) accent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.background)
-                        .clickable { MusicPlayer.playAt(i) }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().press(shrink = 0.985f) { MusicPlayer.playAt(i) }.background(if (current) look.accentSoft else Color.Transparent)
+                        .heightIn(min = 54.dp).padding(horizontal = 20.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.width(32.dp), contentAlignment = Alignment.CenterStart) {
-                        if (current && s.playing) Icon(Ic.Music, contentDescription = "Playing", tint = accent, modifier = Modifier.size(18.dp))
-                        else Text("${i + 1}", fontSize = 13.sp, color = if (current) accent else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Box(Modifier.width(34.dp), contentAlignment = Alignment.CenterStart) {
+                        if (current) Dancing(s.playing, Modifier.size(17.dp), look.onAccentSoft) else Text("${i + 1}", style = look.figures)
                     }
                     Text(
-                        splitName(nameOf(p)).first, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp,
-                        fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (current) accent else MaterialTheme.colorScheme.onBackground,
+                        splitName(nameOf(p)).first, maxLines = 1, overflow = TextOverflow.Ellipsis, style = look.name.copy(color = if (current) look.onAccentSoft else look.ink),
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
-            item { Spacer(Modifier.height(24.dp)) }
         }
+    }
+}
+
+@Composable
+private fun Round(icon: ImageVector, desc: String, size: Dp, fill: Color, ink: Color, onClick: () -> Unit) {
+    Box(Modifier.size(size).press(CircleShape, shrink = 0.9f, role = Role.Button, onClick = onClick).background(fill), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = desc, tint = ink, modifier = Modifier.size(size * 0.5f))
     }
 }

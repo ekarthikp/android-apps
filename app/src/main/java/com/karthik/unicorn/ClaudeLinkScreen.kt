@@ -166,7 +166,7 @@ fun ClaudeLinkScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -
                             Text("Last plan: ${claudeCount(j.steps.size)} changes", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             val whenText = if (j.at > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(j.at)) else ""
                             Text(
-                                listOf(nameOf(j.root), whenText).filter { it.isNotEmpty() }.joinToString("  ·  "),
+                                listOf(nameOf(j.root), whenText).filter { it.isNotEmpty() }.joinToString(", "),
                                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -203,7 +203,7 @@ fun ClaudeLinkScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -
             askUndo = false
         } else ConfirmDialog(
             title = "Undo this plan?",
-            text = "Moves and renames go back, new folders are removed if they are empty, tags are restored and items come back from the recycle bin.",
+            text = "Moves and renames go back, new folders are removed if they are empty, tags are restored and items come back from the bin.",
             confirmLabel = "Undo",
             onConfirm = { askUndo = false; runUndo() },
             onDismiss = { askUndo = false },
@@ -225,7 +225,7 @@ fun ClaudeLinkScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -
 @Composable
 private fun ClaudeResultText(r: ClaudeRunResult, doneWord: String) {
     Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-        Text("${claudeCount(r.done)} $doneWord  ·  ${claudeCount(r.skipped)} skipped  ·  ${claudeCount(r.failed)} failed", fontWeight = FontWeight.Medium)
+        Text("${claudeCount(r.done)} $doneWord, ${claudeCount(r.skipped)} skipped, ${claudeCount(r.failed)} failed", fontWeight = FontWeight.Medium)
         if (r.notes.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             for (n in r.notes.take(100)) Text(n, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -277,13 +277,13 @@ private fun ClaudeSendPane(startPath: String, onGoToApply: () -> Unit) {
             val blocked = withContext(Dispatchers.IO) { ClaudeLink.rootCheck(ctx, r) }
             if (blocked != null) {
                 busy = null
-                error = "Choose a folder in your phone's storage (not Android's own folder or the recycle bin)."
+                error = "Choose a folder in your phone's storage (not Android's own folder or the bin)."
                 return@launch
             }
             val m = withContext(Dispatchers.IO) {
                 try {
                     ClaudeLink.buildMap(ctx, opts, { !cancel.get() }) { n, cur ->
-                        busy = OpState("Making the file map", claudeCount(n) + " items  ·  " + cur)
+                        busy = OpState("Making the file map", claudeCount(n) + " items, " + cur)
                     }
                 } catch (t: Throwable) { null }
             }
@@ -318,7 +318,7 @@ private fun ClaudeSendPane(startPath: String, onGoToApply: () -> Unit) {
             Spacer(Modifier.height(6.dp))
             Text(
                 "Unicorn writes a list of the file names in a folder. You give it to an AI app you trust, " +
-                    "it replies with a plan, and you bring that back here in step 2. You see every change before anything happens. Only names are in the list, never what is inside your files.",
+                    "it replies with a plan, and you bring that back here in step 2. You see every change before anything happens. Only names go in the list, unless you add text previews yourself.",
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(6.dp))
@@ -384,7 +384,7 @@ private fun ClaudeSendPane(startPath: String, onGoToApply: () -> Unit) {
                 val parts = ArrayList<String>()
                 parts.add(claudeCount(m.lines) + " lines")
                 parts.add(formatSize(m.text.toByteArray(Charsets.UTF_8).size.toLong()) + " of text")
-                Text(parts.joinToString("  ·  "), fontSize = 14.sp)
+                Text(parts.joinToString(", "), fontSize = 14.sp)
                 Text(
                     claudeCount(m.files) + " files, " + claudeCount(m.folders) + " folders" +
                         (if (m.summarised > 0) ", " + claudeCount(m.summarised) + " folders shown as a summary" else "") +
@@ -849,7 +849,7 @@ private fun ClaudeApplyPane(
         ConfirmDialog(
             title = "Apply these changes?",
             text = "${claudeCount(ticked)} changes in ${p?.root ?: "this folder"}. Nothing is overwritten" +
-                (if (trashCount > 0) ", and ${claudeCount(trashCount)} items go to the recycle bin (not deleted)" else "") +
+                (if (trashCount > 0) ", and ${claudeCount(trashCount)} items go to the bin (not deleted)" else "") +
                 ". You can undo the plan afterwards.",
             confirmLabel = "Apply",
             onConfirm = { askApply = false; apply() },

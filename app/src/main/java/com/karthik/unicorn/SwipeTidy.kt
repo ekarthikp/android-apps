@@ -199,7 +199,7 @@ fun SwipeTidyScreen(vm: ExplorerViewModel, pile: String, onBack: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(look.bg)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { leave() }) { Icon(Ic.Back, contentDescription = "Back", tint = look.ink) }
                 Text("Swipe to tidy", style = look.heading, modifier = Modifier.weight(1f))
                 if (round.said.isNotEmpty()) Btn("Finish", kind = BtnKind.SOFT, small = true) { leaving = true }

@@ -1084,6 +1084,15 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** The bin button in the photo viewer. A photo that can't go to the bin (bin off, or a drive without one) asks first. */
+    fun binFromViewer(path: String, gone: () -> Unit) {
+        viewModelScope.launch {
+            val i = withContext(Dispatchers.IO) { Fs.itemOf(path) } ?: return@launch
+            if (withContext(Dispatchers.IO) { trashableCount(listOf(i)) } == 1) { delete(listOf(i), permanent = false); gone() }
+            else confirmPrompt = ConfirmPrompt("Delete for good?", "“${i.name}” can't be brought back after this.", "Delete") { delete(listOf(i), permanent = true); gone() }
+        }
+    }
+
     fun delete(items: List<FileItem>, permanent: Boolean) {
         if (items.isEmpty()) return
         for (p in panes) p.selection = emptySet()

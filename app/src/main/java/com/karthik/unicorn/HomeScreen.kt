@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +53,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.abs
 
 /** What the home screen shows, kept while the app runs so coming back to it is instant. */
 object HomeData {
@@ -101,6 +103,7 @@ fun HomeScreen(vm: ExplorerViewModel) {
     var arrange: Boolean by remember { mutableStateOf(false) }
 
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), state = rememberLazyListState(), contentPadding = PaddingValues(top = top + 6.dp, bottom = dockRoom())) {
         item(key = "top") {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp).height(56.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -136,6 +139,8 @@ fun HomeScreen(vm: ExplorerViewModel) {
             }
         }
     }
+    StatusShade()
+    }
     if (arrange) ArrangeSheet { arrange = false }
 }
 
@@ -150,9 +155,9 @@ private fun PhoneStorage(vm: ExplorerViewModel, v: Volume) {
     val photos = t?.bytes(FileKind.IMAGE) ?: 0L
     val files = t?.let { x -> FileKind.entries.filter { it != FileKind.VIDEO && it != FileKind.IMAGE }.sumOf { k -> x.bytes(k) } } ?: 0L
     val apps = (v.used - videos - photos - files).coerceAtLeast(0L)
+    val cs = remember(look) { distinctColors(listOf(look.accent, look.kind(FileKind.VIDEO), look.kind(FileKind.IMAGE), look.kind(FileKind.ARCHIVE))) }
     val parts = if (t == null) listOf(HornPart(v.used.toFloat() / total, look.top)) else listOf(
-        HornPart(apps.toFloat() / total, look.accent), HornPart(videos.toFloat() / total, look.kind(FileKind.VIDEO)),
-        HornPart(photos.toFloat() / total, look.kind(FileKind.IMAGE)), HornPart(files.toFloat() / total, look.kind(FileKind.ARCHIVE)),
+        HornPart(apps.toFloat() / total, cs[0]), HornPart(videos.toFloat() / total, cs[1]), HornPart(photos.toFloat() / total, cs[2]), HornPart(files.toFloat() / total, cs[3]),
     )
     Column(Modifier.fillMaxWidth().press(shrink = 0.99f, label = "Browse internal storage") { vm.browsePath(v.path) }.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp)) {
         Text(v.label, style = look.small)
@@ -167,10 +172,10 @@ private fun PhoneStorage(vm: ExplorerViewModel, v: Volume) {
         Spacer(Modifier.height(10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (t != null) {
-                Legend(look.accent, "Apps and system", apps)
-                Legend(look.kind(FileKind.VIDEO), "Videos", videos)
-                Legend(look.kind(FileKind.IMAGE), "Photos", photos)
-                Legend(look.kind(FileKind.ARCHIVE), "Other files", files)
+                Legend(cs[0], "Apps and system", apps)
+                Legend(cs[1], "Videos", videos)
+                Legend(cs[2], "Photos", photos)
+                Legend(cs[3], "Other files", files)
             }
         }
         if (t != null) {
@@ -183,6 +188,22 @@ private fun PhoneStorage(vm: ExplorerViewModel, v: Volume) {
             }
         }
     }
+}
+
+/** Turns colours that are too alike until each part of the gauge can be told from the others. */
+internal fun distinctColors(colors: List<Color>): List<Color> {
+    val out = ArrayList<Oklch>()
+    for (c in colors) {
+        var o = ColorMath.toOklch(argb(c))
+        var turns = 0
+        // Greys (Graphite, Paper) differ by lightness, not hue.
+        while (turns < 8 && out.any { p -> if (o.c < 0.03 || p.c < 0.03) abs(p.l - o.l) < 0.09 && p.c < 0.03 && o.c < 0.03 else ColorMath.hueDistance(p.h, o.h) < 34.0 }) {
+            o = if (o.c < 0.03) Oklch(if (o.l > 0.6) o.l - 0.12 else o.l + 0.12, o.c, o.h) else Oklch(o.l, o.c, (o.h + 38.0) % 360.0)
+            turns++
+        }
+        out.add(o)
+    }
+    return out.map { Color(ColorMath.fromOklch(it.l, it.c, it.h)) }
 }
 
 /** 14,873 -> 15,000: an estimate should not look exact. */
@@ -200,7 +221,7 @@ internal fun roundSize(total: Long): String {
 }
 
 @Composable
-private fun Legend(color: androidx.compose.ui.graphics.Color, label: String, bytes: Long) {
+private fun Legend(color: Color, label: String, bytes: Long) {
     val look = LocalLook.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
@@ -274,8 +295,8 @@ private fun JustIn(vm: ExplorerViewModel) {
             Text("New photos, downloads and saved files show up here.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp))
             return@Column
         }
-        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(156.dp)) {
-            if (list == null) items(4) { Box(Modifier.size(104.dp).clip(look.panelShape).background(look.panel)) }
+        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (list == null) items(4) { Column { Box(Modifier.size(104.dp).clip(look.panelShape).background(look.panel)); Text(" ", style = look.small); Text(" ", style = look.tiny, modifier = Modifier.padding(top = 6.dp)) } }
             else items(list.distinctBy { it.item.path }, key = { f: MediaIndex.Fresh -> f.item.path }) { f: MediaIndex.Fresh ->
                 Column(
                     Modifier.width(104.dp).animateItem().press(look.control, shrink = 0.95f, onLong = { vm.browsePath(f.item.parent); vm.reveal(vm.current, f.item.path) }) {
@@ -354,7 +375,7 @@ private fun Places(vm: ExplorerViewModel) {
     val all = favs + exist
     Column {
         SectionTitle("Places")
-        LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), modifier = Modifier.height(112.dp)) {
+        LazyRow(contentPadding = PaddingValues(horizontal = 14.dp)) {
             items(all, key = { p: String -> p }) { p: String ->
                 Column(
                     Modifier.width(88.dp).animateItem().press(look.control, shrink = 0.95f, onLong = { if (p in favs) { Store.toggleBookmark(p); vm.say("Removed from Places") } }) { vm.browsePath(p) }.padding(vertical = 4.dp),

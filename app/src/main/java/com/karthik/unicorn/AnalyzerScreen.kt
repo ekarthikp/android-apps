@@ -112,7 +112,7 @@ fun AnalyzerScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> 
     LaunchedEffect(root, runId, scanning) {
         while (scanning) {
             val where = progress.current.removePrefix(root).ifEmpty { "/" }
-            progressText = "${progress.files} files  ·  $where"
+            progressText = countLabel(progress.files) + " files, now in " + where
             delay(250)
         }
     }
@@ -133,7 +133,7 @@ fun AnalyzerScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> 
     BackHandler(enabled = cur != root && tab == 0) { cur = parentOf(cur) }
 
     Scaffold(topBar = {
-        UnicornTopBar("Storage map", onBack, subtitle = root, actions = {
+        UnicornTopBar("Storage map", onBack, subtitle = volume?.takeIf { it.path == root }?.label ?: nameOf(root), actions = {
             if (tab == 0) {
                 IconButton(onClick = { asList = !asList }) {
                     Icon(if (asList) Ic.Grid else Ic.ListView, contentDescription = if (asList) "Show map" else "Show list")
@@ -147,11 +147,11 @@ fun AnalyzerScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> 
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (scanning) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    HornProgress(-1f, height = 20.dp)
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "Scanning: $progressText", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp,
+                            progressText, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = { stop.set(true) }) { Text("Cancel") }
@@ -175,10 +175,7 @@ fun AnalyzerScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> 
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
-                TabRow(selectedTabIndex = tab) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Map") })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Largest files") })
-                }
+                Segmented(listOf("Folders", "Biggest files"), tab, Modifier.padding(horizontal = 16.dp)) { i: Int -> tab = i }
                 if (tab == 0) {
                     UsageCard(volume, s, cur)
                     Breadcrumb(root, cur, onGo = { cur = it }, onBrowse = { onBrowse(cur) })
@@ -206,9 +203,8 @@ fun AnalyzerScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> 
                             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                         Text(
-                            "Tap a folder to open it. Long-press for more.", fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                            "Bigger means more room taken. Tap to look inside, hold for more.", style = LocalLook.current.small,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
                         )
                     }
                 } else {
@@ -220,7 +216,7 @@ fun AnalyzerScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> 
                                 val where = f.parent.removePrefix(root).ifEmpty { "/" }
                                 FileRow(
                                     f,
-                                    subtitle = formatSize(f.size) + "  ·  " + where,
+                                    subtitle = formatSize(f.size) + ", " + where,
                                     onClick = { onBrowse(f.parent) },
                                 )
                             }
@@ -244,13 +240,13 @@ fun AnalyzerScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> 
                     m.isDir -> "Folder with ${m.count} files"
                     else -> m.kind.label
                 }
-                Text(formatSize(m.bytes) + "  ·  " + what)
+                Text(formatSize(m.bytes) + ", " + what)
             },
             confirmButton = {
                 TextButton(onClick = {
                     menuFor = null
                     onBrowse(if (m.isDir || m.rest) m.path else parentOf(m.path))
-                }) { Text("Open in browser") }
+                }) { Text("Open the folder") }
             },
             dismissButton = {
                 Row {
@@ -266,62 +262,27 @@ fun AnalyzerScreen(startPath: String, onBack: () -> Unit, onBrowse: (String) -> 
 
 @Composable
 private fun UsageCard(volume: Volume?, scan: StorageScan, cur: String) {
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    val accent = LocalExtra.current.accent
-    val total = volume?.total ?: 0L
-    val used = volume?.used ?: scan.total
-    val frac = if (total > 0) (used.toFloat() / total.toFloat()).coerceIn(0f, 1f) else 0f
-    val kinds: List<Pair<FileKind, Long>> = remember(scan, cur) { scan.kindTotals(cur).take(6) }
+    val look = LocalLook.current
     val here = scan.node(cur)
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(76.dp), contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val stroke = size.minDimension * 0.12f
-                        val tl = Offset(stroke / 2f, stroke / 2f)
-                        val sz = Size(size.width - stroke, size.height - stroke)
-                        drawArc(track, 0f, 360f, false, topLeft = tl, size = sz, style = Stroke(width = stroke))
-                        if (frac > 0f) {
-                            drawArc(accent, -90f, 360f * frac, false, topLeft = tl, size = sz, style = Stroke(width = stroke, cap = StrokeCap.Round))
-                        }
-                    }
-                    Text(
-                        if (total > 0) "${(frac * 100).roundToInt()}%" else "-",
-                        fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(formatSize(used) + " used", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                    if (volume != null && total > 0) {
-                        Text(
-                            formatSize(volume.free) + " free of " + formatSize(total), fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    if (here != null) {
-                        Text(
-                            "This folder: " + formatSize(here.bytes) + " in ${here.files} files", fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-            if (kinds.isNotEmpty()) {
-                Spacer(Modifier.height(12.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for ((k, b) in kinds) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(10.dp).clip(CircleShape).background(kindColor(k)))
-                            Spacer(Modifier.width(6.dp))
-                            Text(k.label + " " + formatSize(b), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
+    val kinds: List<Pair<FileKind, Long>> = remember(scan, cur) { scan.kindTotals(cur).take(6) }
+    val bytes = here?.bytes ?: scan.total
+    val total = kinds.sumOf { it.second }.coerceAtLeast(1L)
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(formatSize(bytes), style = look.screenTitle)
+            Spacer(Modifier.width(9.dp))
+            val n = here?.files ?: scan.fileCount
+            Text("in " + countLabel(n) + (if (n == 1) " file" else " files") + if (volume != null) ", " + formatSize(volume.free) + " free" else "", style = look.small, modifier = Modifier.padding(bottom = 4.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        HornGauge(kinds.map { (k, b) -> HornPart(b.toFloat() / total, look.kind(k)) }, height = 30.dp)
+        if (kinds.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                for ((k, b) in kinds) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(9.dp).clip(RoundedCornerShape(3.dp)).background(look.kind(k)))
+                    Spacer(Modifier.width(6.dp))
+                    Text(k.label + " " + formatSize(b), style = look.small)
                 }
             }
         }
@@ -352,14 +313,14 @@ private fun Breadcrumb(root: String, cur: String, onGo: (String) -> Unit, onBrow
                 val last = i == chain.lastIndex
                 TextButton(onClick = { onGo(p) }, enabled = !last) {
                     Text(
-                        if (i == 0) nameOf(p).ifEmpty { "/" } else nameOf(p), maxLines = 1, fontSize = 13.sp,
+                        if (i == 0) (if (p == Fs.primaryRoot()) "Internal storage" else nameOf(p).ifEmpty { "/" }) else nameOf(p), maxLines = 1, fontSize = 13.sp,
                         fontWeight = if (last) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (last) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
                     )
                 }
             }
         }
-        IconButton(onClick = onBrowse) { Icon(Ic.FolderOpen, contentDescription = "Open in browser") }
+        IconButton(onClick = onBrowse) { Icon(Ic.FolderOpen, contentDescription = "Open the folder") }
     }
 }
 
@@ -392,7 +353,7 @@ private fun MapRow(e: MapEntry, maxBytes: Long, onClick: () -> Unit, onBrowse: (
                 Text("${e.count} files", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        IconButton(onClick = onBrowse) { Icon(Ic.FolderOpen, contentDescription = "Open in browser") }
+        IconButton(onClick = onBrowse) { Icon(Ic.FolderOpen, contentDescription = "Open the folder") }
     }
 }
 
@@ -411,8 +372,9 @@ private fun Treemap(entries: List<MapEntry>, onTap: (MapEntry) -> Unit, onLong: 
         if (box.width <= 0 || box.height <= 0) emptyList()
         else squarify(entries.map { it.bytes.toDouble() }, 0f, 0f, box.width.toFloat(), box.height.toFloat())
     }
-    val nameStyle = TextStyle(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    val sizeStyle = TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
+    val look = LocalLook.current
+    val nameStyle = look.small.copy(fontWeight = FontWeight.Bold)
+    val sizeStyle = look.tiny
     val restColor = MaterialTheme.colorScheme.outline
     Canvas(
         modifier
@@ -428,11 +390,13 @@ private fun Treemap(entries: List<MapEntry>, onTap: (MapEntry) -> Unit, onLong: 
         for (t in tiles) {
             val e = entries[t.index]
             val c = if (e.rest) restColor else kindColor(e.kind)
+            // Dark letters on pale tiles, light ones on dark tiles.
+            val ink = Color(ColorMath.inkOn(argb(c)))
             val w = (t.w - gap).coerceAtLeast(0f)
             val h = (t.h - gap).coerceAtLeast(0f)
             if (w <= 0f || h <= 0f) continue
             drawRoundRect(
-                color = if (e.isDir) c else c.copy(alpha = 0.75f),
+                color = c,
                 topLeft = Offset(t.x + gap / 2f, t.y + gap / 2f),
                 size = Size(w, h),
                 cornerRadius = CornerRadius(corner, corner),
@@ -440,13 +404,13 @@ private fun Treemap(entries: List<MapEntry>, onTap: (MapEntry) -> Unit, onLong: 
             if (w >= minLabelW && h >= minLabelH) {
                 val maxW = (w - pad * 2).toInt().coerceAtLeast(1)
                 val name = measurer.measure(
-                    e.name, style = nameStyle, overflow = TextOverflow.Ellipsis, maxLines = 1,
+                    e.name, style = nameStyle.copy(color = ink), overflow = TextOverflow.Ellipsis, maxLines = 1,
                     constraints = Constraints(maxWidth = maxW),
                 )
                 drawText(name, topLeft = Offset(t.x + gap / 2f + pad, t.y + gap / 2f + pad / 2f))
                 if (h >= minSizeH) {
                     val sz = measurer.measure(
-                        formatSize(e.bytes), style = sizeStyle, overflow = TextOverflow.Ellipsis, maxLines = 1,
+                        formatSize(e.bytes), style = sizeStyle.copy(color = ink), overflow = TextOverflow.Ellipsis, maxLines = 1,
                         constraints = Constraints(maxWidth = maxW),
                     )
                     drawText(sz, topLeft = Offset(t.x + gap / 2f + pad, t.y + gap / 2f + pad / 2f + name.size.height))

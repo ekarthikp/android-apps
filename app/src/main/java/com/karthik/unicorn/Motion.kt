@@ -299,14 +299,17 @@ fun Modifier.glass(g: GlassState?, shape: Shape): Modifier {
     if (g == null || !glassWorks || !look.prefs.glass) return this.clip(shape).background(look.panel).ring(shape)
     val soft = rememberGraphicsLayer()
     var at: Offset by remember { mutableStateOf(Offset.Zero) }
-    val wash = look.panel.copy(alpha = if (look.dark) 0.74f else 0.80f)
+    val wash = look.panel.copy(alpha = if (look.dark) 0.62f else 0.70f)
+    val page = look.bg
     return this
         .onGloballyPositioned { c -> at = c.positionInRoot() }
         .clip(shape)
         .drawBehind {
-            val r = 20f * density
+            val r = 16f * density
             soft.renderEffect = BlurEffect(r, r, TileMode.Clamp)
             soft.record { translate(-at.x, -at.y) { drawLayer(g.layer) } }
+            // The page has no paint of its own behind its text: without this the sharp text would show through the blur.
+            drawRect(page)
             drawLayer(soft)
             drawRect(wash)
         }

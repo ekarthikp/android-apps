@@ -262,7 +262,7 @@ fun ArchiveScreen(path: String, onBack: () -> Unit, onOpenExtracted: (String) ->
     val list: List<ArchiveEntry>? = entries
     val fileCount = list?.count { !it.isDir } ?: 0
     val totalSize = list?.filter { !it.isDir && it.size > 0 }?.sumOf { it.size } ?: 0L
-    val subtitle = if (list == null) null else "${list.size} entries  ·  ${formatSize(totalSize)} unpacked"
+    val subtitle = if (list == null) null else "${list.size} entries, ${formatSize(totalSize)} unpacked"
 
     val childCounts: Map<String, Int> = remember(list) {
         val m = HashMap<String, Int>()
@@ -317,7 +317,7 @@ fun ArchiveScreen(path: String, onBack: () -> Unit, onOpenExtracted: (String) ->
                                     if (n == 1) "1 item" else "$n items"
                                 } else {
                                     val d = formatDate(item.modified)
-                                    if (d.isEmpty()) formatSize(item.size) else formatSize(item.size) + "  ·  " + d
+                                    if (d.isEmpty()) formatSize(item.size) else formatSize(item.size) + ", " + d
                                 }
                                 FileRow(
                                     item = item,

@@ -543,7 +543,7 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
                         val isSel = e.id in selected
                         FileRow(
                             item = item,
-                            subtitle = formatSize(e.size) + "  ·  added " + formatDate(e.added),
+                            subtitle = formatSize(e.size) + ", added " + formatDate(e.added),
                             selected = isSel,
                             onClick = {
                                 if (selecting) selected = if (isSel) selected - e.id else selected + e.id

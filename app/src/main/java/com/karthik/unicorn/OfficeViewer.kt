@@ -221,7 +221,7 @@ private fun subtitleOf(d: OfficeDoc?, sheetIndex: Int): String? = when (d) {
     is OfficeDoc.Slides -> "${d.slides.size} slides"
     is OfficeDoc.Sheets -> d.sheets.getOrNull(sheetIndex)?.let { s ->
         val cols = s.rows.maxOfOrNull { it.size } ?: 0
-        "${s.rows.size} rows  ·  $cols columns"
+        "${s.rows.size} rows, $cols columns"
     }
     is OfficeDoc.Paragraphs -> "${d.blocks.count { it.isNotBlank() }} paragraphs"
     else -> null

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the screen tests and the monkey crash robot on a booted emulator.
 #
-# Usage: bash tools/robot/run_on_emulator.sh <app.apk> <test.apk> <seed dir> <out dir>
+# Usage: bash tools/robot/run_on_emulator.sh <app.apk> <test.apk> <seed dir> <out dir> [shrunk.apk]
 #
 # <seed dir> is the folder make_seed.py wrote to (it holds RobotSeed/).
 # Writes <out>/screen.status and <out>/robot.status (ok or failed), <out>/screen/instrument.txt,
@@ -22,6 +22,7 @@ APP_APK="${1:-}"
 TEST_APK="${2:-}"
 SEED_DIR="${3:-}"
 OUT="${4:-robot-out}"
+MINI="${5:-}"
 
 PKG=com.karthik.unicorn
 TEST_PKG=com.karthik.unicorn.test
@@ -421,5 +422,17 @@ fi
 adb shell am force-stop "$PKG" >>"$LOG" 2>&1
 
 [ "$ROBOT_OK" = yes ] && echo ok > "$OUT/robot.status"
+
+# ---------------------------------------------------------------- the shrunk (store) build
+if [ -n "$MINI" ]; then
+  if [ -f "$MINI" ]; then
+    log "store build: opening one file of each kind, then the robot"
+    device_setup
+    bash "$(dirname "$0")/mini_smoke.sh" "$MINI" "$SEED_DIR" "$OUT" 2>&1 | tail -n 40 | tee -a "$LOG"
+  else
+    mkdir -p "$OUT/mini"; echo "not built" > "$OUT/mini/summary.txt"; echo failed > "$OUT/mini.status"
+  fi
+  log "store build: $(cat "$OUT/mini.status")"
+fi
 log "screen: $(cat "$OUT/screen.status"), robot: $(cat "$OUT/robot.status")"
 [ "$(cat "$OUT/screen.status")" = ok ] && [ "$(cat "$OUT/robot.status")" = ok ]

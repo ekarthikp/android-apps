@@ -152,6 +152,8 @@ def main():
                         review.append(f"{rel}:{ln}:{col}: member '{name}' on a value whose type is unknown here"); continue
                     fails.append(f"{rel}:{ln}:{col}: '{rname}' has no member '{name}'  | {src_line.strip()[:110]}"); continue
                 fails.append(f"{rel}:{ln}:{col}: unresolved '{name}' (missing import, typo, or a project symbol that does not exist)  | {src_line.strip()[:110]}")
+            elif re.search(r"actual type is '([^']+)', but '\1' was expected", msg):
+                review.append(f"{rel}:{ln}:{col}: {msg}")  # the same type twice: an Android type elsewhere in the call is unknown here
             elif re.search(r"type mismatch: actual type is '" + CONCRETE + r"', but '" + CONCRETE + r"' was expected", msg) and not re.search(r"actual type is 'kotlin\.(Any|Nothing|Unit)\??'", msg):
                 fails.append(f"{rel}:{ln}:{col}: {msg}  | {src_line.strip()[:110]}")
             elif any(p in low for p in REAL_PATTERNS):

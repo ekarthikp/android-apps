@@ -129,7 +129,7 @@ private fun Studio(onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(look.bg).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Ic.Back, contentDescription = "Back", tint = look.ink) }
             Text("Theme Studio", style = look.heading, modifier = Modifier.weight(1f))
             IconButton(onClick = {
@@ -438,7 +438,7 @@ private fun ColorSheet(slot: Slot, seed: PaletteSeed, onSeed: (PaletteSeed) -> U
         val friends = remember(slot, seed.accent) { ColorEngine.friends(if (slot == Slot.ACCENT) seed.folder else seed.accent) }
         Text(if (slot == Slot.ACCENT) "Goes well with your folders" else "Goes well with your main colour", style = look.small, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 8.dp))
         FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (f in friends) {
+            for (f in friends.take(7)) {
                 Box(Modifier.size(46.dp).press(CircleShape, shrink = 0.88f, role = Role.Button) { jump(f) }.background(Color(f)).semantics { contentDescription = ColorMath.hex(f) })
             }
         }

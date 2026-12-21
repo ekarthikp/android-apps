@@ -266,6 +266,9 @@ fun Notices(vm: ExplorerViewModel, modifier: Modifier = Modifier) {
         delay(ms.toLong())
         shown = false
     }
+    // Screens without the dock have their own buttons down there. Undo stays in History.
+    val rootNow = vm.dest.root
+    LaunchedEffect(rootNow) { if (!rootNow) shown = false }
     AnimatedVisibility(
         visible = shown && now != null, modifier = modifier,
         enter = fadeIn(Motion.enter()) + slideInVertically(Motion.enter()) { it / 2 },

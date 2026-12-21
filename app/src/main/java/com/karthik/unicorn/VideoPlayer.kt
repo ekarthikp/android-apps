@@ -177,7 +177,7 @@ private fun videoTrackLabel(f: Format, type: Int, n: Int): String {
         parts.add(when (f.channelCount) { 1 -> "mono"; 2 -> "stereo"; 6 -> "5.1"; 8 -> "7.1"; else -> "${f.channelCount} ch" })
     }
     if (parts.isEmpty()) parts.add((if (type == C.TRACK_TYPE_TEXT) "Subtitles " else "Audio ") + n)
-    return parts.joinToString(" · ")
+    return parts.joinToString(", ")
 }
 
 private fun videoTrackChoices(tracks: Tracks): List<VideoTrackChoice> {

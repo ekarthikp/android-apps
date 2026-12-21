@@ -264,7 +264,7 @@ private fun Screen(vm: ExplorerViewModel, d: Dest, desk: BrowserDesk) {
         is Dest.Terminal -> TerminalScreen(startDir = d.dir, onBack = back)
         is Dest.Ai -> AiScreen(filePath = d.file, onBack = back, onRenamed = { old, new -> Store.pathChanged(old, new) })
         is Dest.Music -> MusicPlayerScreen(onBack = back)
-        is Dest.Image -> ImageViewerScreen(paths = d.paths, startIndex = d.index, onBack = back)
+        is Dest.Image -> ImageViewerScreen(paths = d.paths, startIndex = d.index, onBack = back, onDelete = { p, gone -> vm.binFromViewer(p, gone) })
         is Dest.Text -> TextEditorScreen(
             path = d.path, readOnly = d.readOnly, onBack = back, onPreview = { vm.go(Dest.Web(it)) }, onOpenHex = { vm.go(Dest.Hex(it)) },
             onOpenTable = { vm.go(Dest.Office(it)) }, startEditing = d.edit,

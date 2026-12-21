@@ -191,9 +191,9 @@ fun AppsScreen(onBack: () -> Unit, onBrowse: (String) -> Unit) {
         )
     }) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
-            if (!elevated) {
+            if (!elevated && LocalLook.current.prefs.power) {
                 Banner(
-                    "Turn on Shizuku or root in Settings to open Android/data and see every app's files.",
+                    "To open what apps keep in Android/data, turn on Shizuku or root in Settings.",
                     Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
                 )
             }
@@ -385,8 +385,8 @@ private fun DataTab(
                     Text("App data on this phone", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(formatSize(totalData + totalCache), fontSize = 26.sp, fontWeight = FontWeight.SemiBold, color = LocalExtra.current.accent)
                     Text(
-                        "Data ${formatSize(totalData)}  ·  Cache ${formatSize(totalCache)}  ·  ${ranked.size} apps" +
-                            if (loading) "  ·  still counting" else "",
+                        "Data ${formatSize(totalData)}, Cache ${formatSize(totalCache)}, ${ranked.size} apps" +
+                            if (loading) ", still counting" else "",
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -402,7 +402,7 @@ private fun DataTab(
                     Column(Modifier.weight(1f)) {
                         Text(a.label, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp)
                         Text(
-                            "Data ${formatSize(s.data)}  ·  Cache ${formatSize(s.cache)}",
+                            "Data ${formatSize(s.data)}, Cache ${formatSize(s.cache)}",
                             maxLines = 1, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -461,7 +461,7 @@ private fun AppSheet(
                                 "Target SDK ${app.targetSdk}",
                                 if (app.system) "System app" else "User app",
                                 if (!app.enabled) "Disabled" else "",
-                            ).filter { it.isNotEmpty() }.joinToString("  ·  "),
+                            ).filter { it.isNotEmpty() }.joinToString(", "),
                             fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -527,7 +527,7 @@ private fun AppSheet(
                     }
                 }
                 Text(
-                    "Installed ${formatDate(app.firstInstall)}  ·  Updated ${formatDate(app.lastUpdate)}",
+                    "Installed ${formatDate(app.firstInstall)}, Updated ${formatDate(app.lastUpdate)}",
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                 )

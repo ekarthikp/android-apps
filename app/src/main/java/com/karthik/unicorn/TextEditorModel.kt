@@ -75,6 +75,8 @@ class TextDoc(val target: String) {
     var lossy = false
     var surface: DocSurface by mutableStateOf(DocSurface.NONE)
     var editing: Boolean by mutableStateOf(false)
+    /** A tick box was tapped while only reading. The change is saved at once. */
+    var ticking: Boolean by mutableStateOf(false)
     var readOnlyReason: ReadOnlyReason? by mutableStateOf<ReadOnlyReason?>(null)
     var editAnyway: Boolean by mutableStateOf(false)
     var text: String? = null
@@ -88,7 +90,7 @@ class TextDoc(val target: String) {
         get() {
             val r = revision
             val t = saveTick
-            return editing && r >= 0 && t >= 0 && (!undo.isAtSaved() || metaDirty)
+            return (editing || ticking) && r >= 0 && t >= 0 && (!undo.isAtSaved() || metaDirty)
         }
     var baseHash: ByteArray = ByteArray(0)
     var indent = IndentStyle(false, 4)
@@ -151,6 +153,9 @@ object TextEditorPrefs {
     /** Save by itself a moment after typing stops. Notes made in Unicorn Text always do. */
     var autosave: Boolean by mutableStateOf(false)
         private set
+    /** Headings, tick boxes and bold shown in notes, instead of the marks that make them. */
+    var rich: Boolean by mutableStateOf(true)
+        private set
     /** Spelling suggestions and corrections in notes. */
     var spelling: Boolean by mutableStateOf(true)
         private set
@@ -167,6 +172,7 @@ object TextEditorPrefs {
             proseMono = p.getBoolean("proseMono", false)
             autosave = p.getBoolean("autosave", false)
             spelling = p.getBoolean("spelling", true)
+            rich = p.getBoolean("rich", true)
             theme = try { ReadingTheme.valueOf(p.getString("theme", null) ?: "DEFAULT") } catch (t: Throwable) { ReadingTheme.DEFAULT }
             sp = p
         } catch (t: Throwable) { }
@@ -211,6 +217,11 @@ object TextEditorPrefs {
     fun flipAutosave() {
         autosave = !autosave
         try { sp?.edit()?.putBoolean("autosave", autosave)?.apply() } catch (t: Throwable) { }
+    }
+
+    fun flipRich() {
+        rich = !rich
+        try { sp?.edit()?.putBoolean("rich", rich)?.apply() } catch (t: Throwable) { }
     }
 
     fun flipSpelling() {
@@ -336,6 +347,7 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         doc.paged?.close()
         doc.paged = null
         doc.editing = false
+        doc.ticking = false
         doc.surface = DocSurface.NONE
         doc.phase = DocPhase.LOADING
         doc.parked = true
@@ -346,6 +358,7 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
         if (held === doc) held = null
         // Not dirty any more, so the ON_STOP / dispose draft flush does not write the discarded edits back.
         doc.editing = false
+        doc.ticking = false
         doc.loadJob?.cancel()
         doc.paged?.close()
         doc.paged = null
@@ -354,6 +367,7 @@ class TextEditorViewModel(private val appCtx: Application) : AndroidViewModel(ap
     /** Discard: back to the file on disk, in view mode. */
     fun revert(doc: TextDoc) {
         doc.editing = false
+        doc.ticking = false
         load(doc, null, keepPos = true)
     }
 

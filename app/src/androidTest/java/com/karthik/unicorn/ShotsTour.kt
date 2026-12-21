@@ -1,9 +1,13 @@
 package com.karthik.unicorn
 
+// check:allow up down moveBy
+
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.util.Log
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -64,9 +68,23 @@ class ShotsTour {
     private fun tapText(t: String) { wait("text $t") { rule.onAllNodes(hasText(t) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }; rule.onAllNodes(hasText(t) and hasClickAction()).onFirst().performClick(); rule.waitForIdle() }
     private fun tapDesc(t: String) { wait("button $t") { rule.onAllNodes(hasContentDescription(t) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }; rule.onAllNodes(hasContentDescription(t) and hasClickAction()).onFirst().performClick(); rule.waitForIdle() }
     private fun hold(t: String) { wait("row $t") { rule.onAllNodes(hasText(t) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }; rule.onAllNodes(hasText(t) and hasClickAction()).onFirst().performTouchInput { longClick() }; rule.waitForIdle() }
-    private fun back() { ui { act!!.onBackPressedDispatcher.onBackPressed() } }
+    /** A real back press, so an open sheet or menu gets it first. */
+    private fun back() { ins.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(500); rule.waitForIdle() }
     private fun home() { ui { vm().home() }; Thread.sleep(300) }
     private fun at(rel: String) = joinPath(Fs.primaryRoot(), rel)
+
+    /** Runs a command the way adb shell does, and gives back what it printed. */
+    private fun sh(cmd: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand(cmd)).use { it.readBytes().toString(Charsets.UTF_8).trim() }
+
+    private fun tapBox(e: CodeEditText, item: String) {
+        val lay = e.layout ?: return
+        val line = lay.getLineForOffset(e.text.indexOf(item))
+        val x = e.paddingLeft + 12f
+        val y = e.paddingTop + (lay.getLineTop(line) + lay.getLineBottom(line)) / 2f
+        val t = android.os.SystemClock.uptimeMillis()
+        e.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0))
+        e.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, x, y, 0))
+    }
 
     private fun look(palette: String, mode: ThemeMode) = ui { LookStore.update { it.copy(palette = palette) }; Store.update { it.copy(theme = mode) } }
 
@@ -114,16 +132,38 @@ class ShotsTour {
             wait("inside", 20_000) { vm().current.snippets.isNotEmpty() }
             shot("15-inside", 1500)
         }
+        step("sheets") {
+            ui { vm().browsePath(at("Pictures/Lake trip")) }
+            wait("list") { has("Lake 1.jpg") }
+            hold("Lake 1.jpg"); hold("Lake 2.jpg"); hold("Lake 3.jpg")
+            tapText("More"); tapText("Rename all"); shot("52-rename", 1500); back()
+            tapText("More"); tapText("Tag"); shot("53-tags", 900); back()
+            ui { vm().clearSelection(vm().current) }
+            hold("Lake 1.jpg"); tapText("More"); tapText("Details"); shot("54-details", 1500); back()
+            ui { vm().clearSelection(vm().current) }
+        }
         step("copying") {
             home()
-            val big = File(at("Movies"), "Big recording.mov")
-            java.io.RandomAccessFile(big, "rw").use { it.setLength(700L * 1024 * 1024) }
-            ui { vm().sendTo(listOf(Fs.toItem(big)), at("Documents"), false) }
-            Thread.sleep(1100); shot("16-copying", 100)
-            wait("copied", 60_000) { vm().ops.none { it.active } }
-            big.delete(); File(at("Documents"), "Big recording.mov").delete()
+            val op = Op(9999, "Copying 3 files to Elements", true)
+            ui { op.phase = OpPhase.RUNNING; op.total = 1_840_000_000L; op.done = 780_000_000L; op.perSecond = 61_000_000L; op.item = "Big recording.mov"; vm().ops.add(op) }
+            shot("16-copying", 900)
+            rule.onAllNodes(hasText("Copying 3 files", substring = true)).onFirst().performClick(); shot("16-jobs", 1200); back()
+            ui { vm().ops.remove(op) }
         }
-        step("tools") { home(); ui { vm().dock(Dest.Tools) }; shot("17-tools", 900) }
+        step("drive") {
+            home()
+            sh("sm set-virtual-disk true"); Thread.sleep(2500)
+            val disk = sh("sm list-disks").lines().last().trim()
+            sh("sm partition $disk public")
+            wait("the drive in the list", 60_000) { vm().volumes.size > 1 }
+            shot("56-drive-in", 700)
+            ui { vm().browsePath(vm().volumes.last().path) }; shot("57-drive-open", 1500)
+            sh("sm set-virtual-disk false")
+            wait("the drive gone", 60_000) { vm().volumes.size == 1 }
+            shot("58-drive-out", 700)
+            Thread.sleep(3000)
+        }
+        step("tools") { home(); ui { vm().dock(Dest.Tools) }; shot("17-tools", 900); ui { LookStore.update { it.copy(power = true) }; vm().go(Dest.Terminal(at("Documents"))) }; shot("55-terminal", 1500); back(); ui { LookStore.update { it.copy(power = false) } } }
         step("studio") {
             ui { vm().go(Dest.Studio) }; wait("studio") { has("Theme Studio") }; shot("18-studio", 1200)
             tapText("Main colour"); shot("19-colour", 1000); back()
@@ -137,13 +177,17 @@ class ShotsTour {
         step("map") { ui { vm().go(Dest.Analyzer(Fs.primaryRoot())) }; Thread.sleep(3500); shot("26-map", 500); back() }
         step("apps") { ui { vm().go(Dest.Apps) }; Thread.sleep(3500); shot("27-apps", 500); back() }
         step("vault") { ui { vm().go(Dest.Vault) }; shot("28-vault", 1200); back() }
-        step("bin") { ui { vm().go(Dest.Trash) }; shot("29-bin", 900); back() }
+        step("bin") {
+            ui { vm().browsePath(at("Download")) }; wait("list") { has("setup-old-1.tmp") }
+            hold("setup-old-1.tmp"); tapText("Delete"); Thread.sleep(1200)
+            ui { vm().go(Dest.Trash) }; shot("29-bin", 900); back()
+        }
         step("settings") { ui { vm().go(Dest.Settings) }; shot("30-settings", 900); back() }
         step("ai") { ui { vm().go(Dest.Ai(null)) }; shot("31-ai", 900); back() }
         step("claude") { ui { vm().go(Dest.Claude(at("Download"))) }; shot("32-organise", 1200); back() }
         step("text") { ui { vm().go(Dest.Text(at("Documents/Code/hello.py"), false)) }; shot("33-code", 2500); back() }
         step("pdf") { ui { vm().go(Dest.Pdf(at("Download/Invoice March.pdf"))) }; shot("34-pdf", 2500); back() }
-        step("image") { ui { vm().go(Dest.Image((1..5).map { at("Pictures/Lake trip/Lake $it.jpg") }, 1)) }; shot("35-image", 2500); back() }
+        step("image") { ui { vm().go(Dest.Image((1..5).map { at("Pictures/Lake trip/Lake $it.jpg") }, 1)) }; shot("35-image", 2500); rule.onAllNodes(hasContentDescription("Lake 2.jpg")).onFirst().performTouchInput { doubleClick() }; shot("35-image-zoomed", 1500); back() }
         step("office") { ui { vm().go(Dest.Office(at("Documents/Budget 2027.xlsx"))) }; shot("36-sheet", 2500); back(); ui { vm().go(Dest.Office(at("Documents/Work/Project proposal.docx"))) }; shot("37-doc", 2500); back() }
         step("zip") { ui { vm().go(Dest.Archive(at("Download/Wedding photos.zip"))) }; shot("38-zip", 1800); back() }
         step("music") { ui { MusicPlayer.play(ctx, listOf("Slow River", "Night Bus", "Paper Boats").map { at("Music/$it.mp3") }, 0); vm().go(Dest.Music) }; shot("39-music", 3000); home(); shot("40-home-music", 1200); ui { MusicPlayer.stop() } }
@@ -164,8 +208,20 @@ class ShotsTour {
             ui { LookStore.update { it.copy(iconStyle = IconStyle.PAPER, font = FontChoice.UNICORN) } }
             look("opal", ThemeMode.DARK)
         }
+        step("welcome") {
+            ui { act!!.setContent { ThemedActivity(act!!) { WelcomeScreen(vm()) } } }; shot("59-welcome", 1500)
+            sc.recreate(); sc.onActivity { act = it }; Thread.sleep(1500)
+        }
         step("licences") { ui { vm().go(Dest.Licences) }; shot("51-licences", 700); back() }
         sc.close()
+
+        step("save-to") {
+            val i = Intent(ctx, SaveToActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Train times").putExtra(Intent.EXTRA_TEXT, "09:14 to York, platform 3")
+            val a = ActivityScenario.launch<SaveToActivity>(i)
+            wait("folders") { has("Save in") }
+            shot("68-save-to", 1500)
+            a.close()
+        }
 
         step("pad") {
             val pad = ActivityScenario.launch<PadActivity>(Intent(ctx, PadActivity::class.java).setAction(Intent.ACTION_MAIN))
@@ -173,6 +229,9 @@ class ShotsTour {
             shot("60-notes", 1200)
             tapDesc("Start from a template"); shot("61-templates", 700); tapDesc("Start from a template")
             tapText("Packing for Taipei"); shot("62-note", 1800)
+            // Ticks "Rain jacket" with a finger, while only reading.
+            pad.onActivity { a -> findCodeEditText(a.window.decorView)?.let { e -> tapBox(e, "Rain jacket") } }
+            shot("62-note-ticked", 900)
             tapDesc("Edit"); shot("63-note-edit", 2500)
             pad.onActivity { it.onBackPressedDispatcher.onBackPressed() }
             Thread.sleep(600)

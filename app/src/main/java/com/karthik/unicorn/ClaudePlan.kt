@@ -219,7 +219,7 @@ private class ClaudeJsonParser(val s: String, var pos: Int) {
 }
 
 enum class PlanOp(val label: String) {
-    MKDIR("New folders"), MOVE("Moves"), RENAME("Renames"), TAG("Tags"), TRASH("To recycle bin")
+    MKDIR("New folders"), MOVE("Moves"), RENAME("Renames"), TAG("Tags"), TRASH("To the bin")
 }
 
 /** One action exactly as the plan wrote it (fields may be empty). */
@@ -483,7 +483,7 @@ object ClaudePlan {
         name == "." || name == ".." || onlyDots(name) -> "Not a valid name"
         name.toByteArray(Charsets.UTF_8).size > 255 -> "The name is too long"
         badChar(name) != null -> badChar(name)
-        key(name) == TRASH_DIR.lowercase(Locale.ROOT) -> "That name is reserved for the recycle bin"
+        key(name) == TRASH_DIR.lowercase(Locale.ROOT) -> "That name is reserved for the bin"
         else -> null
     }
 
@@ -509,7 +509,7 @@ object ClaudePlan {
             r.toByteArray(Charsets.UTF_8).size > MAX_PATH_BYTES -> "The plan's folder is not valid."
             segs.any { it.isEmpty() || it == "." || it == ".." || onlyDots(it) } -> "The plan's folder is not valid."
             badChar(r) != null -> "The plan's folder is not valid."
-            segs.any { key(it) == TRASH_DIR.lowercase(Locale.ROOT) } -> "The plan points into the recycle bin."
+            segs.any { key(it) == TRASH_DIR.lowercase(Locale.ROOT) } -> "The plan points into the bin."
             Regex("/android(/|$)").containsMatchIn(r.lowercase(Locale.ROOT)) && r.contains("/storage/") -> "The plan points into Android's own folder."
             else -> null
         }
@@ -527,7 +527,7 @@ object ClaudePlan {
         if (r == vr) return null
         val first = r.substring(vr.length + 1).substringBefore('/')
         if (key(first) == "android") return "The plan points into Android's own folder."
-        if (key(first) == TRASH_DIR.lowercase(Locale.ROOT)) return "The plan points into the recycle bin."
+        if (key(first) == TRASH_DIR.lowercase(Locale.ROOT)) return "The plan points into the bin."
         return null
     }
 
@@ -550,7 +550,7 @@ object ClaudePlan {
                 val name = nameRel(a)
                 when {
                     !inside(b) -> "The undo record points outside the folder"
-                    nameRel(bin) != TRASH_DIR || vol.isEmpty() || !a.startsWith("/") -> "The undo record does not point into the recycle bin"
+                    nameRel(bin) != TRASH_DIR || vol.isEmpty() || !a.startsWith("/") -> "The undo record does not point into the bin"
                     name.isEmpty() || name == "." || name == ".." || onlyDots(name) || badChar(name) != null -> "The undo record is not valid"
                     rootProblem(vol) != null || !(b.startsWith("$vol/")) -> "The undo record mixes two storage places"
                     else -> null
@@ -679,9 +679,9 @@ object ClaudePlan {
             when {
                 it.ok && it.path in sources -> it.copy(ok = false, reason = "This item is also moved or renamed by this plan")
                 it.ok && dests.any { d -> under(d, it.path) } ->
-                    it.copy(ok = false, reason = "Another change in this plan puts something in it, so it is not sent to the recycle bin")
+                    it.copy(ok = false, reason = "Another change in this plan puts something in it, so it is not sent to the bin")
                 it.ok && newFolders.any { f -> under(f, it.path) } ->
-                    it.copy(ok = false, reason = "A new folder in this plan is made in it, so it is not sent to the recycle bin")
+                    it.copy(ok = false, reason = "A new folder in this plan is made in it, so it is not sent to the bin")
                 it.ok && !seenTrash.add(it.path) -> it.copy(ok = false, reason = "Already in this plan")
                 else -> it
             }

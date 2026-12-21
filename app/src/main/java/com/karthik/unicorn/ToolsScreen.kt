@@ -1,6 +1,7 @@
 package com.karthik.unicorn
 
 import android.content.Intent
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,6 +30,7 @@ fun ToolsScreen(vm: ExplorerViewModel) {
     val here = vm.current.loc.dirPath ?: root
     val access by Access.state.collectAsStateWithLifecycle()
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = top + 6.dp, bottom = dockRoom())) {
         item(key = "title") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(56.dp), verticalAlignment = Alignment.CenterVertically) { Text("Tools", style = look.screenTitle) }
@@ -77,5 +79,7 @@ fun ToolsScreen(vm: ExplorerViewModel) {
                 ToggleRow("Power tools", "Terminal, app data, device root and hex view", false, Ic.Wrench) { LookStore.update { it.copy(power = true) } }
             }
         }
+    }
+    StatusShade()
     }
 }

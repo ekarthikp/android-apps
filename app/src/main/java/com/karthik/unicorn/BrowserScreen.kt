@@ -326,7 +326,7 @@ private fun SearchHeader(vm: ExplorerViewModel, pane: Pane, desk: BrowserDesk) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Ic.Sparkle, contentDescription = null, tint = look.accent, modifier = Modifier.size(17.dp))
             Spacer(Modifier.width(7.dp))
-            Text("Looking for " + pane.understood.joinToString(", ").replaceFirstChar { it.lowercase() }, style = look.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("Looking for " + pane.understood.joinToString(", ") { u -> if (u.length > 1 && u[1].isUpperCase()) u else u.replaceFirstChar { it.lowercase() } }, style = look.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
     Box(Modifier.fillMaxWidth().height(12.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {

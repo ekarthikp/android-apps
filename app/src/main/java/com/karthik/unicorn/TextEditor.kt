@@ -161,15 +161,9 @@ private fun rememberEditorStyle(prose: Boolean): EditorStyle {
     val numbers = if (prose) TextEditorPrefs.proseNumbers else TextEditorPrefs.numbers
     val mono = if (prose) TextEditorPrefs.proseMono else TextEditorPrefs.mono
     val theme = TextEditorPrefs.theme
-    val face = if (mono) R.font.jetbrains_mono else when (look.prefs.font) {
-        FontChoice.UNICORN -> R.font.atkinson
-        FontChoice.ROUND -> R.font.nunito
-        FontChoice.BOOK -> R.font.literata
-        FontChoice.MONO -> R.font.jetbrains_mono
-        FontChoice.PHONE -> 0
-    }
-    return remember(font, wrap, numbers, mono, theme, look, face) {
-        editorStyleOf(font, wrap, numbers, mono, theme, look.dark, look.accent, look.bg, look.ink, look.mute, look.panel, face)
+    val faces = if (mono) Fonts.monoFiles else Fonts.files(look.prefs.font)
+    return remember(font, wrap, numbers, mono, theme, look, faces) {
+        editorStyleOf(font, wrap, numbers, mono, theme, look.dark, look.accent, look.bg, look.ink, look.mute, look.panel, faces)
     }
 }
 
@@ -201,13 +195,13 @@ fun TextEditorScreen(
         d
     }
     val autosave = note || TextEditorPrefs.autosave
-    val controller: DocController = remember(doc) { DocController(doc, vm) }
+    val controller: DocController = remember(doc) { DocController(doc, vm).also { c -> c.titled = note; c.rich = note || extOf(doc.title) in setOf("md", "markdown") } }
     val activity: ComponentActivity? = remember(ctx) { findComponentActivity(ctx) }
     DisposableEffect(doc) {
         onDispose {
             controller.detach()
             // Switching to another file by a tab does not go through "leave": save what the last second held.
-            if ((note || TextEditorPrefs.autosave) && doc.editing && doc.dirty && !doc.diskChanged) doc.text?.let { t -> vm.save(doc, t, force = false, quiet = true) { } }
+            if ((note || TextEditorPrefs.autosave || doc.ticking) && doc.dirty && !doc.diskChanged) doc.text?.let { t -> vm.save(doc, t, force = false, quiet = true) { } }
             if (activity?.isChangingConfigurations != true) vm.park(doc)
         }
     }
@@ -242,6 +236,7 @@ fun TextEditorScreen(
     var pagedMatches: PagedMatches? by remember { mutableStateOf<PagedMatches?>(null) }
     var pagedCurrent: Int by remember { mutableIntStateOf(-1) }
     var pagedPct: Int by remember { mutableIntStateOf(-1) }
+    var formatted: Boolean by remember { mutableStateOf(TextEditorPrefs.rich) }
     /** Off after an autosave ran into something only the user can answer. */
     var autosaveOk: Boolean by remember(doc) { mutableStateOf(true) }
 
@@ -250,7 +245,7 @@ fun TextEditorScreen(
     val saveCopyLauncher = rememberLauncherForActivityResult(createDoc) { uri: Uri? ->
         if (uri != null) {
             // Unedited: the file's own bytes are copied, so a lossy or mixed-ending file is not rewritten.
-            val text = if (doc.surface == DocSurface.DOCUMENT && doc.editing && doc.dirty) controller.snapshot() else null
+            val text = if (doc.surface == DocSurface.DOCUMENT && doc.dirty) controller.snapshot() else null
             vm.saveCopy(doc, text, uri) { ok ->
                 val a = afterSave
                 afterSave = null
@@ -296,6 +291,7 @@ fun TextEditorScreen(
     }
 
     // Saves a moment after typing stops, and again while there is anything left unsaved.
+    LaunchedEffect(TextEditorPrefs.rich) { if (formatted != TextEditorPrefs.rich) { formatted = TextEditorPrefs.rich; controller.formattingChanged() } }
     LaunchedEffect(doc, autosave, autosaveOk) {
         if (!autosave || !autosaveOk) return@LaunchedEffect
         val edits: Flow<Pair<Long, Boolean>> = snapshotFlow { doc.revision to doc.dirty }
@@ -307,7 +303,7 @@ fun TextEditorScreen(
             }
         }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (autosave && autosaveOk && doc.editing && doc.dirty && !doc.diskChanged) quietSave(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (((autosave && autosaveOk) || !doc.editing) && doc.dirty && !doc.diskChanged) quietSave(null) }
 
     val reader = remember { TextReader(ctx.applicationContext) }
     DisposableEffect(Unit) { onDispose { reader.close() } }
@@ -324,8 +320,9 @@ fun TextEditorScreen(
     }
 
     fun leave(exit: Boolean, action: () -> Unit) {
-        if (doc.editing && doc.dirty && autosave && autosaveOk) quietSave(action)
-        else if (doc.editing && doc.dirty) {
+        // A box ticked while reading is saved without asking, like everything in a note.
+        if (doc.dirty && ((autosave && autosaveOk) || !doc.editing)) quietSave(action)
+        else if (doc.dirty) {
             leaveIsExit = exit
             pendingLeave = action
         } else action()
@@ -370,7 +367,7 @@ fun TextEditorScreen(
     }
 
     fun preview() {
-        val text = if (doc.editing && doc.dirty) controller.snapshot() else null
+        val text = if (doc.dirty) controller.snapshot() else null
         vm.previewFile(doc, text) { p -> onPreview(p) }
     }
 
@@ -395,7 +392,8 @@ fun TextEditorScreen(
     }
 
     SideEffect {
-        controller.onSaveKey = { if (doc.editing && doc.dirty) doSave(false, null) }
+        controller.onSaveKey = { if (doc.dirty) doSave(false, null) }
+        controller.onTick = { if (!doc.editing) quietSave(null) }
         controller.onFindKey = { openFind(false) }
         controller.onGotoKey = { gotoOpen = true }
     }
@@ -428,7 +426,7 @@ fun TextEditorScreen(
             }
             doc.surface == DocSurface.DOCUMENT && controller.hasSelection && !findOpen -> controller.collapseSelection()
             findOpen -> closeFind()
-            doc.editing && doc.dirty -> leave(true, onBack)
+            doc.dirty -> leave(true, onBack)
             else -> onBack()
         }
     }
@@ -465,7 +463,7 @@ fun TextEditorScreen(
             )
         } else {
             Column {
-            TextTopBar(doc, titleText, onBack = { leave(true, onBack) }) {
+            TextTopBar(doc, titleText, note, controller, onBack = { leave(true, onBack) }) {
                 IconButton(onClick = { if (findOpen) closeFind() else openFind(false) }) {
                     Icon(Ic.Search, contentDescription = "Find")
                 }
@@ -514,6 +512,7 @@ fun TextEditorScreen(
                                 TxtMenuItem("Go to line") { close(); gotoOpen = true }
                                 TxtMenuItem("Word wrap", checked = TextEditorPrefs.wrap) { close(); TextEditorPrefs.setWrap(!TextEditorPrefs.wrap) }
                                 TxtMenuItem("Line numbers", checked = numbersOn(doc)) { close(); TextEditorPrefs.flipNumbers(doc.prose) }
+                                if (controller.rich) TxtMenuItem("Formatting", checked = TextEditorPrefs.rich) { close(); TextEditorPrefs.flipRich() }
                                 if (doc.prose) TxtMenuItem("Spelling help", checked = TextEditorPrefs.spelling) { close(); TextEditorPrefs.flipSpelling() }
                                 if (!note) TxtMenuItem("Save as I type", checked = TextEditorPrefs.autosave) { close(); TextEditorPrefs.flipAutosave() }
                                 TxtMenuItem("Larger text") { TextEditorPrefs.setFont(TextEditorPrefs.font + 1f) }
@@ -542,6 +541,7 @@ fun TextEditorScreen(
                                 }
                                 TxtMenuItem("Word wrap", checked = TextEditorPrefs.wrap) { close(); TextEditorPrefs.setWrap(!TextEditorPrefs.wrap) }
                                 TxtMenuItem("Line numbers", checked = numbersOn(doc)) { close(); TextEditorPrefs.flipNumbers(doc.prose) }
+                                if (controller.rich) TxtMenuItem("Formatting", checked = TextEditorPrefs.rich) { close(); TextEditorPrefs.flipRich() }
                                 TxtMenuItem("Typewriter font", checked = monoOn(doc)) { close(); TextEditorPrefs.flipMono(doc.prose) }
                                 TxtMenuItem("Larger text") { TextEditorPrefs.setFont(TextEditorPrefs.font + 1f) }
                                 TxtMenuItem("Smaller text") { TextEditorPrefs.setFont(TextEditorPrefs.font - 1f) }
@@ -707,7 +707,7 @@ fun TextEditorScreen(
 
     // ---------------------------------------------------------------- dialogs
 
-    if (tools) ToolsSheet(controller.hasSelection, onPick = { t -> tools = false; controller.runTool(t) }, onDismiss = { tools = false })
+    if (tools) ToolsSheet(controller.hasSelection, doc.prose, onPick = { t -> tools = false; controller.runTool(t) }, onDismiss = { tools = false })
 
     if (gotoOpen) {
         val total = if (doc.surface == DocSurface.DOCUMENT) (doc.lineStarts?.lineCount ?: 1) else (doc.paged?.lineCount ?: 1)
@@ -896,7 +896,7 @@ fun TextEditorScreen(
             onDismiss = { historyOpen = false },
             onRestore = { v ->
                 historyOpen = false
-                val editorText = if (doc.editing && doc.dirty) controller.snapshot() else null
+                val editorText = if (doc.dirty) controller.snapshot() else null
                 vm.restoreVersion(doc, v, editorText) { }
             },
         )
@@ -907,12 +907,12 @@ fun TextEditorScreen(
 @Composable
 private fun EditorBackHandler(doc: TextDoc, controller: DocController, findOpen: Boolean, lineSelection: Boolean, onBack: () -> Unit) {
     val dirty: Boolean by remember(doc) { derivedStateOf { doc.dirty } }
-    val enabled = lineSelection || findOpen || (doc.surface == DocSurface.DOCUMENT && controller.hasSelection) || (doc.editing && dirty)
+    val enabled = lineSelection || findOpen || (doc.surface == DocSurface.DOCUMENT && controller.hasSelection) || dirty
     BackHandler(enabled = enabled) { onBack() }
 }
 
 @Composable
-private fun TextTopBar(doc: TextDoc, titleText: String?, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) {
+private fun TextTopBar(doc: TextDoc, titleText: String?, note: Boolean, controller: DocController, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit) {
     val dirty: Boolean by remember(doc) { derivedStateOf { doc.dirty } }
     val paged = doc.paged
     val subtitle = when {
@@ -920,9 +920,12 @@ private fun TextTopBar(doc: TextDoc, titleText: String?, onBack: () -> Unit, act
         doc.phase == DocPhase.ERROR -> ""
         doc.editing -> if (dirty) "Edited" else "Editing"
         paged != null && !paged.done -> "Reading the lines…"
+        note -> whenLabel(doc.modified)
         else -> countLabel(if (paged != null) paged.lineCount else doc.lineTotal) + " lines, " + formatSize(doc.size)
     }
-    UnicornTopBar(title = titleText ?: doc.title, onBack = onBack, subtitle = subtitle, actions = actions)
+    // A note shows its title in the page itself; the bar takes over once that has scrolled away.
+    val bare = note && TextEditorPrefs.rich && !controller.titleGone && doc.phase == DocPhase.READY
+    UnicornTopBar(title = if (bare) "" else titleText ?: doc.title, onBack = onBack, subtitle = subtitle, actions = actions)
 }
 
 /** Save button: a leaf, so a keystroke recomposes only this. */
@@ -1135,7 +1138,7 @@ private fun TextStatusBar(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         val paged = doc.paged
-        if (doc.surface == DocSurface.DOCUMENT) {
+        if (doc.surface == DocSurface.DOCUMENT && !doc.prose) {
             val sel = controller.selectedChars
             StatusChip("Ln ${doc.lineOfCursor}, Col ${doc.colOfCursor}" + (if (sel > 0) " ($sel selected)" else ""), onGoto)
         } else if (paged != null) {
@@ -1144,8 +1147,9 @@ private fun TextStatusBar(
             StatusChip("Line ${if (line > 0) line.toString() else "…"} of ${paged.lineCount}", onGoto)
         }
         if (doc.surface == DocSurface.DOCUMENT) WordCount(doc, controller)
-        StatusChip(TextCharsets.label(doc.encoding), onEncoding)
-        Box {
+        // For notes, only what is out of the ordinary.
+        if (!doc.prose || doc.encoding.charset != "UTF-8" || doc.encoding.bom) StatusChip(TextCharsets.label(doc.encoding), onEncoding)
+        if (!doc.prose || doc.ending != LineEnding.LF || doc.mixed) Box {
             StatusChip(doc.ending.label + (if (doc.mixed) " (mixed)" else ""), if (doc.editing) ({ endingMenu = true }) else null)
             DropdownMenu(expanded = endingMenu, onDismissRequest = { endingMenu = false }) {
                 for (e in LineEnding.values()) {
@@ -1156,7 +1160,7 @@ private fun TextStatusBar(
                 }
             }
         }
-        StatusChip(formatSize(doc.size), null)
+        if (!doc.prose) StatusChip(formatSize(doc.size), null)
         val reason = doc.readOnlyReason
         val state = when {
             doc.editing && dirty -> "Edited"
@@ -1188,11 +1192,11 @@ private fun WordCount(doc: TextDoc, controller: DocController) {
 }
 
 @Composable
-private fun ToolsSheet(selection: Boolean, onPick: (TextTool) -> Unit, onDismiss: () -> Unit) {
+private fun ToolsSheet(selection: Boolean, notes: Boolean, onPick: (TextTool) -> Unit, onDismiss: () -> Unit) {
     val look = LocalLook.current
     USheet(onDismiss, "Text tools") {
         Text(if (selection) "Works on the selected text. Undo takes it back." else "Works on the whole text. Select some first to change only that. Undo takes it back.", style = look.small, modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp))
-        for (pair in TextTool.entries.chunked(2)) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (pair in TextTool.entries.filter { it.notes == null || it.notes == notes }.chunked(2)) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (t in pair) Column(
                 Modifier.weight(1f).height(64.dp).press(look.control, shrink = 0.96f, role = Role.Button) { onPick(t) }.background(look.raised).padding(horizontal = 14.dp),
                 verticalArrangement = Arrangement.Center,
@@ -1200,6 +1204,7 @@ private fun ToolsSheet(selection: Boolean, onPick: (TextTool) -> Unit, onDismiss
                 Text(t.label, style = look.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (t.hint.isNotEmpty()) Text(t.hint, style = look.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
         }
     }
 }

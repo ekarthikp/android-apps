@@ -2,6 +2,8 @@ package com.karthik.unicorn
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -71,6 +73,53 @@ class PadScreenTest {
         wait("the editor") { rule.onAllNodes(hasContentDescription("Stop editing")).fetchSemanticsNodes().isNotEmpty() }
         s.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         wait("nothing left behind") { (dir.listFiles()?.size ?: 0) == before }
+        s.close()
+    }
+
+    /** Touches the start of the line with these words, where its tick box or dot is. */
+    private fun touchStart(s: ActivityScenario<PadActivity>, words: String) {
+        s.onActivity { a ->
+            val e = findCodeEditText(a.window.decorView)!!
+            val lay = e.layout
+            val line = lay.getLineForOffset(e.text.indexOf(words))
+            val x = e.paddingLeft + 14f
+            val y = e.paddingTop + (lay.getLineTop(line) + lay.getLineBottom(line)) / 2f
+            val t = SystemClock.uptimeMillis()
+            e.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0))
+            e.dispatchTouchEvent(MotionEvent.obtain(t, t + 50, MotionEvent.ACTION_UP, x, y, 0))
+        }
+        rule.waitForIdle()
+    }
+
+    @Test fun boxTickedWhileReading_isSaved_andStaysInReading() {
+        dir.mkdirs()
+        val f = File(dir, "Zebra list.md")
+        f.writeText("# Zebra list\n\n- [ ] Milk\n- [ ] Eggs\n")
+        val s = open()
+        tap("Zebra list")
+        wait("the note") { var ok = false; s.onActivity { a -> ok = (findCodeEditText(a.window.decorView)?.text?.length ?: 0) > 10 && findCodeEditText(a.window.decorView)?.layout != null }; ok }
+        touchStart(s, "Eggs")
+        wait("the tick on disk") { f.readText() == "# Zebra list\n\n- [ ] Milk\n- [x] Eggs\n" }
+        assertTrue("still reading", rule.onAllNodes(hasContentDescription("Edit")).fetchSemanticsNodes().isNotEmpty())
+        touchStart(s, "Eggs")
+        wait("the tick off again") { f.readText() == "# Zebra list\n\n- [ ] Milk\n- [ ] Eggs\n" }
+        s.close()
+        f.delete()
+    }
+
+    @Test fun oneDelete_takesTheWholeBox_andUndoBringsItBack() {
+        val s = open()
+        tap("New note")
+        type(s, "Zebra food\n- [ ] ")
+        s.onActivity { a ->
+            val e = findCodeEditText(a.window.decorView)!!
+            assertTrue("the box is drawn", e.text.getSpans(0, e.text.length, BoxSpan::class.java).size == 1)
+            e.text.delete(e.text.length - 1, e.text.length)
+            assertEquals("Zebra food\n", e.text.toString())
+            e.controller!!.undo()
+            assertEquals("Zebra food\n- [ ] ", e.text.toString())
+        }
+        s.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         s.close()
     }
 

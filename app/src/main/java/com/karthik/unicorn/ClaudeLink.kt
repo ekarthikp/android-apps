@@ -471,7 +471,7 @@ object ClaudeLink {
                 savedSteps = steps.size
                 savedAt = System.currentTimeMillis()
             }
-            progress(OpState("Applying the plan", "${i + 1} of ${actions.size}  ·  " + nameOf(a.path), 0, 0))
+            progress(OpState("Applying the plan", "${i + 1} of ${actions.size}, " + nameOf(a.path), 0, 0))
             // Never act through a link, whatever the plan says (checked again here, just before acting).
             val linked = withContext(Dispatchers.IO) {
                 val rels = ArrayList<String>()
@@ -540,9 +540,9 @@ object ClaudeLink {
                         val exists = withContext(Dispatchers.IO) { Fs.exists(target) }
                         if (!exists) { skipped++; note("${show(a.path)}: no longer exists"); continue }
                         val can = withContext(Dispatchers.IO) { Trash.canTrash(app, target) }
-                        if (!can) { skipped++; note("${show(a.path)}: cannot go to the recycle bin, left in place"); continue }
+                        if (!can) { skipped++; note("${show(a.path)}: cannot go to the bin, left in place"); continue }
                         val e = withContext(Dispatchers.IO) { Trash.moveToTrash(app, target) }
-                        if (e == null) { skipped++; note("${show(a.path)}: could not be moved to the recycle bin, left in place"); continue }
+                        if (e == null) { skipped++; note("${show(a.path)}: could not be moved to the bin, left in place"); continue }
                         steps.add(ClaudeStep("trash", e.trashPath, e.originalPath, at = e.deletedAt, size = e.size, isDir = e.isDir))
                         done++
                     }
@@ -578,7 +578,7 @@ object ClaudeLink {
         val rev = j.steps.reversed()
         for ((i, s) in rev.withIndex()) {
             if (cancel.get()) { left.addAll(0, rev.subList(i, rev.size).reversed()); break }
-            progress(OpState("Undoing the plan", "${i + 1} of ${rev.size}  ·  " + nameOf(s.a), 0, 0))
+            progress(OpState("Undoing the plan", "${i + 1} of ${rev.size}, " + nameOf(s.a), 0, 0))
             // The undo file is checked again: a damaged or changed record is dropped, never acted on.
             val bad = ClaudePlan.journalStepProblem(j.root, s.kind, s.a, s.b)
                 ?: withContext(Dispatchers.IO) {
@@ -635,7 +635,7 @@ object ClaudeLink {
                     "trash" -> {
                         val e = TrashEntry(s.a, s.b, s.at, s.size, s.isDir)
                         val r = withContext(Dispatchers.IO) { Trash.restore(app, e) }
-                        if (r == null) { failed++; left.add(0, s); notes.add(nameOf(s.b) + ": could not be restored from the recycle bin") }
+                        if (r == null) { failed++; left.add(0, s); notes.add(nameOf(s.b) + ": could not be restored from the bin") }
                         else {
                             if (r != s.b) notes.add(nameOf(s.b) + ": restored as \"${nameOf(r)}\"")
                             done++

@@ -20,6 +20,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -145,6 +149,17 @@ fun whenLabel(ms: Long, now: Long = System.currentTimeMillis()): String {
 /** 1204 -> "1,204" in the phone's own style. */
 fun countLabel(n: Int): String = String.format(Locale.getDefault(), "%,d", n)
 
+/** Keeps the clock readable while a page without a top bar scrolls under it. */
+@Composable
+fun StatusShade(modifier: Modifier = Modifier) {
+    val bg = LocalLook.current.bg
+    val h = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    Column(modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(h).background(bg.copy(alpha = 0.94f)))
+        Box(Modifier.fillMaxWidth().height(10.dp).background(Brush.verticalGradient(listOf(bg.copy(alpha = 0.94f), bg.copy(alpha = 0f)))))
+    }
+}
+
 /** A hairline around a surface: the app's only kind of edge. */
 @Composable
 fun Modifier.ring(shape: Shape, color: Color = LocalLook.current.line): Modifier = this.border(1.dp, color, shape)
@@ -172,7 +187,7 @@ fun UnicornTopBar(
     TopAppBar(
         title = {
             Column(Modifier.padding(start = if (onBack == null) 4.dp else 0.dp)) {
-                Text(title, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, style = look.heading, modifier = Modifier.semantics { heading() })
+                if (title.isNotEmpty()) Text(title, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, style = look.heading, modifier = Modifier.semantics { heading() })
                 if (!subtitle.isNullOrEmpty()) Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = look.small)
             }
         },

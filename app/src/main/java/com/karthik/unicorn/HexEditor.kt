@@ -306,7 +306,7 @@ fun HexEditorScreen(path: String, onBack: () -> Unit) {
         UnicornTopBar(
             title = nameOf(path),
             onBack = onBack,
-            subtitle = if (size < 0) null else formatSize(size) + "  ·  at 0x" + java.lang.Long.toHexString(firstOffset).uppercase().padStart(digits, '0'),
+            subtitle = if (size < 0) null else formatSize(size) + ", at 0x" + java.lang.Long.toHexString(firstOffset).uppercase().padStart(digits, '0'),
         ) {
             IconButton(onClick = { findOpen = !findOpen }) { Icon(Ic.Search, contentDescription = "Search") }
             Box {

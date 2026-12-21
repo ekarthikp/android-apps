@@ -30,9 +30,17 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("app")
             ndk { abiFilters += listOf("arm64-v8a") }
+        }
+        // The release build for the CI emulator: same shrinking, other processor. Never given to anyone.
+        create("mini") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            ndk { abiFilters.clear(); abiFilters += listOf("x86_64") }
         }
         debug {
             signingConfig = signingConfigs.getByName("app")
@@ -54,6 +62,10 @@ android {
             isIncludeAndroidResources = true
         }
         animationsDisabled = true
+    }
+    bundle {
+        // Every language and density in one download: the app is small, and people change phones offline.
+        language { enableSplit = false }
     }
     lint {
         checkReleaseBuilds = false

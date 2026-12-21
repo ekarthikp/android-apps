@@ -1,11 +1,10 @@
-@file:OptIn(ExperimentalTextApi::class)
-
 package com.karthik.unicorn
 
 // check:allow copy
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -19,11 +18,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Density
@@ -112,18 +109,20 @@ class Look(val c: ThemeColors, val prefs: LookPrefs) {
 
 val LocalLook = staticCompositionLocalOf { Look(ColorEngine.build(PalettePresets[0].seed, true), LookPrefs()) }
 
-object Fonts {
-    private fun family(res: Int, vararg weights: Int): FontFamily = FontFamily(
-        weights.map { w ->
-            Font(resId = res, weight = FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
-        },
-    )
+/** Font resources; 0 stands for the phone's own font. */
+data class EditorFaces(val regular: Int, val bold: Int, val title: Int)
 
-    private val gabarito by lazy { family(R.font.gabarito, 500, 700, 800) }
-    private val atkinson by lazy { family(R.font.atkinson, 400, 500, 600, 700) }
-    private val nunito by lazy { family(R.font.nunito, 400, 500, 600, 700, 800) }
-    private val literata by lazy { family(R.font.literata, 400, 500, 600, 700, 800) }
-    val mono: FontFamily by lazy { family(R.font.jetbrains_mono, 400, 500, 600, 700, 800) }
+private val LocalThemed = staticCompositionLocalOf { false }
+
+/** One font file per weight: see tools/design/static_fonts.py for why these are not variable fonts. */
+object Fonts {
+    private fun f(res: Int, weight: Int) = Font(res, FontWeight(weight))
+
+    private val gabarito = FontFamily(f(R.font.gabarito_700, 700), f(R.font.gabarito_800, 800))
+    private val atkinson = FontFamily(f(R.font.atkinson_400, 400), f(R.font.atkinson_500, 500), f(R.font.atkinson_600, 600), f(R.font.atkinson_700, 700))
+    private val nunito = FontFamily(f(R.font.nunito_400, 400), f(R.font.nunito_600, 600), f(R.font.nunito_700, 700), f(R.font.nunito_800, 800))
+    private val literata = FontFamily(f(R.font.literata_400, 400), f(R.font.literata_600, 600), f(R.font.literata_700, 700))
+    val mono: FontFamily = FontFamily(f(R.font.jetbrains_mono_400, 400), f(R.font.jetbrains_mono_600, 600), f(R.font.jetbrains_mono_700, 700))
 
     fun title(f: FontChoice): FontFamily = when (f) {
         FontChoice.UNICORN -> gabarito
@@ -134,6 +133,17 @@ object Fonts {
     }
 
     fun text(f: FontChoice): FontFamily = if (f == FontChoice.UNICORN) atkinson else title(f)
+
+    /** Font resources for the text editor's own view: regular, bold and headings. 0 is the phone's font. */
+    fun files(f: FontChoice): EditorFaces = when (f) {
+        FontChoice.UNICORN -> EditorFaces(R.font.atkinson_400, R.font.atkinson_700, R.font.gabarito_700)
+        FontChoice.ROUND -> EditorFaces(R.font.nunito_400, R.font.nunito_700, R.font.nunito_800)
+        FontChoice.BOOK -> EditorFaces(R.font.literata_400, R.font.literata_700, R.font.literata_700)
+        FontChoice.MONO -> monoFiles
+        FontChoice.PHONE -> EditorFaces(0, 0, 0)
+    }
+
+    val monoFiles = EditorFaces(R.font.jetbrains_mono_400, R.font.jetbrains_mono_700, R.font.jetbrains_mono_700)
 }
 
 /** The colours in use, for code outside composition (thumbnails, notifications, canvas helpers). */
@@ -157,7 +167,14 @@ fun UnicornTheme(mode: ThemeMode = Store.settings.theme, content: @Composable ()
         Look(ColorEngine.build(seed, dark, black, prefs.contrast, prefs.vivid), prefs)
     }
     currentTheme = look.c
+    LookTheme(look, content)
+}
 
+/** Everything below this wears `look`: the app's own, or one made from a song's cover. */
+@Composable
+fun LookTheme(look: Look, content: @Composable () -> Unit) {
+    val dark = look.dark
+    val prefs = look.prefs
     val scheme = remember(look) {
         val base = if (dark) darkColorScheme() else lightColorScheme()
         base.copy(
@@ -198,16 +215,22 @@ fun UnicornTheme(mode: ThemeMode = Store.settings.theme, content: @Composable ()
             headlineSmall = look.heading.copy(fontSize = 22.sp, lineHeight = 27.sp, color = Color.Unspecified),
             titleLarge = look.heading.copy(fontSize = 21.sp, color = Color.Unspecified),
             titleMedium = look.subheading.copy(color = Color.Unspecified), titleSmall = look.label.copy(color = Color.Unspecified),
-            bodyLarge = look.body.copy(color = Color.Unspecified),
-            bodyMedium = look.body.copy(fontSize = 15.sp, lineHeight = 21.sp, color = Color.Unspecified),
+            // Line height follows the letter size, so older screens that set their own size keep good spacing.
+            bodyLarge = look.body.copy(color = Color.Unspecified, lineHeight = 1.4.em),
+            bodyMedium = look.body.copy(fontSize = 15.sp, lineHeight = 1.4.em, color = Color.Unspecified),
             bodySmall = look.small.copy(color = Color.Unspecified),
             labelLarge = look.label.copy(color = Color.Unspecified), labelMedium = look.tiny.copy(color = Color.Unspecified), labelSmall = look.tiny.copy(color = Color.Unspecified),
         )
     }
     val extra = remember(look) { Extra(dark, look.bg, look.ink, look.accent) }
     val d = LocalDensity.current
-    val density = remember(d.density, d.fontScale, prefs.textScale) { Density(d.density, d.fontScale * prefs.textScale) }
-    CompositionLocalProvider(LocalLook provides look, LocalExtra provides extra, LocalDensity provides density) {
-        MaterialTheme(colorScheme = scheme, shapes = shapes, typography = type, content = content)
+    // Inside a theme that already scaled the text, leave the scale alone.
+    val nested = LocalThemed.current
+    val density = remember(d.density, d.fontScale, prefs.textScale, nested) { if (nested) d else Density(d.density, d.fontScale * prefs.textScale) }
+    CompositionLocalProvider(LocalLook provides look, LocalExtra provides extra, LocalDensity provides density, LocalThemed provides true) {
+        MaterialTheme(colorScheme = scheme, shapes = shapes, typography = type) {
+            // Icons and text that name no colour use the page's ink, inside or outside a Surface.
+            CompositionLocalProvider(LocalContentColor provides look.ink, content = content)
+        }
     }
 }

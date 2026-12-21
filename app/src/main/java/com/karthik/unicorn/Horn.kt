@@ -1,6 +1,6 @@
 package com.karthik.unicorn
 
-// check:allow horn
+// check:allow horn size contentDescription setProgress awaitPointerEvent
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -25,6 +25,15 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.setProgress
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
@@ -137,6 +146,57 @@ fun HornProgress(
                     else -> track
                 }
             }
+        }
+    }
+}
+
+/** A seek bar in the shape of the horn. Touch or drag anywhere on it; the ridge being filled is partly lit. */
+@Composable
+fun HornSeek(
+    fraction: Float, onDrag: (Float) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    color: Color = LocalLook.current.accent, track: Color = LocalLook.current.top, height: Dp = 48.dp, ridges: Int = 44, name: String = "Position",
+) {
+    val cache = remember { Ridges() }
+    val drag: (Float) -> Unit by rememberUpdatedState(onDrag)
+    val done: () -> Unit by rememberUpdatedState(onDone)
+    val touch = if (!enabled) Modifier else Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val d = awaitFirstDown()
+            fun at(x: Float) = drag((x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
+            at(d.position.x)
+            d.consume()
+            while (true) {
+                val e = awaitPointerEvent()
+                val c = e.changes.firstOrNull { it.id == d.id } ?: break
+                if (!c.pressed) break
+                if (c.position != c.previousPosition) { at(c.position.x); c.consume() }
+            }
+            done()
+        }
+    }
+    Canvas(
+        modifier.fillMaxWidth().height(height).then(touch).semantics {
+            contentDescription = name
+            progressBarRangeInfo = ProgressBarRangeInfo(fraction.coerceIn(0f, 1f), 0f..1f)
+            if (enabled) setProgress { v: Float -> drag(v.coerceIn(0f, 1f)); done(); true }
+        },
+    ) {
+        val paths = cache.of(size.width, size.height, ridges, 1.6.dp.toPx())
+        val edge = fraction.coerceIn(0f, 1f) * ridges
+        horn(paths) { i -> if (i + 1 <= edge) color else if (i < edge) lerp(track, color, (edge - i).coerceIn(0f, 1f)) else track }
+    }
+}
+
+/** Three bars that dance beside the song that is playing. Still when animations are off or the song is paused. */
+@Composable
+fun Dancing(on: Boolean, modifier: Modifier = Modifier, color: Color = LocalLook.current.accent) {
+    val run = rememberInfiniteTransition(label = "dance")
+    val t: Float by run.animateFloat(0f, 6.2832f, infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Restart), label = "danceT")
+    Canvas(modifier) {
+        val w = size.width / 5f
+        for (i in 0..2) {
+            val h = if (on && Motion.on) 0.35f + 0.3f * (1f + sin(t * (i + 1) + i * 1.7f)) else 0.35f
+            drawRoundRect(color, Offset(i * 2 * w, size.height * (1f - h)), Size(w, size.height * h), CornerRadius(w / 2f, w / 2f))
         }
     }
 }
