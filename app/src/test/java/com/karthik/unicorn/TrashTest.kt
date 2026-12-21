@@ -113,6 +113,55 @@ class TrashTest {
     }
 
     @Test
+    fun afterAReinstall_theBinStillKnowsWhereThingsCameFrom() {
+        val f = TestFiles.file(docs, "Trips/ticket.txt", "platform 9")
+        val e = Trash.moveToTrash(ctx, f.absolutePath)!!
+        ctx.getSharedPreferences("trash", Context.MODE_PRIVATE).edit().clear().commit()
+        val list = Trash.entries(ctx)
+        assertEquals(listOf(f.absolutePath), list.map { it.originalPath })
+        assertEquals(e.deletedAt, list[0].deletedAt)
+        assertEquals(e.trashPath, Trash.entry(ctx, e.trashPath)?.trashPath)
+        assertEquals(f.absolutePath, Trash.restore(ctx, list[0]))
+        assertEquals("platform 9", TestFiles.read(f))
+        assertTrue(Trash.entries(ctx).isEmpty())
+    }
+
+    @Test
+    fun aBinFromAnOlderVersion_isReadFromTheNamesInIt() {
+        val e = Trash.moveToTrash(ctx, TestFiles.file(docs, "ticket.txt", "platform 9").absolutePath)!!
+        ctx.getSharedPreferences("trash", Context.MODE_PRIVATE).edit().clear().commit()
+        assertTrue(File(File(volume, Trash.DIR_NAME), BinNotes.FILE).delete())
+        val list = Trash.entries(ctx)
+        assertEquals(listOf(File(volume, "Download/ticket.txt").absolutePath), list.map { it.originalPath })
+        assertEquals(e.deletedAt, list[0].deletedAt)
+        assertEquals(File(volume, "Download/ticket.txt").absolutePath, Trash.restore(ctx, list[0]))
+    }
+
+    @Test
+    fun whileADriveIsOut_itsBinIsRemembered() {
+        val prefs = ctx.getSharedPreferences("trash", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val card = "/storage/0F1D-9C2A/${Trash.DIR_NAME}/${now}_song.mp3"
+        val lost = "/storage/77AA-0001/${Trash.DIR_NAME}/1000_old.mp3"
+        prefs.edit().putString(card, "$now|/storage/0F1D-9C2A/Music/song.mp3").putString(lost, "1000|/storage/77AA-0001/old.mp3").commit()
+        assertTrue(Trash.entries(ctx).isEmpty())
+        assertTrue(prefs.contains(card))
+        assertFalse(prefs.contains(lost))
+    }
+
+    @Test
+    fun emptying_leavesNoNamesBehind_andOtherPeoplesFilesAlone() {
+        Trash.moveToTrash(ctx, TestFiles.file(docs, "a.txt", "a").absolutePath)!!
+        Trash.moveToTrash(ctx, TestFiles.file(docs, "b.txt", "b").absolutePath)!!
+        val bin = File(volume, Trash.DIR_NAME)
+        val foreign = TestFiles.file(bin, "someone-elses.txt", "x")
+        assertTrue(File(bin, BinNotes.FILE).readText().contains("Documents/a.txt"))
+        assertEquals(2, Trash.empty(ctx))
+        assertFalse(File(bin, BinNotes.FILE).exists())
+        assertTrue(foreign.isFile)
+    }
+
+    @Test
     fun purge_deletesForGood() {
         val dir = TestFiles.folder(docs, "old")
         TestFiles.file(dir, "x/y.bin", "zzz")

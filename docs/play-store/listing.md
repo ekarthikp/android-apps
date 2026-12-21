@@ -49,6 +49,7 @@ MAKE IT YOURS
 • 18 palettes, or pick every colour, or take them from a photo
 • Folder colours and emoji, five fonts, letter sizes, round or square corners, light, dark and black
 • Everything within reach of one thumb, left or right
+• Your setup in one small file: carry colours, tags and places to your next phone
 
 ALSO
 • A vault with a PIN or fingerprint

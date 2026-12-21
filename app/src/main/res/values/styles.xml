@@ -7,4 +7,13 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
+    <!-- The one of these that fits the palette picked in the app is shown while it starts (Android 12 and later). -->
+    <style name="Unicorn.Dark">
+        <item name="android:windowBackground">@color/window_dark</item>
+        <item name="android:colorBackground">@color/window_dark</item>
+    </style>
+    <style name="Unicorn.Light">
+        <item name="android:windowBackground">@color/window_light</item>
+        <item name="android:colorBackground">@color/window_light</item>
+    </style>
 </resources>

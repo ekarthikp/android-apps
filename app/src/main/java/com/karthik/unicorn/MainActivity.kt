@@ -233,6 +233,8 @@ fun AppRoot(vm: ExplorerViewModel) {
     if (jobs) JobsSheet(vm) { jobs = false }
     vm.showProblems?.let { ProblemsSheet(vm, it) }
 
+    vm.setupAsked?.let { s -> SetupSheet(vm, s) }
+
     vm.conflictPrompt?.let { c -> ConflictSheet(c) }
 
     vm.confirmPrompt?.let { c ->

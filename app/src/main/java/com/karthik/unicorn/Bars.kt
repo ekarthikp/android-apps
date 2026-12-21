@@ -1,6 +1,7 @@
 package com.karthik.unicorn
 
 import android.graphics.Color as AndroidColor
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -20,7 +21,14 @@ fun ComponentActivity.themeBars(dark: Boolean) {
 fun ThemedActivity(a: ComponentActivity, content: @Composable () -> Unit) {
     UnicornTheme {
         val dark = LocalLook.current.dark
-        LaunchedEffect(dark) { a.themeBars(dark) }
+        val page: Int = argb(LocalLook.current.bg)
+        LaunchedEffect(dark) {
+            a.themeBars(dark)
+            // What Android shows while Unicorn starts next time: no white flash before a dark page.
+            if (Build.VERSION.SDK_INT >= 31) try { a.splashScreen.setSplashScreenTheme(if (dark) R.style.Unicorn_Dark else R.style.Unicorn_Light) } catch (t: Throwable) { }
+        }
+        // What shows for an instant behind the page: while the phone turns, or a keyboard slides away.
+        LaunchedEffect(page) { a.window.setBackgroundDrawable(ColorDrawable(page)) }
         content()
     }
 }

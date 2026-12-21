@@ -24,8 +24,10 @@
     <!-- Android 13+: lets progress and music notifications show. Asked once; optional -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- hasFragileUserData: Android asks "Keep app data?" when Unicorn is removed, so nobody loses a vault by accident. -->
     <application
         android:allowBackup="false"
+        android:hasFragileUserData="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:largeHeap="true"

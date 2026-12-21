@@ -178,6 +178,8 @@ object TextEditorPrefs {
         } catch (t: Throwable) { }
     }
 
+    fun reload(ctx: Context) { sp = null; init(ctx) }
+
     @JvmName("updateFont") // the private setter of `font` already takes setFont on the JVM
     fun setFont(v: Float) {
         font = v.coerceIn(8f, 32f)

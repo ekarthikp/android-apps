@@ -37,7 +37,7 @@ object Fs {
     } catch (t: Throwable) { "/storage/emulated/0" }
 
     /** Volume roots without sizes: primary first. Includes USB sticks and hard disks, not only SD cards. */
-    private fun roots(ctx: Context): List<String> {
+    internal fun roots(ctx: Context): List<String> {
         val out = ArrayList<String>()
         out.add(primaryRoot())
         for (v in mounted(ctx)) if (v.first !in out) out.add(v.first)

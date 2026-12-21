@@ -257,6 +257,11 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     /** A copy that never finished because the app was killed. */
     var unfinished by mutableStateOf<CopyNote.Note?>(null)
         private set
+    /** A setup file that was tapped or picked, waiting for a yes. */
+    var setupAsked: SetupFile? by mutableStateOf<SetupFile?>(null)
+    /** One found on the phone right after installing, offered on the home screen. */
+    var setupFound: SetupFile? by mutableStateOf<SetupFile?>(null)
+        private set
     private var started = false
     /** Per pane id: the visible list last seen and its paths, so pruning does not rebuild the set on every tap. */
     private val visiblePathSets = HashMap<Int, Pair<List<FileItem>, HashSet<String>>>()
@@ -329,11 +334,50 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 val n = withContext(Dispatchers.IO) { CopyNote.read(ctx) }
                 if (n != null && ops.none { it.big && it.active }) unfinished = n
             }
+            if (LookStore.newHere) offerSetup()
             for (p in panes) load(p)
             later?.let { it(); later = null }
         } else if (dest is Dest.Browser) {
             reloadAll(silent = true)
         }
+    }
+
+    // ---------------------------------------------------------------- a saved setup
+
+    /** Right after installing: a setup file that is already on the phone is offered on the home screen. */
+    fun offerSetup() {
+        viewModelScope.launch {
+            val s: SetupFile? = withContext(Dispatchers.IO) { Setup.find() }
+            if (s == null) LookStore.settledIn() else setupFound = s
+        }
+    }
+
+    fun askSetup(path: String) {
+        viewModelScope.launch {
+            val s: SetupFile? = withContext(Dispatchers.IO) { Setup.open(path) }
+            if (s == null) messages.tryEmit(UiMessage("This setup file is damaged, or from a newer Unicorn", bad = true)) else setupAsked = s
+        }
+    }
+
+    fun lookForSetup() {
+        viewModelScope.launch {
+            val s: SetupFile? = withContext(Dispatchers.IO) { Setup.find() }
+            if (s == null) say("No setup file here yet. Put one in Download, then try again") else setupAsked = s
+        }
+    }
+
+    fun useSetup(s: SetupFile) {
+        val before: SetupContent? = Setup.now(ctx)
+        startFresh()
+        Setup.apply(ctx, s.content, exact = false)
+        reloadAll()
+        messages.tryEmit(UiMessage("Your setup is back", if (before != null) "Undo" else null) { if (before != null) { Setup.apply(ctx, before, exact = true); reloadAll() } })
+    }
+
+    fun startFresh() {
+        setupAsked = null
+        setupFound = null
+        LookStore.settledIn()
     }
 
     /** tell = say it when a drive appeared or went away since the last look. */
@@ -1062,7 +1106,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 if (!o.cb.isActive()) break
                 val ok = try {
                     when (act.kind) {
-                        ActKind.BIN -> Trash.entries(ctx).firstOrNull { it.trashPath == at }?.let { e -> Trash.restore(ctx, e) != null } ?: false
+                        ActKind.BIN -> Trash.entry(ctx, at)?.let { e -> Trash.restore(ctx, e) != null } ?: false
                         ActKind.MOVE, ActKind.RENAME, ActKind.HIDE -> {
                             val item = Fs.itemOf(at)
                             if (item == null) false else {
@@ -1309,6 +1353,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
     /** Opens a file with the right built-in viewer. `siblings` are the items shown around it (for next/previous). */
     fun open(item: FileItem, siblings: List<FileItem>) {
         if (item.isDir) { browsePath(item.path); return }
+        if (item.ext == SetupText.EXT && !item.viaShell) { askSetup(item.path); return }
         // Never list files opened from the vault or from inside an archive.
         if (!isScratch(item.path)) Recents.open(item.path)
         viewModelScope.launch {

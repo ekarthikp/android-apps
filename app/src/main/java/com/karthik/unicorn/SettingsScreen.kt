@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val SHIZUKU_PKG = "moe.shizuku.privileged.api"
 
@@ -66,6 +67,7 @@ fun SettingsScreen(vm: ExplorerViewModel, onBack: () -> Unit) {
     var swipe: Boolean? by remember { mutableStateOf<Boolean?>(null) }
     var why: Boolean by remember { mutableStateOf(false) }
     var forget: Boolean by remember { mutableStateOf(false) }
+    var kept: String? by remember { mutableStateOf<String?>(null) }
 
     Scaffold(containerColor = look.bg, topBar = { UnicornTopBar("Settings", onBack) }) { pad ->
         Column(Modifier.fillMaxSize().below(pad).verticalScroll(rememberScrollState()).padding(endRoom(pad))) {
@@ -99,6 +101,17 @@ fun SettingsScreen(vm: ExplorerViewModel, onBack: () -> Unit) {
                 SettingRow("Unicorn can't go online", "It has no internet permission, no ads and no analytics", Ic.WifiOff)
                 SettingRow("What it's allowed to do", "Each permission, and what it's for", Ic.Policy, onClick = { why = true })
                 SettingRow("Clear recent files and searches", "Also clears the undo history", Ic.Backspace, onClick = { forget = true })
+            }
+
+            SectionTitle("Changing phones")
+            Group {
+                SettingRow("Save my setup", "Colours, tags, places and folder looks in one small file", Ic.Save, onClick = {
+                    scope.launch {
+                        val f: String? = withContext(Dispatchers.IO) { Setup.save(ctx) }
+                        if (f == null) vm.say("Couldn't save it. Is the storage full?") else kept = f
+                    }
+                })
+                SettingRow("Bring a setup back", "From a file you saved here or on another phone", Ic.Inbox, onClick = { vm.lookForSetup() })
             }
 
             SectionTitle("Private AI")
@@ -140,6 +153,11 @@ fun SettingsScreen(vm: ExplorerViewModel, onBack: () -> Unit) {
         SettingRow("Fingerprint", "To unlock the vault. Android does the checking; Unicorn only hears yes or no.", Ic.Fingerprint)
         Text("The internet is not on this list. Without it, nothing can be sent anywhere.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
     }
+    val file = kept
+    if (file != null) SetupSavedSheet(
+        file, onShare = { if (!Opener.share(ctx, listOf(file))) toast(ctx, "No app here can send it") },
+        onShow = { kept = null; vm.browsePath(parentOf(file)); vm.reveal(vm.current, file) }, onDismiss = { kept = null },
+    )
     if (forget) ConfirmDialog(
         "Clear recent files and searches?", "The lists on the home and search screens are emptied. Things done before now can't be undone from History any more. Your files are not touched.", "Clear",
         onConfirm = { forget = false; Recents.clearAll(); scope.launch(Dispatchers.IO) { HistoryLog.clear(ctx) }; vm.say("Cleared") }, onDismiss = { forget = false },

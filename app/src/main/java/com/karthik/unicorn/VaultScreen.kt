@@ -580,7 +580,8 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
             SheetRow(Ic.Compare, if (hasSecond) "Change the second PIN" else "Set a second PIN", "It opens a different vault with nothing secret in it. If someone makes you unlock, use that one. Nothing on screen gives it away.") { flow = PinFlow.SECOND_NEW; flowError = null }
             if (hasSecond) SheetRow(Ic.Delete, "Remove the second PIN", danger = true) { confirmRemoveSecond = true }
         }
-        Text("Double tap the word Vault to lock it in a hurry.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
+        Text("Double tap the word Vault to lock it in a hurry.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp).padding(top = 10.dp))
+        Text("These files live inside Unicorn. Before you remove the app, take them out, or keep its data when Android asks.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
     }
 
     if (confirmRemoveSecond) {

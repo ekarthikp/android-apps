@@ -16,6 +16,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -233,17 +234,24 @@ class ShotsTour {
             ui { LookStore.update { it.copy(iconStyle = IconStyle.PAPER, font = FontChoice.UNICORN) } }
             look("opal", ThemeMode.DARK)
         }
+        step("licences") { ui { vm().go(Dest.Licences) }; shot("51-licences", 700); back() }
+        step("setup") {
+            look("dusk", ThemeMode.DARK)
+            ui {
+                Store.toggleBookmark(at("Documents/Recipes")); Store.toggleBookmark(at("Pictures"))
+                Store.setTag(at("Download/Invoice March.pdf"), 1); Store.setTag(at("Download/Boarding pass LHR.pdf"), 3)
+                vm().go(Dest.Settings)
+            }
+            rule.onAllNodes(hasText("Save my setup") and hasClickAction()).onFirst().performScrollTo().performClick()
+            wait("saved") { has("Your setup is saved") }; shot("76-setup-saved", 1200); back(); back()
+            look("opal", ThemeMode.DARK)
+            ui { vm().lookForSetup() }; wait("offer") { has("Bring this setup back?") }; shot("77-setup-back", 1200); back()
+            home(); ui { vm().offerSetup() }; wait("card") { has("Used Unicorn before?") }; shot("78-setup-card", 1200)
+            ui { vm().startFresh() }
+        }
         step("welcome") {
             ui { act!!.setContent { ThemedActivity(act!!) { WelcomeScreen(vm()) } } }; shot("59-welcome", 1500)
-            sc.recreate(); sc.onActivity { act = it }; rest(1500)
-            sc.onActivity { a ->
-                val r = androidx.core.view.ViewCompat.getRootWindowInsets(a.window.decorView)
-                val c = a.findViewById<android.view.View>(android.R.id.content)
-                Log.i("Shots", "after recreate: nav " + r?.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()) + " ime " + r?.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()) + " content " + c.height + " of " + a.window.decorView.height)
-            }
-            ui { vm().go(Dest.Settings) }; shot("51-settings-again", 900); back()
         }
-        step("licences") { ui { vm().go(Dest.Licences) }; shot("51-licences", 700); back() }
         sc.close()
 
         step("save-to") {

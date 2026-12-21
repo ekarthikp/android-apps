@@ -144,8 +144,19 @@ object LookStore {
         }.toMap()
         sp = p
         phoneSeed = phoneColours(app)
-        if (!p.contains("palette")) save(prefs)
+        if (!p.contains("palette")) {
+            if (!old) p.edit().putBoolean("newHere", true).apply()
+            save(prefs)
+        }
     }
+
+    /** Someone who just installed Unicorn, until they answered (or there was nothing to ask) about a saved setup. */
+    val newHere: Boolean get() = sp?.getBoolean("newHere", false) == true
+
+    fun settledIn() { sp?.edit()?.putBoolean("newHere", false)?.apply() }
+
+    /** The next init reads everything again: the stored values were replaced by a saved setup. */
+    internal fun forget() { sp = null; draft = null }
 
     private inline fun <reified T : Enum<T>> enumIn(name: String?, def: T): T =
         try { if (name == null) def else enumValueOf<T>(name) } catch (e: Exception) { def }

@@ -145,6 +145,13 @@ object Store {
         Motion.init(ctx)
     }
 
+    /** Main thread. Reads everything again after a saved setup was put in place. */
+    fun reload(ctx: Context) {
+        ready = false
+        LookStore.forget()
+        init(ctx)
+    }
+
     private inline fun <reified T : Enum<T>> enumOr(name: String?, def: T): T =
         try { if (name == null) def else enumValueOf<T>(name) } catch (e: Exception) { def }
 

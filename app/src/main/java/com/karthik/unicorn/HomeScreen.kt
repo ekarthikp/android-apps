@@ -120,6 +120,8 @@ fun HomeScreen(vm: ExplorerViewModel) {
         }
         val note = vm.unfinished
         if (note != null) item(key = "note") { UnfinishedCard(vm, note) }
+        val setup = vm.setupFound
+        if (setup != null) item(key = "setup") { Box(Modifier.animateItem()) { SetupCard(vm, setup) } }
 
         for (v in vm.volumes) {
             item(key = "vol:" + v.path) {
