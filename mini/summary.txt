@@ -1,0 +1,29 @@
+Performing Streamed Install
+Success
+ok    OpenActivity one-page.pdf
+ok    OpenActivity gradient.png
+ok    OpenActivity document.docx
+ok    OpenActivity sheet.xlsx
+ok    OpenActivity slides.pptx
+ok    OpenActivity tone.wav
+ok    OpenActivity book.epub
+ok    OpenActivity letter.rtf
+ok    OpenActivity corrupt.epub
+ok    TextEditActivity notes.md
+ok    OpenActivity broken-five.rar
+ok    OpenActivity bundle.tar.gz
+ok    OpenActivity corrupt.tar.gz
+ok    OpenActivity duplicate-names.zip
+ok    OpenActivity empty.zip
+ok    OpenActivity five.rar
+ok    OpenActivity nested-folders.zip
+ok    OpenActivity normal.zip
+ok    OpenActivity not-really.iso
+ok    OpenActivity not-really.zip
+ok    OpenActivity stored-no-compression.zip
+ok    OpenActivity truncated-corrupt.zip
+ok    OpenActivity zip-slip.zip
+Events injected: 2058
+Events injected: 5000
+// Monkey finished
+crashes: 0

@@ -1,0 +1,27 @@
+12-21 18:27:59.604  6029  6029 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-21 18:27:59.609  6029  6029 I AndroidRuntime: Using default boot image
+12-21 18:27:59.609  6029  6029 I AndroidRuntime: Leaving lock profiling enabled
+12-21 18:27:59.686  6029  6029 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-21 18:28:09.372   572   694 I WindowManager: ANR in Window{2d7da4f u0 com.karthik.unicorn/com.karthik.unicorn.PadActivity}. Reason:Input dispatching timed out (2d7da4f com.karthik.unicorn/com.karthik.unicorn.PadActivity (server) is not responding. Waited 5007ms for KeyEvent(deviceId=-1, eventTime=603682000000, source=KEYBOARD, displayId=-1, action=UP, flags=0x00000008, keyCode=DPAD_UP(19), scanCode=0, metaState=0x00000000, repeatCount=0), policyFlags=0x6b000000).
+12-21 18:28:09.398   572   694 I WindowManager: ANR in Window{55d82d5 u0 InputMethod}. Reason:Input dispatching timed out (55d82d5 InputMethod (server) is not responding. Waited 5009ms for TouchModeEvent(inTouchMode=false)).
+12-21 18:28:12.633   572  6065 E ActivityManager: ANR in com.karthik.unicorn (com.karthik.unicorn/.PadActivity)
+12-21 18:28:12.643  6029  6039 W Monkey  : ANR in com.karthik.unicorn (com.karthik.unicorn/.PadActivity)
+12-21 18:28:12.688   572  6065 E ActivityManager: ANR in com.google.android.inputmethod.latin
+12-21 18:28:12.701  6029  6039 W Monkey  : ANR in com.google.android.inputmethod.latin
+12-21 18:28:23.954  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.955  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.957  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.961  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.961  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.962  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.963  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.972  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.973  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.975  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.976  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.978  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.978  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.985  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.987  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:23.987  6029  6029 W Monkey  :   native: #05 pc 000f3352  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+146) (BuildId: 74e467b22a4c3107eac51948743c9977)
+12-21 18:28:25.239  6029  6029 I AndroidRuntime: VM exiting with result code 219.

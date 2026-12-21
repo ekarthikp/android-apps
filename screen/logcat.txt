@@ -1,0 +1,996 @@
+--------- beginning of main
+12-21 18:19:04.553  3498  3498 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-21 18:19:04.556  3498  3498 I AndroidRuntime: Using default boot image
+12-21 18:19:04.556  3498  3498 I AndroidRuntime: Leaving lock profiling enabled
+12-21 18:19:04.639  3498  3498 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-21 18:19:05.139  1428  3407 E gclu    : *~*~*~ Previous channel {0} was garbage collected without being shut down! ~*~*~*
+12-21 18:19:05.139  1428  3407 E gclu    :     Make sure to call shutdown()/shutdownNow()
+12-21 18:19:05.139  1428  3407 E gclu    : java.lang.RuntimeException: ManagedChannel allocation site
+12-21 18:19:05.139  1428  3407 E gclu    : 	at gclt.<init>(:com.google.android.gms@242335041@24.23.35 (190800-646585959):21)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at gclu.<init>(:com.google.android.gms@242335041@24.23.35 (190800-646585959):10)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at gcls.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):244)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at gbvj.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):5)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at anbr.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):59)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at anbi.e(:com.google.android.gms@242335041@24.23.35 (190800-646585959):346)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at anbi.f(:com.google.android.gms@242335041@24.23.35 (190800-646585959):5)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at dhgf.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):39)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at dhfi.c(:com.google.android.gms@242335041@24.23.35 (190800-646585959):7)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at dhfi.a(:com.google.android.gms@242335041@24.23.35 (190800-646585959):3)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at ajis.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):5)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at angs.c(:com.google.android.gms@242335041@24.23.35 (190800-646585959):50)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at angs.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):76)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at anmg.run(:com.google.android.gms@242335041@24.23.35 (190800-646585959):8)
+12-21 18:19:05.139  1428  3407 E gclu    : 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:19:08.606   361   361 E dhcpclient: Unable to send message: Failed to send message: Network is down
+--------- beginning of system
+12-21 18:19:09.228   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:19:09.550  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:19:10.459  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:11.810  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+--------- beginning of kernel
+12-21 18:19:12.447     0     0 E libprocessgroup: Failed to write 1 to /sys/fs/cgroup/uid_1000/pid_3223/cgroup.kill: No such file or directory
+12-21 18:19:12.454     0     0 E libprocessgroup: Failed to open /sys/fs/cgroup/uid_1000/pid_3223/cgroup.procs: No such file or directory
+12-21 18:19:13.261  3592  3592 E id.ext.services: Not starting debugger since process cannot load the jdwp agent.
+12-21 18:19:13.912  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:19:14.609  1411  1886 E native  : E0000 00:00:1797877154.609152    1886 android-decoder-jni.cc:483] Failed to load dynamic LM from /data/user/0/com.google.android.inputmethod.latin/files/personal/blacklist.en_us.list
+12-21 18:19:15.043  3510  3528 I UnicornScreenTest: long-press (Text + InputText + EditableText contains 'before.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:15.159  1411  3608 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[InputMethod]#0) as ready
+12-21 18:19:15.159  1411  3608 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[InputMethod]#1) as ready
+12-21 18:19:15.665  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:15.669  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:19:17.376  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Rename' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:19.157  3510  3528 I UnicornScreenTest: tap (((Text + InputText + EditableText contains 'Rename' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))) && (is enabled)
+12-21 18:19:19.608  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:19:19.768  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:19:19.825  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Tools' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:19:20.540  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'History' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:24.419  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:19:25.241  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:25.664   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:19:26.312  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:19:28.061  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:19:28.669  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:19:28.770  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:19:28.959  3510  3528 I UnicornScreenTest: long-press (Text + InputText + EditableText contains 'old-name.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:29.259  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:30.342  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Rename' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:33.240  3510  3528 I UnicornScreenTest: tap (((Text + InputText + EditableText contains 'Rename' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))) && (is enabled)
+12-21 18:19:34.406  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:19:35.736  1215  3720 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:19:35.736  1215  3720 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:19:35.736  1215  3720 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:19:35.736  1215  3720 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:19:35.736  1215  3720 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:19:35.736  1215  3720 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:19:35.736  1215  3720 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:19:35.736  1215  3720 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:19:35.736  1215  3720 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:19:35.736  1215  3720 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:19:38.280  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Tools' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:19:38.975  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Tools' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:19:39.104   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:19:39.123  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Vault' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:39.584  3510  3528 I UnicornScreenTest: back
+12-21 18:19:39.841  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:19:40.360  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Drives and places' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:42.177  3510  3528 I UnicornScreenTest: back
+12-21 18:19:43.176  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:19:43.228  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Home' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:19:44.944  1215  3756 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:19:44.944  1215  3756 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:19:44.944  1215  3756 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:19:44.944  1215  3756 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:19:44.944  1215  3756 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:19:44.944  1215  3756 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:19:44.944  1215  3756 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:19:44.944  1215  3756 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:19:44.944  1215  3756 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:19:44.944  1215  3756 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:19:47.097  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Images' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:47.924  3510  3528 I UnicornScreenTest: long-press (ContentDescription = 'undo-photo-1797877186615.png' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:48.227  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Delete' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:48.540   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:19:48.607  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Undo' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:50.182  1215  3792 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:19:50.182  1215  3792 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:19:50.182  1215  3792 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:19:50.182  1215  3792 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:19:50.182  1215  3792 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:19:50.182  1215  3792 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:19:50.182  1215  3792 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:19:50.182  1215  3792 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:19:50.182  1215  3792 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:19:50.182  1215  3792 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:19:51.244  1594  2306 E SingleDataFileGroupPop: Failed to add file group 
+12-21 18:19:51.880  1594  2306 E SingleDataFileGroupPop: Failed to add file group 
+12-21 18:19:52.345  3171  3413 E IPCThreadState: Binder transaction failure. id: 236268, BR_*: 29202, error: 0 (Success)
+12-21 18:19:52.346  3171  3413 E JavaBinder: !!! FAILED BINDER TRANSACTION !!!  (parcel size = 488)
+12-21 18:19:52.360   572  1040 E IPCThreadState: Binder transaction failure. id: 236300, BR_*: 29202, error: 0 (Success)
+12-21 18:19:52.363  3171  3413 E SliceManager: Unable to get slice descendants
+12-21 18:19:52.363  3171  3413 E SliceManager: android.os.DeadObjectException: Transaction failed on small parcel; remote process probably died, but this could also be caused by running out of binder buffer space
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at android.os.BinderProxy.transact(BinderProxy.java:586)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at android.content.ContentProviderProxy.call(ContentProviderNative.java:762)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at android.content.ContentProviderClient.call(ContentProviderClient.java:601)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at android.content.ContentProviderClient.call(ContentProviderClient.java:589)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at android.app.slice.SliceManager.getSliceDescendants(SliceManager.java:228)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at wi$$ExternalSyntheticApiModelOutline0.m(D8$$SyntheticClass:56)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at aov.b(PG:7)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at ekh.e(PG:47)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at ekh.d(PG:1)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at ekh.doInBackground(PG:3)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at android.os.AsyncTask$3.call(AsyncTask.java:394)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at android.os.AsyncTask$SerialExecutor$1.run(AsyncTask.java:305)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:19:52.363  3171  3413 E SliceManager: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:19:52.508  3824  3824 E ndroid.settings: Not starting debugger since process cannot load the jdwp agent.
+12-21 18:19:52.662  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: Error during slice index.
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: java.lang.UnsupportedOperationException
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at java.util.AbstractList.add(AbstractList.java:155)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at java.util.AbstractList.add(AbstractList.java:113)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at java.util.AbstractCollection.addAll(AbstractCollection.java:336)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at ekh.e(PG:55)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at ekh.d(PG:1)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at ekh.doInBackground(PG:3)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at android.os.AsyncTask$3.call(AsyncTask.java:394)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at android.os.AsyncTask$SerialExecutor$1.run(AsyncTask.java:305)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:19:52.696  3171  3413 E SliceIndexUpdateTask: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:19:52.981  1594  1744 E MDD     : GddFileGroupPopulator: GDD Sync failed for corpus: GDD_APA_HEAD_SUGGEST, configuration: GddAgsaApaHeadSuggest
+12-21 18:19:52.984  1594  1741 E MDD     : GddFileGroupPopulator: GDD Sync failed for corpus: GDD_APA_BISTO, configuration: GddAgsaApaBisto
+12-21 18:19:52.987  1594  1744 E MDD     : GddFileGroupPopulator: GDD Sync failed for corpus: GDD_APA_HOTWORD_MODEL, configuration: GddAgsaApaHotword
+12-21 18:19:52.995  1594  1744 E MDD     : GddFileGroupPopulator: GDD Sync failed for corpus: GDD_APA_LIGHTWEIGHT_TOKENS, configuration: GddAgsaApaLightweightTokens
+12-21 18:19:53.176  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:53.638   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:19:54.194  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:19:55.775  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:19:56.242  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:19:56.242  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:19:56.280  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:19:56.475  3510  3528 I UnicornScreenTest: long-press (Text + InputText + EditableText contains 'trash-me.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:56.674  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Delete' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:57.074  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Undo' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:57.507  3510  3528 I UnicornScreenTest: long-press (Text + InputText + EditableText contains 'trash-me.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:57.757  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Delete' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:57.990  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Tools' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:19:58.409  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Bin' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:58.779  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'trash-me.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:59.523  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Restore' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:19:59.886   572  1891 E WindowManager: Unknown window type: 1002
+12-21 18:20:00.517  1215  3868 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:20:00.517  1215  3868 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:20:00.517  1215  3868 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:20:00.517  1215  3868 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:20:00.517  1215  3868 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:20:00.517  1215  3868 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:20:00.517  1215  3868 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:20:00.517  1215  3868 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:20:00.517  1215  3868 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:20:00.517  1215  3868 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:20:02.955  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:20:03.358  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:04.291  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:20:04.558   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:20:05.828  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:20:06.335  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:20:06.469  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:20:06.593  3510  3528 I UnicornScreenTest: long-press (Text + InputText + EditableText contains 'copy-me.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:06.889  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Copy' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:07.323  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:07.826  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:20:09.351  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:20:09.755  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:20:10.021  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:20:10.040  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Copy here' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:20:11.871  1215  3914 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:20:11.871  1215  3914 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:20:11.871  1215  3914 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:20:11.871  1215  3914 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:20:11.871  1215  3914 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:20:11.871  1215  3914 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:20:11.871  1215  3914 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:20:11.871  1215  3914 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:20:11.871  1215  3914 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:20:11.871  1215  3914 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:20:12.977   361   361 E dhcpclient: Unable to send message: Failed to send message: Network is down
+12-21 18:20:13.673  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:20:14.474  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:15.384   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:20:15.674  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:20:17.182  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:20:17.576  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:20:17.599  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:20:18.023  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:18.719  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Hidden files' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:20:19.065   572   592 E WindowManager: Unknown window type: 1002
+12-21 18:20:20.070  1215  3945 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:20:20.070  1215  3945 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:20:20.070  1215  3945 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:20:20.070  1215  3945 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:20:20.070  1215  3945 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:20:20.070  1215  3945 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:20:20.070  1215  3945 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:20:20.070  1215  3945 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:20:20.070  1215  3945 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:20:20.070  1215  3945 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:20:22.543  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:20:23.174  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:23.865   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:20:24.380  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:20:25.961  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:20:26.458  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:20:26.459  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:20:26.728  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:20:26.916  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Search' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:30.176  1215  3975 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:20:30.176  1215  3975 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:20:30.176  1215  3975 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:20:30.176  1215  3975 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:20:30.176  1215  3975 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:20:30.176  1215  3975 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:20:30.176  1215  3975 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:20:30.176  1215  3975 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:20:30.176  1215  3975 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:20:30.176  1215  3975 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:20:33.291  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:20:33.705   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:20:34.060  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:34.990  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:20:36.525  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:20:38.904  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:20:38.921  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:20:39.190  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:40.178  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Organise with an AI chat' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:20:40.445   572  1644 E WindowManager: Unknown window type: 1002
+12-21 18:20:40.689  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Apply a plan' (ignoreCase: false) as substring) && (OnClick is defined)
+12-21 18:20:41.844  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Read plan' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:20:43.250  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Yes, this is the right folder' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:43.712  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Apply 2 changes' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:20:45.581  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Apply' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:20:46.524  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Undo this plan' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:20:47.531  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Undo' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:20:48.774  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'OK' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:20:49.011  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:20:49.960  1215  4022 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:20:49.960  1215  4022 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:20:49.960  1215  4022 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:20:49.960  1215  4022 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:20:49.960  1215  4022 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:20:49.960  1215  4022 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:20:49.960  1215  4022 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:20:49.960  1215  4022 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:20:49.960  1215  4022 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:20:49.960  1215  4022 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:20:53.214  4041  4041 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-21 18:20:53.218  4041  4041 I AndroidRuntime: Using default boot image
+12-21 18:20:53.219  4041  4041 I AndroidRuntime: Leaving lock profiling enabled
+12-21 18:20:53.359  4041  4041 D AndroidRuntime: Calling main entry com.android.commands.sm.Sm
+12-21 18:20:53.367  4041  4041 I AndroidRuntime: VM exiting with result code 0.
+12-21 18:20:53.580   173   173 E vold    : Process exited with code: 8
+12-21 18:20:53.697  1514  1818 E FuseDaemon: Leveldb setup is missing for: internal
+12-21 18:20:53.702  1514  1818 E FuseDaemon: Leveldb setup is missing for: external_primary
+12-21 18:20:53.705  1514  1818 E FuseDaemon: Leveldb setup is missing for: ownership
+12-21 18:20:54.111   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:20:55.934  4061  4061 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-21 18:20:55.937  4061  4061 I AndroidRuntime: Using default boot image
+12-21 18:20:55.937  4061  4061 I AndroidRuntime: Leaving lock profiling enabled
+12-21 18:20:56.016  4061  4061 D AndroidRuntime: Calling main entry com.android.commands.sm.Sm
+12-21 18:20:56.018  4061  4061 I AndroidRuntime: VM exiting with result code 0.
+12-21 18:20:56.080  4074  4074 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-21 18:20:56.083  4074  4074 I AndroidRuntime: Using default boot image
+12-21 18:20:56.083  4074  4074 I AndroidRuntime: Leaving lock profiling enabled
+12-21 18:20:56.161  4074  4074 D AndroidRuntime: Calling main entry com.android.commands.sm.Sm
+12-21 18:20:58.192  4074  4074 I AndroidRuntime: VM exiting with result code 0.
+12-21 18:20:59.736  4108  4108 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-21 18:20:59.743  4108  4108 I AndroidRuntime: Using default boot image
+12-21 18:20:59.743  4108  4108 I AndroidRuntime: Leaving lock profiling enabled
+12-21 18:20:59.856  4108  4108 D AndroidRuntime: Calling main entry com.android.commands.sm.Sm
+12-21 18:20:59.900  4108  4108 I AndroidRuntime: VM exiting with result code 0.
+12-21 18:21:00.313   173   178 E vold    : Failed to find volume public:7,345: Success
+12-21 18:21:00.314   572   706 E StorageManagerService: Failed to find volume public:7,345
+12-21 18:21:00.314   572   706 E StorageManagerService: android.os.ServiceSpecificException: Failed to find volume public:7,345 (code 0)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3256)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at android.os.Parcel.createException(Parcel.java:3226)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at android.os.Parcel.readException(Parcel.java:3209)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at android.os.Parcel.readException(Parcel.java:3151)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at android.os.IVold$Stub$Proxy.mount(IVold.java:1673)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at com.android.server.StorageManagerService.mount(StorageManagerService.java:2358)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at com.android.server.StorageManagerService.-$$Nest$mmount(StorageManagerService.java:0)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at com.android.server.StorageManagerService$StorageManagerServiceHandler.handleMessage(StorageManagerService.java:765)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at android.os.Handler.dispatchMessage(Handler.java:107)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at android.os.Looper.loopOnce(Looper.java:232)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at android.os.Looper.loop(Looper.java:317)
+12-21 18:21:00.314   572   706 E StorageManagerService: 	at android.os.HandlerThread.run(HandlerThread.java:85)
+12-21 18:21:00.429  1514  1818 E FuseDaemon: Leveldb setup is missing for: internal
+12-21 18:21:00.433  1514  1818 E FuseDaemon: Leveldb setup is missing for: external_primary
+12-21 18:21:00.435  1514  1818 E FuseDaemon: Leveldb setup is missing for: ownership
+12-21 18:21:00.997  4129  4129 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-21 18:21:01.002  4129  4129 I AndroidRuntime: Using default boot image
+12-21 18:21:01.002  4129  4129 I AndroidRuntime: Leaving lock profiling enabled
+12-21 18:21:01.121  4129  4129 D AndroidRuntime: Calling main entry com.android.commands.sm.Sm
+12-21 18:21:01.129  4129  4129 I AndroidRuntime: VM exiting with result code 0.
+12-21 18:21:02.009  1215  4151 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:21:02.009  1215  4151 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:21:02.009  1215  4151 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:21:02.009  1215  4151 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:21:02.009  1215  4151 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:21:02.009  1215  4151 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:21:02.009  1215  4151 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:21:02.009  1215  4151 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:21:02.009  1215  4151 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:21:02.009  1215  4151 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:21:02.205  1514  1818 E FuseDaemon: Leveldb setup is missing for: internal
+12-21 18:21:02.450  1514  1818 E FuseDaemon: Leveldb setup is missing for: external_primary
+12-21 18:21:02.497  1514  1818 E FuseDaemon: Leveldb setup is missing for: ownership
+12-21 18:21:05.703  1215  4181 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:21:05.703  1215  4181 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:21:05.703  1215  4181 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:21:05.703  1215  4181 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:21:05.703  1215  4181 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:21:05.703  1215  4181 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:21:05.703  1215  4181 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:21:05.703  1215  4181 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:21:05.703  1215  4181 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:21:05.703  1215  4181 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:21:07.880  3510  3566 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[MainActivity]#34) as ready
+12-21 18:21:09.067   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:21:10.190  1215  4195 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:21:10.190  1215  4195 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:21:10.190  1215  4195 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:21:10.190  1215  4195 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:21:10.190  1215  4195 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:21:10.190  1215  4195 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:21:10.190  1215  4195 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:21:10.190  1215  4195 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:21:10.190  1215  4195 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:21:10.190  1215  4195 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:21:13.847   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:21:16.055   361   361 E dhcpclient: Unable to send message: Failed to send message: Network is down
+12-21 18:21:16.495  3649  3670 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[InstrumentationActivityInvoker$EmptyActivity]#26) as ready
+12-21 18:21:16.495  3649  3670 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[InstrumentationActivityInvoker$EmptyActivity]#27) as ready
+12-21 18:21:16.746  1215  4232 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:21:16.746  1215  4232 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:21:16.746  1215  4232 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:21:16.746  1215  4232 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:21:16.746  1215  4232 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:21:16.746  1215  4232 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:21:16.746  1215  4232 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:21:16.746  1215  4232 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:21:16.746  1215  4232 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:21:16.746  1215  4232 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:21:20.811  1215  4271 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:21:20.811  1215  4271 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:21:20.811  1215  4271 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:21:20.811  1215  4271 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:21:20.811  1215  4271 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:21:20.811  1215  4271 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:21:20.811  1215  4271 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:21:20.811  1215  4271 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:21:20.811  1215  4271 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:21:20.811  1215  4271 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:21:21.105  3649  3670 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[InstrumentationActivityInvoker$EmptyActivity]#28) as ready
+12-21 18:21:21.105  3649  3670 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[InstrumentationActivityInvoker$EmptyActivity]#29) as ready
+12-21 18:21:22.654  1215  4271 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:21:22.654  1215  4271 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:21:22.654  1215  4271 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:21:22.654  1215  4271 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:21:22.654  1215  4271 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:21:22.654  1215  4271 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:21:22.654  1215  4271 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:21:22.654  1215  4271 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:21:22.654  1215  4271 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:21:22.654  1215  4271 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:21:24.314  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:21:25.069   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:21:27.281  1215  4325 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:21:27.281  1215  4325 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:21:27.281  1215  4325 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:21:27.281  1215  4325 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:21:27.281  1215  4325 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:21:27.281  1215  4325 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:21:27.281  1215  4325 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:21:27.281  1215  4325 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:21:27.281  1215  4325 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:21:27.281  1215  4325 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:21:30.885  1215  4339 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:21:30.885  1215  4339 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:21:30.885  1215  4339 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:21:30.885  1215  4339 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:21:30.885  1215  4339 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:21:30.885  1215  4339 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:21:30.885  1215  4339 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:21:30.885  1215  4339 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:21:30.885  1215  4339 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:21:30.885  1215  4339 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:21:33.375   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:21:36.359  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:21:39.191  1215  4398 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:21:39.191  1215  4398 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:21:39.191  1215  4398 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:21:39.191  1215  4398 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:21:39.191  1215  4398 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:21:39.191  1215  4398 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:21:39.191  1215  4398 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:21:39.191  1215  4398 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:21:39.191  1215  4398 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:21:39.191  1215  4398 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:21:41.518  3510  3566 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[MainActivity]#48) as ready
+12-21 18:21:41.523  3510  3566 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[MainActivity]#49) as ready
+12-21 18:21:42.752   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:22:20.170   361   361 E dhcpclient: Unable to send message: Failed to send message: Network is down
+12-21 18:23:04.968  1215  4461 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:23:04.968  1215  4461 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:23:04.968  1215  4461 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:23:04.968  1215  4461 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:23:04.968  1215  4461 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:23:04.968  1215  4461 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:23:04.968  1215  4461 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:23:04.968  1215  4461 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:23:04.968  1215  4461 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:23:04.968  1215  4461 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:23:09.086   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:23:19.492  1215  4490 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:23:19.492  1215  4490 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:23:19.492  1215  4490 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:23:19.492  1215  4490 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:23:19.492  1215  4490 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:23:19.492  1215  4490 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:23:19.492  1215  4490 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:23:19.492  1215  4490 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:23:19.492  1215  4490 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:23:19.492  1215  4490 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:23:21.349  1514  4508 E PickerDbFacade: Could not get first date taken millis for media id: 1000003216
+12-21 18:23:21.962  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Settings' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:22.559  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains 'Save my setup' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:23.480   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:23:23.711  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Show the file' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:24.191  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:23:24.242  3510  3528 I UnicornScreenTest: back
+12-21 18:23:24.361   361   361 E dhcpclient: Unable to send message: Failed to send message: Network is down
+12-21 18:23:24.631  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Unicorn setup.unicorn' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:26.007  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Bring it back' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:26.301  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Undo' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:27.691  1215  4532 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:23:27.691  1215  4532 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:23:27.691  1215  4532 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:23:27.691  1215  4532 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:23:27.691  1215  4532 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:23:27.691  1215  4532 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:23:27.691  1215  4532 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:23:27.691  1215  4532 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:23:27.691  1215  4532 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:23:27.691  1215  4532 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:23:29.944  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:23:30.591  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:31.508  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:23:31.852   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:23:33.309  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:23:33.849  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:23:33.936  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:23:34.057  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'draft.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:34.711  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Edit' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:39.191  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Restore' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:40.054   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:23:40.630  3510  3520 E FrameEvents: addRelease: Did not find frame.
+12-21 18:23:41.375  1215  4571 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:23:41.375  1215  4571 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:23:41.375  1215  4571 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:23:41.375  1215  4571 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:23:41.375  1215  4571 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:23:41.375  1215  4571 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:23:41.375  1215  4571 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:23:41.375  1215  4571 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:23:41.375  1215  4571 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:23:41.375  1215  4571 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:23:44.225  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:23:44.909  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:45.235   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:23:46.308  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:23:46.357  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:23:49.208  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:23:50.141  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:23:50.273  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'foo.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:50.963  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Edit' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:51.268  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:52.824  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Replace' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:23:53.089   572  1644 E WindowManager: Unknown window type: 1002
+12-21 18:23:55.991  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'All' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:23:56.890  3510  3528 I UnicornScreenTest: tap ((ContentDescription = 'Save' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:23:58.785  1215  4614 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:23:58.785  1215  4614 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:23:58.785  1215  4614 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:23:58.785  1215  4614 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:23:58.785  1215  4614 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:23:58.785  1215  4614 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:23:58.785  1215  4614 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:23:58.785  1215  4614 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:23:58.785  1215  4614 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:23:58.785  1215  4614 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:24:00.720  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:24:01.374  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:24:02.073  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:02.221   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:24:03.508  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.karthik.unicorn>
+12-21 18:24:03.558  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:24:04.827  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:24:05.161  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:24:05.766  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:24:05.990  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'keep.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:06.626  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Edit' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:08.282  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:24:09.768  1215  4663 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:24:09.768  1215  4663 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:24:09.768  1215  4663 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:24:09.768  1215  4663 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:24:09.768  1215  4663 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:24:09.768  1215  4663 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:24:09.768  1215  4663 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:24:09.768  1215  4663 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:24:09.768  1215  4663 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:24:09.768  1215  4663 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:24:12.124  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:24:12.856  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:13.200   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:24:13.950  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:24:16.982  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:24:17.759  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:24:17.942  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'wide.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:18.276  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:24:19.225  1215  4687 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:24:19.225  1215  4687 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:24:19.225  1215  4687 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:24:19.225  1215  4687 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:24:19.225  1215  4687 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:24:19.225  1215  4687 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:24:19.225  1215  4687 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:24:19.225  1215  4687 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:24:19.225  1215  4687 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:24:19.225  1215  4687 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:24:19.296  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@0@com.karthik.unicorn>
+12-21 18:24:19.633  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@0@com.karthik.unicorn>
+12-21 18:24:21.393  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:24:22.107  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:22.902   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:24:23.392  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:24:25.152  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:24:26.322  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:24:26.526  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'crlf.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:27.004  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:24:27.089  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Edit' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:27.639  3510  3528 I UnicornScreenTest: tap ((ContentDescription = 'Save' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:24:28.785   361   361 E dhcpclient: Unable to send message: Failed to send message: Network is down
+12-21 18:24:30.212  1215  4719 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:24:30.212  1215  4719 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:24:30.212  1215  4719 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:24:30.212  1215  4719 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:24:30.212  1215  4719 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:24:30.212  1215  4719 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:24:30.212  1215  4719 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:24:30.212  1215  4719 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:24:30.212  1215  4719 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:24:30.212  1215  4719 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:24:33.391   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:24:35.995  1215  4744 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:24:35.995  1215  4744 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:24:35.995  1215  4744 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:24:35.995  1215  4744 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:24:35.995  1215  4744 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:24:35.995  1215  4744 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:24:35.995  1215  4744 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:24:35.995  1215  4744 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:24:35.995  1215  4744 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:24:35.995  1215  4744 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:24:37.121  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:24:37.960  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:24:38.724  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:39.296  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:24:39.319   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:24:40.107  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:24:42.147  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:24:42.401  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:24:42.684  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:24:42.693  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'big-3mb.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:45.060  1215  4777 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:24:45.060  1215  4777 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:24:45.060  1215  4777 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:24:45.060  1215  4777 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:24:45.060  1215  4777 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:24:45.060  1215  4777 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:24:45.060  1215  4777 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:24:45.060  1215  4777 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:24:45.060  1215  4777 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:24:45.060  1215  4777 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:24:47.426  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:24:48.144  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:48.869   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:24:49.441  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:24:52.045  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:24:53.248  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:24:53.409  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'changed.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:53.829  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Edit' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:24:54.540  3510  3528 I UnicornScreenTest: tap ((ContentDescription = 'Save' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:24:56.825  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Overwrite' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:24:58.095  1215  4813 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:24:58.095  1215  4813 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:24:58.095  1215  4813 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:24:58.095  1215  4813 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:24:58.095  1215  4813 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:24:58.095  1215  4813 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:24:58.095  1215  4813 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:24:58.095  1215  4813 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:24:58.095  1215  4813 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:24:58.095  1215  4813 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:25:00.641  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:25:01.465  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:02.117  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:25:02.539   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:25:02.724  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:25:04.298  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:25:04.831  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:25:04.832  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:25:04.926  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:25:05.097  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'undo.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:05.673  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Edit' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:06.390  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Undo' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:07.135  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_HIDE_ANIMATION::1@1@com.karthik.unicorn>
+12-21 18:25:07.291  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Redo' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:08.904  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:25:09.232  1215  4860 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:25:09.232  1215  4860 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:25:09.232  1215  4860 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:25:09.232  1215  4860 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:25:09.232  1215  4860 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:25:09.232  1215  4860 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:25:09.232  1215  4860 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:25:09.232  1215  4860 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:25:09.232  1215  4860 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:25:09.232  1215  4860 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:25:09.989  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:25:10.557  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:25:11.253  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:12.485  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:25:12.827   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:25:15.144  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:25:16.319  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:25:16.490  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'cafe.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:17.006  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Edit' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:17.273  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:25:18.256  3510  3528 I UnicornScreenTest: tap ((ContentDescription = 'Save' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:25:20.883  3649  3670 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[InstrumentationActivityInvoker$EmptyActivity]#68) as ready
+12-21 18:25:20.886  3649  3670 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[InstrumentationActivityInvoker$EmptyActivity]#69) as ready
+12-21 18:25:21.151  1215  4881 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:25:21.151  1215  4881 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:25:21.151  1215  4881 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:25:21.151  1215  4881 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:25:21.151  1215  4881 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:25:21.151  1215  4881 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:25:21.151  1215  4881 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:25:21.151  1215  4881 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:25:21.151  1215  4881 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:25:21.151  1215  4881 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:25:23.407  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Tools' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:25:24.026  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Vault' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:24.110   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:25:24.492  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '1' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:24.839  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '3' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:25.324  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '5' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:25.825  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '7' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:26.273  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((ContentDescription = 'OK' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:25:26.292  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:25:26.556  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '1' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:26.976  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '3' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:27.473  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '5' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:27.924  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '7' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:28.313  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((ContentDescription = 'OK' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:25:28.725  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:25:32.809   361   361 E dhcpclient: Unable to send message: Failed to send message: Network is down
+12-21 18:25:33.023  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Lock' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:33.275  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '1' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:33.696  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '3' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:34.158  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '5' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:34.642  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '7' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:35.142  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((ContentDescription = 'OK' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:25:39.712  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Lock' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:39.876  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '2' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:40.309  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '4' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:40.723  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '6' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:41.262  3510  3528 I UnicornScreenTest: tap (scrolled into view) (Text + InputText + EditableText contains '8' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:41.764  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((ContentDescription = 'OK' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:25:52.477  1215  4928 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:25:52.477  1215  4928 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:25:52.477  1215  4928 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:25:52.477  1215  4928 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:25:52.477  1215  4928 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:25:52.477  1215  4928 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:25:52.477  1215  4928 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:25:52.477  1215  4928 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:25:52.477  1215  4928 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:25:52.477  1215  4928 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:25:54.371  3510  3566 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[MainActivity]#72) as ready
+12-21 18:25:54.375  3510  3566 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[MainActivity]#73) as ready
+12-21 18:25:54.990  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:25:55.676  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:56.721   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:25:56.745  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:25:58.502  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:25:58.890  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:25:58.969  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:25:59.374  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'picture.png' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:25:59.796  3510  3528 I UnicornScreenTest: back
+12-21 18:26:00.074  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'paper.pdf' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:00.640  3510  3528 I UnicornScreenTest: back
+12-21 18:26:00.923  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'bundle.zip' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:01.140  3510  3528 I UnicornScreenTest: back
+12-21 18:26:01.356  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'readme.md' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:01.874  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:02.910  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Preview' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:26:03.453  4966  4966 E ocessService0:0: Not starting debugger since process cannot load the jdwp agent.
+12-21 18:26:03.457  4965  4965 E webview_service: Not starting debugger since process cannot load the jdwp agent.
+12-21 18:26:03.600   572   592 E WindowManager: Unknown window type: 1002
+12-21 18:26:04.064  3510  3528 I UnicornScreenTest: back
+12-21 18:26:04.158  3510  3510 E chromium: [ERROR:aw_browser_terminator.cc(154)] Renderer process (4966) crash detected (code -1).
+12-21 18:26:04.406  3510  3528 I UnicornScreenTest: back
+12-21 18:26:04.716  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'report.docx' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:04.906  3510  3528 I UnicornScreenTest: back
+12-21 18:26:05.838  1215  5037 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:26:05.838  1215  5037 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:26:05.838  1215  5037 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:26:05.838  1215  5037 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:26:05.838  1215  5037 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:26:05.838  1215  5037 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:26:05.838  1215  5037 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:26:05.838  1215  5037 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:26:05.838  1215  5037 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:26:05.838  1215  5037 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:26:07.938  1514  5055 E PickerDbFacade: Could not get first date taken millis for media id: 1000003247
+12-21 18:26:08.549  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:26:09.408  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:09.634   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:26:10.483  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:26:11.843  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:26:12.476  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:26:12.477  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:26:12.493  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:26:12.713  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'lamp.epub' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:13.959  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Contents' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:14.941  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'Midnight' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:15.694  3510  3528 I UnicornScreenTest: back
+12-21 18:26:16.023  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'lamp.epub' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:17.151  1215  5069 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:26:17.151  1215  5069 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:26:17.151  1215  5069 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:26:17.151  1215  5069 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:26:17.151  1215  5069 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:26:17.151  1215  5069 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:26:17.151  1215  5069 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:26:17.151  1215  5069 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:26:17.151  1215  5069 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:26:17.151  1215  5069 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:26:18.751  3510  3566 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[MainActivity]#98) as ready
+12-21 18:26:18.752  3510  3566 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[MainActivity]#99) as ready
+12-21 18:26:19.857  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:26:20.457  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:20.922   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:26:21.577  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:26:23.713  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:26:25.938  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:26:26.156  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'big-40000.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:27.456  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Close selection' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:27.606  3510  3528 I UnicornScreenTest: back
+12-21 18:26:27.859  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'big-2000.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:28.749  3510  3528 W UnicornScreenTest: clipboard round trip: works
+12-21 18:26:28.776  2070  5097 W System.err: Seeding context with ref: 81682437
+12-21 18:26:28.777  2070  5097 W System.err: val in interceptor: null
+12-21 18:26:28.779  2070  5098 W System.err: Seeding context with ref: 214866010
+12-21 18:26:28.780  2070  5098 W System.err: val in interceptor: null
+12-21 18:26:28.788  2070  5098 W System.err: Seeding context with ref: 100563595
+12-21 18:26:28.788  2070  5098 W System.err: val in interceptor: null
+12-21 18:26:28.788  2070  5099 W System.err: Seeding context with ref: 15333249
+12-21 18:26:28.790  2070  5097 W System.err: Seeding context with ref: 198041638
+12-21 18:26:28.790  2070  5097 W System.err: val in interceptor: null
+12-21 18:26:28.823  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:28.904  2070  5097 W System.err: Seeding context with ref: 103274674
+12-21 18:26:28.905  2070  5097 W System.err: val in interceptor: null
+12-21 18:26:28.905  2070  5098 W System.err: Seeding context with ref: 246001667
+12-21 18:26:28.905  2070  5098 W System.err: val in interceptor: null
+12-21 18:26:28.905  2070  5101 W System.err: Seeding context with ref: 120785792
+12-21 18:26:28.906  2070  5101 W System.err: val in interceptor: null
+12-21 18:26:28.909  2070  5102 W System.err: Seeding context with ref: 54334905
+12-21 18:26:28.910  2070  5102 W System.err: val in interceptor: null
+12-21 18:26:28.961  2070  5100 W System.err: Seeding context with ref: 62311934
+12-21 18:26:28.969  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:28.970  2070  5099 W System.err: val in interceptor: null
+12-21 18:26:29.091  2070  5099 W System.err: Seeding context with ref: 135088479
+12-21 18:26:29.092  2070  5099 W System.err: val in interceptor: null
+12-21 18:26:29.092  2070  5100 W System.err: Seeding context with ref: 142434220
+12-21 18:26:29.098  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:29.113  2070  5097 W System.err: Seeding context with ref: 191143638
+12-21 18:26:29.113  2070  5097 W System.err: val in interceptor: null
+12-21 18:26:29.114  2070  5102 W System.err: Seeding context with ref: 29427031
+12-21 18:26:29.114  2070  5102 W System.err: val in interceptor: null
+12-21 18:26:29.114  2070  5108 W System.err: Seeding context with ref: 119142468
+12-21 18:26:29.115  2070  5101 W System.err: Seeding context with ref: 192012073
+12-21 18:26:29.116  2070  5101 W System.err: val in interceptor: null
+12-21 18:26:29.116  2070  5112 W System.err: Seeding context with ref: 132554739
+12-21 18:26:29.116  2070  5112 W System.err: val in interceptor: null
+12-21 18:26:29.116  2070  5113 W System.err: Seeding context with ref: 182473904
+12-21 18:26:29.116  2070  5113 W System.err: val in interceptor: null
+12-21 18:26:29.117  2070  5111 W System.err: Seeding context with ref: 266588770
+12-21 18:26:29.117  2070  5111 W System.err: val in interceptor: null
+12-21 18:26:29.117  2070  5099 W System.err: Seeding context with ref: 70300334
+12-21 18:26:29.117  2070  5099 W System.err: val in interceptor: null
+12-21 18:26:29.126  2070  5098 W System.err: Seeding context with ref: 264325199
+12-21 18:26:29.128  2070  5109 W System.err: Seeding context with ref: 139173165
+12-21 18:26:29.128  2070  5109 W System.err: val in interceptor: null
+12-21 18:26:29.139  2070  5100 W System.err: Seeding context with ref: 262161637
+12-21 18:26:29.144  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:29.151  2070  5113 W System.err: Seeding context with ref: 91098076
+12-21 18:26:29.152  2070  5113 W System.err: val in interceptor: null
+12-21 18:26:29.152  2070  5111 W System.err: Seeding context with ref: 173624250
+12-21 18:26:29.152  2070  5111 W System.err: val in interceptor: null
+12-21 18:26:29.152  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.168  2070  5098 W System.err: val in interceptor: null
+12-21 18:26:29.234  2070  5098 W System.err: Seeding context with ref: 150215275
+12-21 18:26:29.235  2070  5098 W System.err: val in interceptor: null
+12-21 18:26:29.237  2070  5108 W System.err: Seeding context with ref: 163449288
+12-21 18:26:29.237  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.242  2070  5108 W System.err: Seeding context with ref: 93669985
+12-21 18:26:29.247  2070  5098 W System.err: Seeding context with ref: 88107398
+12-21 18:26:29.247  2070  5098 W System.err: val in interceptor: null
+12-21 18:26:29.247  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.252  2070  5108 W System.err: Seeding context with ref: 3666503
+12-21 18:26:29.253  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.257  2070  5108 W System.err: Seeding context with ref: 227408500
+12-21 18:26:29.257  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.258  2070  5108 W System.err: Seeding context with ref: 24849309
+12-21 18:26:29.258  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.260  2070  5108 W System.err: Seeding context with ref: 19503122
+12-21 18:26:29.260  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.261  2070  5108 W System.err: Seeding context with ref: 183987171
+12-21 18:26:29.261  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.262  2070  5108 W System.err: Seeding context with ref: 46811616
+12-21 18:26:29.262  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.263  2070  5108 W System.err: Seeding context with ref: 98821273
+12-21 18:26:29.264  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.265  2070  5108 W System.err: Seeding context with ref: 151331678
+12-21 18:26:29.265  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.266  2070  5108 W System.err: Seeding context with ref: 11199295
+12-21 18:26:29.266  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.267  2070  5108 W System.err: Seeding context with ref: 196748300
+12-21 18:26:29.267  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.268  2070  5108 W System.err: Seeding context with ref: 42283349
+12-21 18:26:29.268  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.269  2070  5108 W System.err: Seeding context with ref: 75241322
+12-21 18:26:29.269  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.270  2070  5108 W System.err: Seeding context with ref: 234124379
+12-21 18:26:29.271  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.272  2070  5108 W System.err: Seeding context with ref: 99316984
+12-21 18:26:29.272  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.273  2070  5108 W System.err: Seeding context with ref: 45387217
+12-21 18:26:29.273  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.274  2070  5108 W System.err: Seeding context with ref: 180109366
+12-21 18:26:29.274  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.275  2070  5108 W System.err: Seeding context with ref: 226229047
+12-21 18:26:29.275  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.276  2070  5108 W System.err: Seeding context with ref: 132049060
+12-21 18:26:29.277  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.277  2070  5108 W System.err: Seeding context with ref: 128136717
+12-21 18:26:29.278  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.310  2070  5108 W System.err: Seeding context with ref: 100936130
+12-21 18:26:29.315  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.322  2070  5108 W System.err: Seeding context with ref: 42669011
+12-21 18:26:29.323  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.324  2070  5108 W System.err: Seeding context with ref: 225700624
+12-21 18:26:29.325  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.326  2070  5108 W System.err: Seeding context with ref: 173680137
+12-21 18:26:29.326  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.327  2070  5108 W System.err: Seeding context with ref: 66002958
+12-21 18:26:29.327  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.337  2070  5108 W System.err: Seeding context with ref: 23665199
+12-21 18:26:29.337  2070  5111 W System.err: Seeding context with ref: 24517061
+12-21 18:26:29.338  2070  5111 W System.err: val in interceptor: null
+12-21 18:26:29.340  2070  5113 W System.err: Seeding context with ref: 243347226
+12-21 18:26:29.340  2070  5113 W System.err: val in interceptor: null
+12-21 18:26:29.341  2070  5098 W System.err: Seeding context with ref: 253012028
+12-21 18:26:29.341  2070  5098 W System.err: val in interceptor: null
+12-21 18:26:29.342  2070  5100 W System.err: Seeding context with ref: 24586827
+12-21 18:26:29.342  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:29.342  2070  5111 W System.err: Seeding context with ref: 262278184
+12-21 18:26:29.342  2070  5111 W System.err: val in interceptor: null
+12-21 18:26:29.343  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.373  2070  5108 W System.err: Seeding context with ref: 111381825
+12-21 18:26:29.374  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.388  2070  5108 W System.err: Seeding context with ref: 166929126
+12-21 18:26:29.388  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.397  2070  5097 W System.err: Seeding context with ref: 220185300
+12-21 18:26:29.397  2070  5097 W System.err: val in interceptor: null
+12-21 18:26:29.397  2070  5109 W System.err: Seeding context with ref: 131775613
+12-21 18:26:29.397  2070  5109 W System.err: val in interceptor: null
+12-21 18:26:29.397  2070  5102 W System.err: Seeding context with ref: 54429554
+12-21 18:26:29.398  2070  5102 W System.err: val in interceptor: null
+12-21 18:26:29.398  2070  5118 W System.err: Seeding context with ref: 51419075
+12-21 18:26:29.398  2070  5118 W System.err: val in interceptor: null
+12-21 18:26:29.398  2070  5113 W System.err: Seeding context with ref: 2111552
+12-21 18:26:29.398  2070  5113 W System.err: val in interceptor: null
+12-21 18:26:29.399  2070  5101 W System.err: Seeding context with ref: 6005625
+12-21 18:26:29.402  2070  5101 W System.err: val in interceptor: null
+12-21 18:26:29.403  2070  5099 W System.err: Seeding context with ref: 240839967
+12-21 18:26:29.403  2070  5099 W System.err: val in interceptor: null
+12-21 18:26:29.403  2070  5112 W System.err: Seeding context with ref: 191473854
+12-21 18:26:29.403  2070  5112 W System.err: val in interceptor: null
+12-21 18:26:29.405  2070  5111 W System.err: Seeding context with ref: 99653740
+12-21 18:26:29.405  2070  5111 W System.err: val in interceptor: null
+12-21 18:26:29.406  2070  5098 W System.err: Seeding context with ref: 90832437
+12-21 18:26:29.406  2070  5098 W System.err: val in interceptor: null
+12-21 18:26:29.406  2070  5100 W System.err: Seeding context with ref: 194220746
+12-21 18:26:29.407  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:29.410  2070  5108 W System.err: Seeding context with ref: 113982523
+12-21 18:26:29.410  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.413  2070  5100 W System.err: Seeding context with ref: 25481048
+12-21 18:26:29.414  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:29.414  2070  5100 W System.err: Seeding context with ref: 46745777
+12-21 18:26:29.415  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:29.416  2070  5100 W System.err: Seeding context with ref: 230691222
+12-21 18:26:29.416  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:29.424  2070  5100 W System.err: Seeding context with ref: 2580759
+12-21 18:26:29.424  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:29.431  2070  5100 W System.err: Seeding context with ref: 253987076
+12-21 18:26:29.432  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:29.433  2070  5100 W System.err: Seeding context with ref: 49856237
+12-21 18:26:29.433  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:29.439  2070  5108 W System.err: Seeding context with ref: 107196706
+12-21 18:26:29.440  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.440  2070  5108 W System.err: Seeding context with ref: 179763123
+12-21 18:26:29.441  2070  5108 W System.err: val in interceptor: null
+12-21 18:26:29.443  2070  5100 W System.err: Seeding context with ref: 114438512
+12-21 18:26:29.444  2070  5100 W System.err: val in interceptor: null
+12-21 18:26:30.391  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Copy all' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:26:30.958   572  1244 E WindowManager: Unknown window type: 1002
+12-21 18:26:32.374  1215  5126 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:26:32.374  1215  5126 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:26:32.374  1215  5126 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:26:32.374  1215  5126 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:26:32.374  1215  5126 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:26:32.374  1215  5126 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:26:32.374  1215  5126 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:26:32.374  1215  5126 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:26:32.374  1215  5126 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:26:32.374  1215  5126 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:26:33.339   952  1441 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[test]#68) as ready
+12-21 18:26:35.250  3510  3566 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[MainActivity]#12) as ready
+12-21 18:26:35.255  3510  3566 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[MainActivity]#13) as ready
+12-21 18:26:35.763   572  2954 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-21 18:26:36.082  3510  3510 E FrameTracker: force finish cuj, time out: J<IME_INSETS_SHOW_ANIMATION::0@1@com.karthik.unicorn>
+12-21 18:26:37.053   952  1441 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[unicorn]#70) as ready
+12-21 18:26:37.054   952  1441 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[unicorn]#71) as ready
+12-21 18:26:37.587   361   361 E dhcpclient: Unable to send message: Failed to send message: Network is down
+12-21 18:26:38.773  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Files' (ignoreCase: false)) && (OnClick is defined)) && (Role = 'Tab')
+12-21 18:26:39.512  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'More' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:40.845  3510  3528 I UnicornScreenTest: tap (scrolled into view) ((Text + InputText + EditableText contains 'Go to path' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsPopup is defined))
+12-21 18:26:42.123  3510  3528 I UnicornScreenTest: tap ((Text + InputText + EditableText contains 'Go' (ignoreCase: false)) && (OnClick is defined)) && (hasAnyAncestorThat(IsDialog is defined))
+12-21 18:26:42.749  3510  3510 E ViewRootImpl: Calling showInsets(8,true) on window that no longer has views.
+12-21 18:26:43.107  3510  3528 I UnicornScreenTest: tap (Text + InputText + EditableText contains 'edit-me.txt' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:43.107  3510  3510 E ImeBackDispatcher: Ime callback not found. Ignoring unregisterReceivedCallback. callbackId: 134682667
+12-21 18:26:43.810  3510  3528 I UnicornScreenTest: tap (ContentDescription = 'Edit' (ignoreCase: false)) && (OnClick is defined)
+12-21 18:26:44.423  3510  3528 I UnicornScreenTest: tap ((ContentDescription = 'Save' (ignoreCase: false)) && (OnClick is defined)) && (is enabled)
+12-21 18:26:46.864  3649  3670 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(wmsSync-VRI[InstrumentationActivityInvoker$EmptyActivity]#78) as ready
+12-21 18:26:46.868  3649  3670 E SurfaceSyncGroup: Failed to receive transaction ready in 1000ms. Marking SurfaceSyncGroup(VRI[InstrumentationActivityInvoker$EmptyActivity]#79) as ready
+12-21 18:26:47.741  1215  5160 E OneSearchSuggestProvider: Unable to get suggestions from AGA
+12-21 18:26:47.741  1215  5160 E OneSearchSuggestProvider: io.grpc.StatusRuntimeException: UNKNOWN
+12-21 18:26:47.741  1215  5160 E OneSearchSuggestProvider: 	at k3.e.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:77)
+12-21 18:26:47.741  1215  5160 E OneSearchSuggestProvider: 	at i3.l.b(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:43)
+12-21 18:26:47.741  1215  5160 E OneSearchSuggestProvider: 	at i3.l.a(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:27)
+12-21 18:26:47.741  1215  5160 E OneSearchSuggestProvider: 	at i3.z.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:7)
+12-21 18:26:47.741  1215  5160 E OneSearchSuggestProvider: 	at i3.m2.run(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:19)
+12-21 18:26:47.741  1215  5160 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-21 18:26:47.741  1215  5160 E OneSearchSuggestProvider: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-21 18:26:47.741  1215  5160 E OneSearchSuggestProvider: 	at java.lang.Thread.run(Thread.java:1012)
+12-21 18:26:47.891  3498  3498 I AndroidRuntime: VM exiting with result code 0.
+12-21 18:26:47.913   572  1884 E ActivityManager: Unable to freeze binder for 3510: -11

@@ -1,0 +1,154 @@
+[robot 18:18:31] waiting for the device
+[robot 18:18:31] sys.boot_completed=1
+restarting adbd as root
+[robot 18:18:36] adb root: yes
+Package com.google.android.apps.messaging new state: disabled-user
+[robot 18:18:38] installing app/build/outputs/apk/debug/app-debug.apk
+Performing Streamed Install
+Success
+[robot 18:18:42] installing app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+Performing Streamed Install
+Success
+[robot 18:18:44] app installed: yes, test apk installed: yes
+[robot 18:18:44] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+[robot 18:18:44] pushing seed files
+ci-out/seed/RobotSeed/: 3072 files pushed, 0 skipped. 1.3 MB/s (21609493 bytes in 15.578s)
+Result: Bundle[{}]
+[robot 18:19:04] on device: 3072 seed files
+[robot 18:19:04] screen tests: am instrument
+[robot 18:26:49] screen tests: OK (39 tests)
+Package com.google.android.apps.messaging new state: disabled-user
+[robot 18:26:50] robot seed 1: preparing (ci-out/emulator/robot/seed-1)
+Package com.google.android.apps.messaging new state: disabled-user
+[robot 18:26:52] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 3141
+WaitTime: 3144
+Complete
+[robot 18:27:02] robot seed 1: monkey, 6000 events, throttle 60 ms
+/data/anr/: 1 file pulled, 0 skipped. 38.1 MB/s (79020 bytes in 0.002s)
+[robot 18:27:32] robot seed 1: events 311, crashes 0 (monkey 0, buffer 0, files 0), busy ANRs 0, idle ANRs 0, other ANRs 1, emulator problem yes system appears to have crashed; ANR in another process; app ANR without a trace; monkey stopped at event 311 of 6000
+[robot 18:27:32] recovering the emulator: restarting system UI
+Package com.google.android.apps.messaging new state: disabled-user
+[robot 18:27:43] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 2289
+WaitTime: 2291
+Complete
+[robot 18:27:49] recovered: the app has focus
+[robot 18:27:49] robot seed 1: preparing (ci-out/emulator/robot/seed-1-retry)
+Package com.google.android.apps.messaging new state: disabled-user
+[robot 18:27:51] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 2632
+WaitTime: 2635
+Complete
+[robot 18:28:00] robot seed 1: monkey, 6000 events, throttle 60 ms
+/data/anr/: 2 files pulled, 0 skipped. 121.0 MB/s (928411 bytes in 0.007s)
+[robot 18:28:25] robot seed 1: events 219, crashes 0 (monkey 0, buffer 0, files 0), busy ANRs 0, idle ANRs 0, other ANRs 2, emulator problem yes system appears to have crashed; ANR in another process; app ANR without a trace; monkey stopped at event 219 of 6000
+[robot 18:28:25] robot seed 1: inconclusive (emulator) - 219 events, 0 crashes, 0 app freezes, 2 emulator problems
+[robot 18:28:25] recovering the emulator: restarting system UI
+Package com.google.android.apps.messaging new state: disabled-user
+[robot 18:28:38] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 2276
+WaitTime: 2308
+Complete
+[robot 18:28:43] recovered: the app has focus
+[robot 18:28:43] robot seed 2: preparing (ci-out/emulator/robot/seed-2)
+Package com.google.android.apps.messaging new state: disabled-user
+[robot 18:28:46] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 2445
+WaitTime: 2446
+Complete
+[robot 18:28:54] robot seed 2: monkey, 6000 events, throttle 60 ms
+/data/anr/: 1 file pulled, 0 skipped. 128.6 MB/s (763518 bytes in 0.006s)
+[robot 18:29:56] robot seed 2: events 1318, crashes 0 (monkey 0, buffer 0, files 0), busy ANRs 0, idle ANRs 0, other ANRs 1, emulator problem yes system appears to have crashed; ANR in another process; app ANR without a trace; monkey stopped at event 1318 of 6000
+[robot 18:29:56] recovering the emulator: restarting system UI
+Package com.google.android.apps.messaging new state: disabled-user
+[robot 18:30:08] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 2202
+WaitTime: 2223
+Complete
+[robot 18:30:13] recovered: the app has focus
+[robot 18:30:13] robot seed 2: preparing (ci-out/emulator/robot/seed-2-retry)
+Package com.google.android.apps.messaging new state: disabled-user
+[robot 18:30:15] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 2255
+WaitTime: 2256
+Complete
+[robot 18:30:24] robot seed 2: monkey, 6000 events, throttle 60 ms
+/data/anr/: 0 files pulled, 0 skipped.
+[robot 18:35:03] robot seed 2: events 6000, crashes 0 (monkey 0, buffer 0, files 0), busy ANRs 0, idle ANRs 0, other ANRs 0, emulator problem no 
+[robot 18:35:03] robot seed 2: ok (on retry) - 6000 events, 0 crashes, 0 app freezes, 1 emulator problems
+[robot 18:35:03] robot seed 3: preparing (ci-out/emulator/robot/seed-3)
+Package com.google.android.apps.messaging new state: disabled-user
+[robot 18:35:06] appops: Uid mode: MANAGE_EXTERNAL_STORAGE: allow
+Starting: Intent { cmp=com.karthik.unicorn/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.karthik.unicorn/.MainActivity
+TotalTime: 2199
+WaitTime: 2202
+Complete
+[robot 18:35:15] robot seed 3: monkey, 6000 events, throttle 60 ms
+/data/anr/: 0 files pulled, 0 skipped.
+[robot 18:38:25] robot seed 3: events 6000, crashes 0 (monkey 0, buffer 0, files 0), busy ANRs 0, idle ANRs 0, other ANRs 0, emulator problem no 
+[robot 18:38:25] robot seed 3: ok - 6000 events, 0 crashes, 0 app freezes, 0 emulator problems
+[robot 18:38:25] store build: opening one file of each kind, then the robot
+Package com.google.android.apps.messaging new state: disabled-user
+Performing Streamed Install
+Success
+ok    OpenActivity one-page.pdf
+ok    OpenActivity gradient.png
+ok    OpenActivity document.docx
+ok    OpenActivity sheet.xlsx
+ok    OpenActivity slides.pptx
+ok    OpenActivity tone.wav
+ok    OpenActivity book.epub
+ok    OpenActivity letter.rtf
+ok    OpenActivity corrupt.epub
+ok    TextEditActivity notes.md
+ok    OpenActivity broken-five.rar
+ok    OpenActivity bundle.tar.gz
+ok    OpenActivity corrupt.tar.gz
+ok    OpenActivity duplicate-names.zip
+ok    OpenActivity empty.zip
+ok    OpenActivity five.rar
+ok    OpenActivity nested-folders.zip
+ok    OpenActivity normal.zip
+ok    OpenActivity not-really.iso
+ok    OpenActivity not-really.zip
+ok    OpenActivity stored-no-compression.zip
+ok    OpenActivity truncated-corrupt.zip
+ok    OpenActivity zip-slip.zip
+Events injected: 2058
+Events injected: 5000
+// Monkey finished
+crashes: 0
+[robot 18:45:19] store build: ok
+[robot 18:45:19] screen: ok, robot: ok
