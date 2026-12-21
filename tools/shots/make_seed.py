@@ -104,14 +104,90 @@ def pdf(path, title, lines):
     out += f"xref\n0 {len(objs)+1}\n0000000000 65535 f \n" + "".join(f"{p:010d} 00000 n \n" for p in pos) + f"trailer << /Size {len(objs)+1} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n"
     open(path, "w", encoding="latin-1").write(out)
 
-def docx(path, title, paras):
+CONTENT = "http://schemas.openxmlformats.org/package/2006/content-types"
+RELS = "http://schemas.openxmlformats.org/package/2006/relationships"
+OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+def docx(path, parts):
+    """parts: (kind, text) with kind title, h1, p, li, row or pic. **bold** inside the text is bold."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    p = lambda s, st="": f'<w:p>{"<w:pPr><w:pStyle w:val=%r/></w:pPr>" % st if st else ""}<w:r><w:t xml:space="preserve">{s}</w:t></w:r></w:p>'.replace("'", '"')
-    body = p(title, "Heading1") + "".join(p(x) for x in paras)
+    def runs(t):
+        out = []
+        for i, x in enumerate(t.split("**")):
+            if x: out.append(f'<w:r>{"<w:rPr><w:b/></w:rPr>" if i % 2 else ""}<w:t xml:space="preserve">{x}</w:t></w:r>')
+        return "".join(out)
+    def para(t, props=""): return f'<w:p>{"<w:pPr>" + props + "</w:pPr>" if props else ""}{runs(t)}</w:p>'
+    body, pics, table = "", [], []
+    def close():
+        nonlocal body, table
+        if table: body += "<w:tbl>" + "".join("<w:tr>" + "".join(f"<w:tc>{para(c)}</w:tc>" for c in r) + "</w:tr>" for r in table) + "</w:tbl>"
+        table = []
+    for k, t in parts:
+        if k == "row": table.append(t); continue
+        close()
+        if k == "title": body += para(t, '<w:pStyle w:val="Title"/>')
+        elif k == "h1": body += para(t, '<w:pStyle w:val="Heading1"/>')
+        elif k == "li": body += para(t, '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>')
+        elif k == "pic":
+            pics.append(t)
+            body += f'<w:p><w:r><w:drawing><a:blip r:embed="rId{9 + len(pics)}"/></w:drawing></w:r></w:p>'
+        else: body += para(t)
+    close()
+    ns = f'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="{OFFICE}" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
-        z.writestr("_rels/.rels", '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
-        z.writestr("word/document.xml", f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{body}</w:body></w:document>')
+        z.writestr("[Content_Types].xml", f'<?xml version="1.0" encoding="UTF-8"?><Types xmlns="{CONTENT}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+        z.writestr("_rels/.rels", f'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="{RELS}"><Relationship Id="rId1" Type="{OFFICE}/officeDocument" Target="word/document.xml"/></Relationships>')
+        z.writestr("word/document.xml", f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {ns}><w:body>{body}</w:body></w:document>')
+        z.writestr("word/styles.xml", f'<w:styles {ns}><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style></w:styles>')
+        z.writestr("word/numbering.xml", f'<w:numbering {ns}><w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>')
+        z.writestr("word/_rels/document.xml.rels", f'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="{RELS}">' + "".join(f'<Relationship Id="rId{10 + i}" Type="{OFFICE}/image" Target="media/image{i + 1}.jpg"/>' for i in range(len(pics))) + "</Relationships>")
+        for i, im in enumerate(pics):
+            import io
+            b = io.BytesIO(); im.save(b, "JPEG", quality=88); z.writestr(f"word/media/image{i + 1}.jpg", b.getvalue())
+
+def epub(path, title, author, cover, chapters):
+    """A small e-book. chapters: (name, [paragraphs])."""
+    import io
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    items = "".join(f'<item id="c{i}" href="Text/c{i}.xhtml" media-type="application/xhtml+xml"/>' for i in range(len(chapters)))
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("mimetype", "application/epub+zip")
+        z.writestr("META-INF/container.xml", '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')
+        z.writestr("OEBPS/book.opf", f'<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>{title}</dc:title><dc:creator>{author}</dc:creator></metadata><manifest><item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/><item id="cover" href="Images/cover.jpg" properties="cover-image" media-type="image/jpeg"/><item id="front" href="Text/front.xhtml" media-type="application/xhtml+xml"/>{items}</manifest><spine><itemref idref="front"/>' + "".join(f'<itemref idref="c{i}"/>' for i in range(len(chapters))) + "</spine></package>")
+        z.writestr("OEBPS/nav.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml"><body><nav><ol>' + "".join(f'<li><a href="Text/c{i}.xhtml">{c[0]}</a></li>' for i, c in enumerate(chapters)) + "</ol></nav></body></html>")
+        z.writestr("OEBPS/Text/front.xhtml", '<html xmlns="http://www.w3.org/1999/xhtml"><body><div><img src="../Images/cover.jpg" alt="Cover"/></div></body></html>')
+        for i, (name, ps) in enumerate(chapters):
+            z.writestr(f"OEBPS/Text/c{i}.xhtml", f'<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>{name}</h1>' + "".join(p if p.startswith("<") else f"<p>{p}</p>" for p in ps) + "</body></html>")
+        b = io.BytesIO(); cover.save(b, "JPEG", quality=90); z.writestr("OEBPS/Images/cover.jpg", b.getvalue())
+
+def book_cover(title, author):
+    im = landscape(48, 900, 1350, sea=True)
+    d = ImageDraw.Draw(im)
+    font = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../app/src/main/res/font/")
+    from PIL import ImageFont
+    big, small = ImageFont.truetype(font + "literata_700.ttf", 104), ImageFont.truetype(font + "literata_400.ttf", 46)
+    y = 110
+    for line in title: d.text((450, y), line, font=big, fill=(255, 250, 240), anchor="ma"); y += 122
+    d.text((450, 1240), author, font=small, fill=(255, 250, 240), anchor="ma")
+    return im
+
+STORY = [
+    ("The timetable", [
+        "The lighthouse at Marrow Point kept a timetable, which was odd, because nothing ever stopped there.",
+        "It hung in the porch behind a pane of salt-clouded glass. <em>Departures</em>, it said, and under that a column of times written in the same careful hand for ninety years. Nobody could say who had started it. Everybody agreed that it was never wrong.",
+        "Ines read it on her first morning, with her coat still buttoned and her two suitcases on the step. The 06:12 had already gone. The 07:40 was marked <strong>on time</strong>.",
+        "<blockquote><p>If you are here to fix the lamp, start with the clock. If you are here to fix the clock, put the kettle on.</p></blockquote>",
+        "That was the whole of the note the last keeper had left. She put the kettle on.",
+        "At 07:40 exactly the fog lifted off the water in one piece, like a cloth from a table, and went away to the north."]),
+    ("What the fog carried", [
+        "She did not tell anyone about it for a week. There was nobody to tell except the gulls, who had clearly seen it before.",
+        "On the Sunday a boat came with bread, lamp oil and a letter from the harbour office. It asked her to confirm that the light was in good order. She wrote back that the light was in excellent order, and that the 07:40 had been two minutes late on Thursday.",
+        "The reply came the next Sunday. <em>Noted</em>, it said."]),
+    ("The 23:05", [
+        "There was one line on the timetable that no one had ever ticked.",
+        "Every other departure had its small blue mark, day after day, year after year. Next to the 23:05 there was only a clean white square."]),
+    ("A light in good order", ["In the spring she cleaned the glass, all of it, from the inside out.", "It took nine days. On the tenth the whole coast looked closer."]),
+]
 
 def xlsx(path, rows):
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -146,7 +222,12 @@ def main():
     pdf(f"{root}/Boarding pass LHR.pdf", "Boarding pass", ["London Heathrow to Taipei Taoyuan", "14 January, 21:20", "Seat 32A, gate closes 21:00", "", "Please keep this until you arrive."])
     pdf(f"{root}/Invoice March.pdf", "Invoice 0312", ["Web design, March", "", "12 hours at 45.00        540.00", "Hosting                         18.00", "", "Total due                     558.00", "", "Thank you for your business."])
     pdf(f"{OUT}/Documents/House/Tenancy agreement.pdf", "Tenancy agreement", ["This agreement is made between the landlord and the tenant.", "", "1. The rent is due on the first day of each month.", "2. The deposit is held in a protected scheme."])
-    docx(f"{OUT}/Documents/Work/Project proposal.docx", "Project proposal", ["A smaller, calmer website for the bakery, with the opening hours where people look for them.", "We start with the three pages that matter: what we bake, where we are, and how to order.", "Two weeks of design, two weeks of building, one week of tasting."])
+    docx(f"{OUT}/Documents/Work/Project proposal.docx", [
+        ("title", "Harbour Bakery website"), ("p", "A smaller, calmer site for the bakery, with the **opening hours** where people look for them."),
+        ("pic", landscape(31, 1200, 560, sea=True)), ("h1", "What we make first"), ("li", "What we bake, with today at the top"), ("li", "Where we are, and when the queue is short"), ("li", "How to order a cake"),
+        ("h1", "Time and cost"), ("row", ["Part", "Weeks", "Cost"]), ("row", ["Design", "2", "1,900"]), ("row", ["Building", "2", "2,400"]), ("row", ["Tasting", "1", "Free"]), ("p", "We can start on the **first Monday of March**."),
+    ])
+    epub(f"{OUT}/Documents/Books/The Lighthouse Timetable.epub", "The Lighthouse Timetable", "Mara Quill", book_cover(["The Lighthouse", "Timetable"], "Mara Quill"), STORY)
     xlsx(f"{OUT}/Documents/Budget 2027.xlsx", [["Month", "Rent", "Food", "Travel", "Total"], ["January", 950, 310, 640, 1900], ["February", 950, 285, 60, 1295], ["March", 950, 300, 75, 1325], ["April", 950, 320, 180, 1450]])
     text(f"{OUT}/Documents/Recipes/Lemon cake.md", "# Lemon cake\n\n- [x] 200 g butter, soft\n- [x] 200 g sugar\n- [ ] 4 eggs\n- [ ] 2 lemons\n\nBake for **40 minutes** at 170 degrees.\n")
     text(f"{OUT}/Documents/Recipes/Dal.txt", "Dal\n\nRinse the lentils until the water runs clear.\n")

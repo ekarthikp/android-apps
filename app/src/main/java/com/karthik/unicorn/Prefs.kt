@@ -230,7 +230,4 @@ object Store {
         folderViews = m
         if (ready) sp.edit().putString("folderViews", m.entries.joinToString("\n") { it.key + SEP + it.value }).apply()
     }
-
-    /** Grid or list for a folder (null path = not a folder): the folder's own choice, else the app-wide one. */
-    fun gridFor(path: String?): Boolean = (if (path == null) null else folderView(path)?.grid) ?: settings.grid
 }

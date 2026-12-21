@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
@@ -644,7 +643,7 @@ private fun PlayerPage(s: MusicState, path: String?, cover: ImageBitmap?, onBack
             EmptyState(Ic.Music, "Nothing playing", "Open a song in any folder. The rest of that folder plays after it.")
             return@Column
         }
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = 40.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = endRoom()) {
             item(key = "player") {
                 // The cover steps back while paused.
                 val size: Float by animateFloatAsState(if (s.playing) 1f else 0.9f, Motion.move(), label = "cover")

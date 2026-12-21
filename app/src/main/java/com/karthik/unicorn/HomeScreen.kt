@@ -86,6 +86,11 @@ object HomeData {
         }
     }
 
+    fun forget(path: String) {
+        Recents.forget(path)
+        open = open.filter { it.path != path }
+    }
+
     fun saveTidy(ctx: Context, bytes: Long) {
         tidy = bytes
         ctx.getSharedPreferences("tidy", Context.MODE_PRIVATE).edit().putLong("bytes", bytes).apply()
@@ -319,9 +324,16 @@ private fun Continue(vm: ExplorerViewModel) {
     Column {
         SectionTitle("Continue")
         for (f in HomeData.open) {
+            val spot = Recents.spots[f.path]
             FileRow(
-                f, subtitle = "In " + nameOf(f.parent), onClick = { vm.open(f, listOf(f)) },
-                trailing = { IconButton(onClick = { Recents.forget(f.path) }) { Icon(Ic.Close, contentDescription = "Remove from Continue", tint = LocalLook.current.mute, modifier = Modifier.size(18.dp)) } },
+                f, onClick = { vm.open(f, listOf(f)) }, part = spot?.part ?: -1f,
+                subtitle = when {
+                    spot == null -> "In " + nameOf(f.parent)
+                    f.kind == FileKind.VIDEO -> formatDuration(spot.at) + " of " + formatDuration(spot.of)
+                    f.kind == FileKind.PDF -> "Page " + (spot.at + 1) + " of " + spot.of
+                    else -> (spot.part * 100).toInt().toString() + "% read"
+                },
+                trailing = { IconButton(onClick = { HomeData.forget(f.path) }) { Icon(Ic.Close, contentDescription = "Remove from Continue", tint = LocalLook.current.mute, modifier = Modifier.size(18.dp)) } },
             )
         }
     }

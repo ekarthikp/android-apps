@@ -129,7 +129,7 @@ fun ViewHost(first: Handed, onBack: () -> Unit, onText: ((String) -> Unit)? = nu
                 MusicPlayerScreen(onBack = { up() })
             }
             kind == FileKind.WEB || extOf(name) == "svg" -> WebViewerScreen(path, onBack = { up() })
-            extOf(name) in setOf("docx", "odt", "pptx", "xlsx", "csv", "tsv") -> OfficeViewerScreen(path, onBack = { up() })
+            extOf(name) in setOf("docx", "odt", "rtf", "epub", "pptx", "xlsx", "csv", "tsv") -> OfficeViewerScreen(path, onBack = { up() })
             kind == FileKind.ARCHIVE -> ArchiveScreen(path, onBack = { up() }, onOpenExtracted = { into(it) }, onExtractedTo = { toast(ctx, "Extracted to " + nameOf(it)) })
             kind == FileKind.TEXT || kind == FileKind.CODE -> TextEditorScreen(path, first.copy, onBack = { up() }, onPreview = { into(it, "web") }, onOpenHex = { into(it, "hex") }, onOpenTable = { into(it, "table") })
             else -> Scaffold(containerColor = look.bg, topBar = { UnicornTopBar(name, { up() }) }) { pad ->

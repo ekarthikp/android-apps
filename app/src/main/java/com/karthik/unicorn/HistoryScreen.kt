@@ -1,13 +1,11 @@
 package com.karthik.unicorn
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -71,7 +69,7 @@ fun HistoryScreen(vm: ExplorerViewModel, onBack: () -> Unit) {
             EmptyState(Ic.History, "Nothing yet", "Copies, moves, renames and deletes show up here, each with an undo", Modifier.padding(pad))
             return@Scaffold
         }
-        LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize().below(pad), contentPadding = endRoom(pad)) {
             items(l, key = { a: Act -> a.id }) { a: Act ->
                 Row(Modifier.animateItem().fillMaxWidth().heightIn(min = 64.dp).padding(start = 20.dp, end = 10.dp, top = 6.dp, bottom = 6.dp).alpha(if (a.undone) 0.5f else 1f), verticalAlignment = Alignment.CenterVertically) {
                     Icon(actIcon(a.kind), contentDescription = null, tint = if (a.kind == ActKind.DELETE) look.danger else look.mute, modifier = Modifier.size(23.dp))
@@ -83,7 +81,7 @@ fun HistoryScreen(vm: ExplorerViewModel, onBack: () -> Unit) {
                     if (a.canUndo) Btn("Undo", kind = BtnKind.QUIET, small = true) { vm.undo(a) }
                 }
             }
-            item(key = "end") { Text("The last 300 things are kept, on this phone only.", style = look.small, modifier = Modifier.navigationBarsPadding().padding(20.dp)) }
+            item(key = "end") { Text("The last 300 things are kept, on this phone only.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) }
         }
     }
     if (clearing) ConfirmDialog(

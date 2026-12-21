@@ -92,14 +92,14 @@ object DocParsers {
         return m
     }
 
-    private interface XmlSink {
+    internal interface XmlSink {
         fun start(name: String, body: String, selfClosing: Boolean)
         fun end(name: String)
         fun text(raw: String)
     }
 
     /** Linear scan of XML. Comments, CDATA, processing instructions and doctype are handled. */
-    private fun scanXml(xml: String, sink: XmlSink) {
+    internal fun scanXml(xml: String, sink: XmlSink) {
         val n = xml.length
         var i = 0
         try {

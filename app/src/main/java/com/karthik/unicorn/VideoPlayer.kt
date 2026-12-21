@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -251,6 +252,9 @@ private fun updateVideoPlayerView(v: PlayerView, fill: Boolean, controlsShown: B
     v.subtitleView?.setBottomPaddingFraction(if (controlsShown) 0.2f else SubtitleView.DEFAULT_BOTTOM_PADDING_FRACTION)
 }
 
+/** Videos shorter than this always start from the beginning. */
+private const val SPOT_MIN = 120_000L
+
 @Composable
 fun VideoPlayerScreen(path: String, onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -258,7 +262,10 @@ fun VideoPlayerScreen(path: String, onBack: () -> Unit) {
     val compActivity = activity as? ComponentActivity
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var savedPos by rememberSaveable(path) { mutableLongStateOf(0L) }
+    // Where this video was left, if it was left half way.
+    val spot: Spot? = remember(path) { Recents.spots[path]?.takeIf { it.of >= SPOT_MIN } }
+    var savedPos by rememberSaveable(path) { mutableLongStateOf(spot?.at ?: 0L) }
+    var carriedOn by rememberSaveable(path) { mutableStateOf(spot != null) }
     var wantPlay by rememberSaveable(path) { mutableStateOf(true) }
     var speed by rememberSaveable(path) { mutableFloatStateOf(1f) }
     var fill by rememberSaveable(path) { mutableStateOf(false) }
@@ -522,6 +529,7 @@ fun VideoPlayerScreen(path: String, onBack: () -> Unit) {
             val p = exo
             if (bg && p != null && wantPlay) {
                 try { savedPos = p.currentPosition; p.pause() } catch (t: Throwable) { }
+                if (duration >= SPOT_MIN) Recents.keepSpot(path, savedPos, duration)
                 wantPlay = false
                 controls = true
             }
@@ -529,6 +537,9 @@ fun VideoPlayerScreen(path: String, onBack: () -> Unit) {
         lifecycleOwner.lifecycle.addObserver(obs)
         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
     }
+
+    LaunchedEffect(prepared) { if (prepared && carriedOn) { delay(7000); carriedOn = false } }
+    DisposableEffect(path) { onDispose { if (duration >= SPOT_MIN) Recents.keepSpot(path, savedPos, duration) } }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -673,7 +684,7 @@ fun VideoPlayerScreen(path: String, onBack: () -> Unit) {
         if (showControls && err == null) {
             // centre transport
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-                IconButton(onClick = { seekBy(-10_000); touchTick++ }, enabled = prepared, modifier = Modifier.size(56.dp)) { Icon(Ic.Back10, contentDescription = "Back 10 seconds", tint = Color.White, modifier = Modifier.size(34.dp)) }
+                IconButton(onClick = { seekBy(-10_000); touchTick++ }, enabled = prepared, modifier = Modifier.size(56.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))) { Icon(Ic.Back10, contentDescription = "Back 10 seconds", tint = Color.White, modifier = Modifier.size(34.dp)) }
                 IconButton(
                     onClick = { if (wantPlay) pause() else play() },
                     enabled = prepared,
@@ -681,7 +692,17 @@ fun VideoPlayerScreen(path: String, onBack: () -> Unit) {
                 ) {
                     Icon(if (wantPlay) Ic.Pause else Ic.Play, contentDescription = if (wantPlay) "Pause" else "Play", tint = Color.White, modifier = Modifier.size(44.dp))
                 }
-                IconButton(onClick = { seekBy(10_000); touchTick++ }, enabled = prepared, modifier = Modifier.size(56.dp)) { Icon(Ic.Forward10, contentDescription = "On 10 seconds", tint = Color.White, modifier = Modifier.size(34.dp)) }
+                IconButton(onClick = { seekBy(10_000); touchTick++ }, enabled = prepared, modifier = Modifier.size(56.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))) { Icon(Ic.Forward10, contentDescription = "On 10 seconds", tint = Color.White, modifier = Modifier.size(34.dp)) }
+            }
+
+            if (carriedOn && spot != null) Row(
+                Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 96.dp).clip(look.control).background(Color.Black.copy(alpha = 0.6f)).padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("From " + formatDuration(spot.at), style = look.label.copy(color = Color.White))
+                Box(Modifier.height(48.dp).press(look.chip, role = Role.Button) { carriedOn = false; seekBy(-position); touchTick++ }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
+                    Text("Start over", style = look.label.copy(color = Color.White, textDecoration = TextDecoration.Underline))
+                }
             }
 
             // seek bar

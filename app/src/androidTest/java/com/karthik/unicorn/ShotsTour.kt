@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
@@ -41,9 +42,19 @@ class ShotsTour {
     private val problems = StringBuilder()
     private var act: MainActivity? = null
 
+    /** Real time passes, and with it the test's own clock, which delays and animations in the app run on. */
+    private fun rest(ms: Long) {
+        var left = ms
+        while (left > 0) {
+            Thread.sleep(minOf(50L, left))
+            try { rule.mainClock.advanceTimeBy(50) } catch (t: Throwable) { }
+            left -= 50
+        }
+    }
+
     private fun shot(name: String, wait: Long = 500) {
         rule.waitForIdle()
-        Thread.sleep(wait)
+        rest(wait)
         val b: Bitmap = ins.uiAutomation.takeScreenshot() ?: return
         FileOutputStream(File(out, "$name.png")).use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
         Log.i("Shots", name)
@@ -61,7 +72,7 @@ class ShotsTour {
     private fun vm(): ExplorerViewModel = ViewModelProvider(act!!)[ExplorerViewModel::class.java]
     private fun wait(what: String, ms: Long = 20_000, ok: () -> Boolean) {
         val end = System.currentTimeMillis() + ms
-        while (System.currentTimeMillis() < end) { if (try { ok() } catch (t: Throwable) { false }) return; Thread.sleep(80) }
+        while (System.currentTimeMillis() < end) { if (try { ok() } catch (t: Throwable) { false }) return; rest(100) }
         throw AssertionError("waited for $what")
     }
     private fun has(t: String) = rule.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty()
@@ -69,8 +80,8 @@ class ShotsTour {
     private fun tapDesc(t: String) { wait("button $t") { rule.onAllNodes(hasContentDescription(t) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }; rule.onAllNodes(hasContentDescription(t) and hasClickAction()).onFirst().performClick(); rule.waitForIdle() }
     private fun hold(t: String) { wait("row $t") { rule.onAllNodes(hasText(t) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }; rule.onAllNodes(hasText(t) and hasClickAction()).onFirst().performTouchInput { longClick() }; rule.waitForIdle() }
     /** A real back press, so an open sheet or menu gets it first. */
-    private fun back() { ins.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); Thread.sleep(500); rule.waitForIdle() }
-    private fun home() { ui { vm().home() }; Thread.sleep(300) }
+    private fun back() { ins.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK); rest(500); rule.waitForIdle() }
+    private fun home() { ui { vm().home() }; rest(300) }
     private fun at(rel: String) = joinPath(Fs.primaryRoot(), rel)
 
     /** Runs a command the way adb shell does, and gives back what it printed. */
@@ -115,12 +126,14 @@ class ShotsTour {
             ui { vm().browsePath(at("Download")) }
             wait("list") { has("setup-old-1.tmp") }
             hold("setup-old-1.tmp"); tapText("Delete"); wait("notice") { has("to the bin") || has("bin") }; shot("11-undo", 400)
-            tapText("Undo"); Thread.sleep(900)
+            tapText("Undo"); rest(900)
         }
         step("photos") {
-            ui { Store.update { it.copy(grid = true) }; vm().browse(Loc.Cat(Category.IMAGES)) }
+            ui { vm().browse(Loc.Cat(Category.IMAGES)) }
             wait("grid") { !vm().current.listing?.items.isNullOrEmpty() }
             shot("12-photos", 4000)
+            ui { Store.update { it.copy(grid = true) }; vm().browsePath(at("Download")) }
+            shot("12-tiles", 3500)
             ui { Store.update { it.copy(grid = false) } }
         }
         step("search") {
@@ -155,16 +168,16 @@ class ShotsTour {
         }
         step("drive") {
             home()
-            sh("sm set-virtual-disk true"); Thread.sleep(2500)
+            sh("sm set-virtual-disk true"); rest(2500)
             val disk = sh("sm list-disks").lines().last().trim()
             sh("sm partition $disk public")
             wait("the drive in the list", 60_000) { vm().volumes.size > 1 }
             shot("56-drive-in", 700)
-            ui { vm().browsePath(vm().volumes.last().path) }; shot("57-drive-open", 1500)
+            tapText("Open"); shot("57-drive-open", 1500)
             sh("sm set-virtual-disk false")
             wait("the drive gone", 60_000) { vm().volumes.size == 1 }
             shot("58-drive-out", 700)
-            Thread.sleep(3000)
+            rest(3000)
         }
         step("tools") { home(); ui { vm().dock(Dest.Tools) }; shot("17-tools", 900); ui { LookStore.update { it.copy(power = true) }; vm().go(Dest.Terminal(at("Documents"))) }; shot("55-terminal", 1500); back(); ui { LookStore.update { it.copy(power = false) } } }
         step("studio") {
@@ -176,22 +189,31 @@ class ShotsTour {
         }
         step("history") { ui { vm().go(Dest.History) }; shot("21-history", 900); back() }
         step("tidy") { ui { vm().go(Dest.Cleaner) }; wait("scan", 60_000) { has("Could go") }; shot("22-tidy", 1500); tapText("Exact copies"); shot("23-copies", 1200); back(); back() }
-        step("swipe") { ui { vm().go(Dest.Swipe("photos")) }; wait("card") { has(" of ") }; shot("24-swipe", 2500); tapDesc("Bin"); Thread.sleep(600); tapDesc("Keep"); shot("25-swipe-2", 1200); ui { TidyRound.last = null; vm().closeScreen() } }
-        step("map") { ui { vm().go(Dest.Analyzer(Fs.primaryRoot())) }; Thread.sleep(3500); shot("26-map", 500); back() }
-        step("apps") { ui { vm().go(Dest.Apps) }; Thread.sleep(3500); shot("27-apps", 500); back() }
+        step("swipe") { ui { vm().go(Dest.Swipe("photos")) }; wait("card") { has(" of ") }; shot("24-swipe", 2500); tapDesc("Bin"); rest(600); tapDesc("Keep"); shot("25-swipe-2", 1200); ui { TidyRound.last = null; vm().closeScreen() } }
+        step("map") { ui { vm().go(Dest.Analyzer(Fs.primaryRoot())) }; rest(3500); shot("26-map", 500); back() }
+        step("apps") { ui { vm().go(Dest.Apps) }; rest(3500); shot("27-apps", 500); back() }
         step("vault") { ui { vm().go(Dest.Vault) }; shot("28-vault", 1200); back() }
         step("bin") {
             ui { vm().browsePath(at("Download")) }; wait("list") { has("setup-old-1.tmp") }
-            hold("setup-old-1.tmp"); tapText("Delete"); Thread.sleep(1200)
+            hold("setup-old-1.tmp"); tapText("Delete"); rest(1200)
             ui { vm().go(Dest.Trash) }; shot("29-bin", 900); back()
         }
         step("settings") { ui { vm().go(Dest.Settings) }; shot("30-settings", 900); back() }
         step("ai") { ui { vm().go(Dest.Ai(null)) }; shot("31-ai", 900); back() }
         step("claude") { ui { vm().go(Dest.Claude(at("Download"))) }; shot("32-organise", 1200); back() }
         step("text") { ui { vm().go(Dest.Text(at("Documents/Code/hello.py"), false)) }; shot("33-code", 2500); back() }
-        step("pdf") { ui { vm().go(Dest.Pdf(at("Download/Invoice March.pdf"))) }; shot("34-pdf", 2500); back() }
+        step("pdf") { ui { vm().go(Dest.Pdf(at("Download/Invoice March.pdf"))) }; shot("34-pdf", 2500); ui { LookStore.update { it.copy(darkPages = true) } }; shot("34-pdf-dark", 600); ui { LookStore.update { it.copy(darkPages = false) } }; back() }
         step("image") { ui { vm().go(Dest.Image((1..5).map { at("Pictures/Lake trip/Lake $it.jpg") }, 1)) }; shot("35-image", 2500); rule.onAllNodes(hasContentDescription("Lake 2.jpg")).onFirst().performTouchInput { doubleClick() }; shot("35-image-zoomed", 1500); back() }
         step("office") { ui { vm().go(Dest.Office(at("Documents/Budget 2027.xlsx"))) }; shot("36-sheet", 2500); back(); ui { vm().go(Dest.Office(at("Documents/Work/Project proposal.docx"))) }; shot("37-doc", 2500); back() }
+        step("book") {
+            ui { vm().open(Fs.toItem(File(at("Documents/Books/The Lighthouse Timetable.epub"))), emptyList()) }
+            wait("the first page") { has("Marrow Point") || has("The Lighthouse Timetable") }
+            shot("71-book", 2500)
+            tapDesc("Contents"); shot("72-contents", 1200)
+            rule.onAllNodes(hasText("What the fog carried", substring = true) and hasClickAction()).onLast().performClick(); shot("73-book-chapter", 1500)
+            tapDesc("Letter size and font"); shot("74-book-look", 1200); back()
+            back(); home(); shot("75-continue", 2000)
+        }
         step("zip") { ui { vm().go(Dest.Archive(at("Download/Wedding photos.zip"))) }; shot("38-zip", 1800); back() }
         step("music") { ui { MusicPlayer.play(ctx, listOf("Slow River", "Night Bus", "Paper Boats").map { at("Music/$it.mp3") }, 0); vm().go(Dest.Music) }; shot("39-music", 3000); home(); shot("40-home-music", 1200); ui { MusicPlayer.stop() } }
         step("video") { ui { vm().go(Dest.Video(at("Movies/Train window.mp4"))) }; shot("41-video", 3500); back() }
@@ -213,7 +235,7 @@ class ShotsTour {
         }
         step("welcome") {
             ui { act!!.setContent { ThemedActivity(act!!) { WelcomeScreen(vm()) } } }; shot("59-welcome", 1500)
-            sc.recreate(); sc.onActivity { act = it }; Thread.sleep(1500)
+            sc.recreate(); sc.onActivity { act = it }; rest(1500)
         }
         step("licences") { ui { vm().go(Dest.Licences) }; shot("51-licences", 700); back() }
         sc.close()
@@ -237,8 +259,8 @@ class ShotsTour {
             shot("62-note-ticked", 900)
             tapDesc("Edit"); shot("63-note-edit", 2500)
             pad.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            Thread.sleep(600)
-            tapText("New note"); Thread.sleep(1500)
+            rest(600)
+            tapText("New note"); rest(1500)
             pad.onActivity { a -> findCodeEditText(a.window.decorView)?.let { e -> e.text.insert(0, "Dinner on Saturday\n\nAsk Priya about the "); e.setSelection(e.text.length) } }
             shot("64-typing", 1500)
             tapDesc("More"); shot("65-menu", 700)

@@ -53,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -80,6 +81,18 @@ private val DockGap = 12.dp
 /** Room a scrolling screen leaves at its end so nothing hides behind the dock. */
 @Composable
 fun dockRoom(): Dp = DockHeight + DockGap * 2 + LocalBottomExtra.current + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+/** Quiets the page where it runs out behind the dock, so half a row never peeks out below it. */
+@Composable
+fun DockShade(modifier: Modifier = Modifier) {
+    val bg = LocalLook.current.bg
+    val h = DockHeight + DockGap + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(
+        modifier.fillMaxWidth().height(h).background(
+            Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.45f to bg.copy(alpha = 0.5f), 0.8f to bg.copy(alpha = 0.93f), 1f to bg.copy(alpha = 0.97f)),
+        ),
+    )
+}
 
 /** Height of whatever else sits above the dock all the time (the music bar). */
 val LocalBottomExtra = compositionLocalOf { 0.dp }

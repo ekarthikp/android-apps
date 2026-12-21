@@ -2,6 +2,10 @@
 
 package com.karthik.unicorn
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -222,26 +226,47 @@ fun FolderIcon(path: String, size: Dp, modifier: Modifier = Modifier, open: Floa
     FolderPicture(size, modifier, color, back, sign = folderSign(nameOf(path)), emoji = style?.emoji ?: "", open = open)
 }
 
-/** Thumbnail for images, videos, APKs and music with cover art; otherwise the file's picture. */
+/**
+ * Thumbnail for images, videos, APKs and music with cover art; otherwise the file's picture. `wall`: photos side by
+ * side, so the picture fills its square and a missing one keeps the square instead of leaving a hole.
+ */
 @Composable
-fun FileThumb(item: FileItem, size: Dp = 42.dp, modifier: Modifier = Modifier, open: Float = 0f) {
+fun FileThumb(item: FileItem, size: Dp = 42.dp, modifier: Modifier = Modifier, open: Float = 0f, wall: Boolean = false) {
     if (item.isDir) {
         FolderIcon(item.path, size, modifier, open)
         return
     }
     val look = LocalLook.current
     val ctx = LocalContext.current.applicationContext
-    val enabled = Store.settings.thumbs && Thumbs.supports(item)
+    // A page of a PDF says something once it is large; small, the sheet with PDF on it is easier to spot.
+    val enabled = Store.settings.thumbs && Thumbs.supports(item) && (item.kind != FileKind.PDF || size >= 64.dp)
     val px = with(LocalDensity.current) { size.roundToPx() }
     val first: ImageBitmap? = remember(item.path, item.modified, enabled, px) { if (enabled) Thumbs.ready(item, px)?.asImageBitmap() else null }
+    var tried: Boolean by remember(item.path, item.modified, enabled) { mutableStateOf(first != null || !enabled) }
     val bmp: ImageBitmap? by produceState<ImageBitmap?>(initialValue = first, item.path, item.modified, enabled) {
-        if (first == null) value = if (enabled) Thumbs.load(ctx, item, px)?.asImageBitmap() else null
+        if (first == null) { value = if (enabled) Thumbs.load(ctx, item, px)?.asImageBitmap() else null; tried = true }
     }
     val b = bmp
-    if (b != null) {
-        val shape = RoundedCornerShape(minOf(size.value * 0.24f, 18f).dp * look.prefs.corners.coerceIn(0.3f, 1.5f))
+    // A picture that had to be read from storage fades in; one that was ready is simply there.
+    val shown: Float by animateFloatAsState(if (b != null) 1f else 0f, Motion.quick(), label = "picture")
+    val shape = RoundedCornerShape((if (wall) 9f else minOf(size.value * 0.24f, 18f)).dp * look.prefs.corners.coerceIn(0.3f, 1.5f))
+    if (b != null && item.kind == FileKind.PDF) {
+        Box(modifier.size(size).padding(size * 0.02f).clip(shape).background(look.raised)) {
+            Image(
+                bitmap = b, contentDescription = null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize().padding(start = size * 0.15f, end = size * 0.15f, top = size * 0.13f).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).graphicsLayer { this.alpha = if (first != null) 1f else shown },
+            )
+            Text(
+                "PDF", style = look.tiny.copy(color = look.kind(FileKind.PDF), fontWeight = FontWeight.Bold), maxLines = 1,
+                modifier = Modifier.align(Alignment.BottomStart).padding(size * 0.06f).clip(RoundedCornerShape(5.dp)).background(look.bg).padding(horizontal = 5.dp, vertical = 1.dp),
+            )
+        }
+    } else if (b != null) {
         Box(modifier.size(size), contentAlignment = Alignment.Center) {
-            Image(bitmap = b, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().padding(size * 0.02f).clip(shape))
+            Image(
+                bitmap = b, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().padding(if (wall) 0.dp else size * 0.02f).clip(shape).background(look.panel).graphicsLayer { this.alpha = if (first != null) 1f else shown },
+            )
             if (item.kind == FileKind.VIDEO && size >= 40.dp) {
                 Box(
                     Modifier.size((size.value * 0.36f).coerceIn(16f, 34f).dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.5f)),
@@ -249,6 +274,8 @@ fun FileThumb(item: FileItem, size: Dp = 42.dp, modifier: Modifier = Modifier, o
                 ) { Icon(Ic.Play, contentDescription = null, tint = Color.White, modifier = Modifier.size((size.value * 0.24f).coerceIn(11f, 22f).dp)) }
             }
         }
+    } else if (wall) {
+        Box(modifier.size(size).clip(shape).background(look.panel), contentAlignment = Alignment.Center) { if (tried) FileIconBox(item.kind, 44.dp, Modifier, item.ext) }
     } else {
         FileIconBox(item.kind, size, modifier, item.ext)
     }

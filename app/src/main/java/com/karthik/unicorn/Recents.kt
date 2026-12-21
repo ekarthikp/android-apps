@@ -8,6 +8,11 @@ import androidx.compose.runtime.setValue
 
 class RecentFile(val path: String, val time: Long)
 
+/** How far someone got: page 12 of 80, or 12 minutes of 48 (in milliseconds). */
+class Spot(val at: Long, val of: Long) {
+    val part: Float get() = if (of > 0) (at.toDouble() / of).toFloat().coerceIn(0f, 1f) else 0f
+}
+
 /** What was opened, searched for and copied to lately. Compose state; write on the main thread. Never leaves the phone. */
 object Recents {
     private const val SEP = "\u0001"
@@ -21,6 +26,10 @@ object Recents {
     var targets by mutableStateOf<List<String>>(emptyList())
         private set
 
+    /** Where people stopped in films and long documents, oldest first. */
+    var spots by mutableStateOf<Map<String, Spot>>(emptyMap())
+        private set
+
     fun init(ctx: Context) {
         if (sp != null) return
         val p = ctx.applicationContext.getSharedPreferences("recents", Context.MODE_PRIVATE)
@@ -31,6 +40,7 @@ object Recents {
         }
         searches = lines(p, "searches")
         targets = lines(p, "targets")
+        spots = lines(p, "spots").mapNotNull { l -> readSpot(l) }.toMap()
         sp = p
     }
 
@@ -47,6 +57,30 @@ object Recents {
     fun forget(path: String) {
         opened = opened.filter { it.path != path }
         put("opened", opened.map { it.path + SEP + it.time })
+        if (path in spots) putSpots(spots - path)
+    }
+
+    private fun readSpot(line: String): Pair<String, Spot>? {
+        val a = line.split(SEP)
+        val at = a.getOrNull(1)?.toLongOrNull()
+        val of = a.getOrNull(2)?.toLongOrNull()
+        return if (a.size == 3 && a[0].isNotEmpty() && at != null && of != null && at in 0..of) a[0] to Spot(at, of) else null
+    }
+
+    private fun putSpots(m: Map<String, Spot>) {
+        spots = m
+        put("spots", m.map { (k, v) -> k + SEP + v.at + SEP + v.of })
+    }
+
+    /** Remembers the place in a film or document. Barely started or nearly finished counts as nothing to go back to. */
+    fun keepSpot(path: String, at: Long, of: Long) {
+        if (of <= 0 || path.isEmpty() || path.contains('\n') || path.contains(SEP) || path.contains("/vault_tmp/") || path.contains("/cache/")) return
+        val part = at.toDouble() / of
+        val m = LinkedHashMap(spots)
+        m.remove(path)
+        if (part > 0.02 && part < 0.95) m[path] = Spot(at, of)
+        while (m.size > 100) m.remove(m.keys.first())
+        if (m != spots) putSpots(m)
     }
 
     fun search(q: String) {
@@ -68,7 +102,8 @@ object Recents {
         opened = emptyList()
         searches = emptyList()
         targets = emptyList()
-        sp?.edit()?.putString("opened", "")?.putString("searches", "")?.putString("targets", "")?.apply()
+        spots = emptyMap()
+        sp?.edit()?.putString("opened", "")?.putString("searches", "")?.putString("targets", "")?.putString("spots", "")?.apply()
     }
 
     fun pathChanged(old: String, new: String) {

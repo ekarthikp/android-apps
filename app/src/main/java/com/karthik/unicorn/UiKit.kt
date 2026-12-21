@@ -19,6 +19,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.statusBars
@@ -83,6 +87,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -159,6 +164,20 @@ fun StatusShade(modifier: Modifier = Modifier) {
         Box(Modifier.fillMaxWidth().height(10.dp).background(Brush.verticalGradient(listOf(bg.copy(alpha = 0.94f), bg.copy(alpha = 0f)))))
     }
 }
+
+/** Starts a page under its top bar. The page itself runs on under the navigation bar; [endRoom] keeps its last row clear of it. */
+@Composable
+fun Modifier.below(pad: PaddingValues): Modifier {
+    val d = LocalLayoutDirection.current
+    return this.padding(start = pad.calculateStartPadding(d), top = pad.calculateTopPadding(), end = pad.calculateEndPadding(d))
+}
+
+/** The same for a page that is not in a Scaffold. */
+@Composable
+fun endRoom(): PaddingValues = PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp)
+
+/** The empty stretch after the last row: past the navigation bar, or past a bar of buttons. */
+fun endRoom(pad: PaddingValues): PaddingValues = PaddingValues(bottom = pad.calculateBottomPadding() + 24.dp)
 
 /** A hairline around a surface: the app's only kind of edge. */
 @Composable
@@ -382,6 +401,8 @@ fun FileRow(
     selected: Boolean = false,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    /** How far someone got in it, 0..1, drawn as a small horn. Below 0: nothing. */
+    part: Float = -1f,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val look = LocalLook.current
@@ -397,6 +418,7 @@ fun FileRow(
             Text(item.name, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, style = look.name, modifier = Modifier.alpha(if (item.isHidden) 0.6f else 1f))
             val sub = subtitle ?: whenLabel(item.modified)
             if (sub.isNotEmpty()) Text(sub, maxLines = 1, overflow = TextOverflow.Ellipsis, style = look.small)
+            if (part >= 0f) HornGauge(listOf(HornPart(part, look.accent)), Modifier.padding(top = 5.dp).widthIn(max = 220.dp), ridges = 24, height = 9.dp)
         }
         val tag = Store.tags[item.path]
         if (tag != null) {
@@ -667,7 +689,7 @@ object Thumbs {
     fun trim(all: Boolean) { if (all) cache.evictAll() else cache.trimToSize(12 * 1024) }
 
     private fun slow(item: FileItem): Boolean =
-        item.kind == FileKind.VIDEO || item.kind == FileKind.AUDIO || item.kind == FileKind.APK || (item.kind == FileKind.IMAGE && item.size > 6L * 1024 * 1024)
+        item.kind == FileKind.VIDEO || item.kind == FileKind.AUDIO || item.kind == FileKind.APK || item.kind == FileKind.PDF || item.kind == FileKind.DOC || (item.kind == FileKind.IMAGE && item.size > 6L * 1024 * 1024)
 
     private fun diskFile(ctx: Context, key: String): File = File(File(ctx.cacheDir, "thumbs"), TextKeys.sha1Hex(key) + ".webp")
 
@@ -707,6 +729,8 @@ object Thumbs {
             FileKind.IMAGE -> item.ext in RASTER
             FileKind.VIDEO, FileKind.AUDIO -> true
             FileKind.APK -> item.ext == "apk"
+            FileKind.PDF -> item.size in 1..300L * 1024 * 1024
+            FileKind.DOC -> item.ext == "epub"
             else -> false
         }
     }
@@ -756,7 +780,36 @@ object Thumbs {
                 ai.loadIcon(pm).toBitmap(px.coerceAtLeast(48), px.coerceAtLeast(48))
             }
         }
+        FileKind.PDF -> firstPage(item.path, px)
+        FileKind.DOC -> Epub.cover(File(item.path))?.let { decodeBytes(it, px) }
         else -> null
+    }
+
+    /** The top of a PDF's first page, on white. */
+    private fun firstPage(path: String, px: Int): Bitmap? =
+        android.os.ParcelFileDescriptor.open(File(path), android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            android.graphics.pdf.PdfRenderer(fd).use { r ->
+                if (r.pageCount == 0) null else r.openPage(0).use { page ->
+                    val w = px.coerceIn(64, 700)
+                    val h = (w.toLong() * page.height / page.width.coerceAtLeast(1)).toInt().coerceIn(w / 3, w * 2)
+                    val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                    b.eraseColor(android.graphics.Color.WHITE)
+                    page.render(b, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    b
+                }
+            }
+        }
+
+    private fun decodeBytes(bytes: ByteArray, px: Int): Bitmap? {
+        val o = BitmapFactory.Options()
+        o.inJustDecodeBounds = true
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+        if (o.outWidth <= 0 || o.outHeight <= 0) return null
+        var n = 1
+        while (o.outWidth / (n * 2) >= px && o.outHeight / (n * 2) >= px) n *= 2
+        o.inJustDecodeBounds = false
+        o.inSampleSize = n
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
     }
 
     private fun scaleDown(src: Bitmap, px: Int): Bitmap {

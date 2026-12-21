@@ -206,6 +206,8 @@ fun AppRoot(vm: ExplorerViewModel) {
                 ) { at: Dest -> Box(Modifier.fillMaxSize().padding(bottom = if (at.root || at is Dest.Image || at is Dest.Video) 0.dp else jobRoom)) { Screen(vm, at, desk) } }
             }
 
+            AnimatedVisibility(d.root && !typing, Modifier.align(Alignment.BottomCenter), enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) { DockShade() }
+
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),

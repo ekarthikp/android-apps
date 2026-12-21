@@ -445,14 +445,15 @@ private fun CompressDialog(initialName: String, onConfirm: (String, CharArray?) 
 // ---------------------------------------------------------------- Sort and view
 
 /**
- * Applies a view change either to this folder only (`here`) or app-wide. An app-wide change also clears
+ * Applies a view change either to this place only (`here`) or app-wide. An app-wide change also clears
  * this folder's own value for the same setting, so the folder you are looking at follows it at once.
  */
 private fun applyView(
-    dir: String?, here: Boolean, own: (FolderViewPref) -> FolderViewPref, global: (AppSettings) -> AppSettings, clear: (FolderViewPref) -> FolderViewPref,
+    loc: Loc, here: Boolean, own: (FolderViewPref) -> FolderViewPref, global: (AppSettings) -> AppSettings, clear: (FolderViewPref) -> FolderViewPref,
 ) {
+    val dir = loc.viewKey
     if (here && dir != null) {
-        Store.setFolderView(dir, own(Store.folderView(dir) ?: FolderViewPref()))
+        Store.setFolderView(dir, own(viewOf(loc) ?: FolderViewPref()))
     } else {
         Store.update(global)
         if (dir != null) {
@@ -466,10 +467,12 @@ private fun applyView(
 private fun ViewSheet(loc: Loc, onDismiss: () -> Unit) {
     val look = LocalLook.current
     val s = Store.settings
-    val dir = loc.dirPath
-    val own: FolderViewPref? = if (dir != null) Store.folderView(dir) else null
+    // Images, Music and so on always keep a view of their own.
+    val library = loc is Loc.Cat
+    val dir = loc.viewKey
+    val own: FolderViewPref? = viewOf(loc)
     var onlyHere: Boolean by remember { mutableStateOf(own != null) }
-    val here = onlyHere && dir != null
+    val here = (onlyHere || library) && dir != null
     // Show what this folder actually uses: its own value where it has one, else the app-wide one.
     val by = own?.sortBy ?: s.sortBy
     val asc = own?.sortAsc ?: s.sortAsc
@@ -483,9 +486,12 @@ private fun ViewSheet(loc: Loc, onDismiss: () -> Unit) {
     }
     USheet(onDismiss, "Sort and view") {
         Segmented(listOf("List", "Grid"), if (grid) 1 else 0, Modifier.padding(horizontal = 16.dp), icons = listOf(Ic.ListView, Ic.Grid)) { i: Int ->
-            applyView(dir, here, { f -> f.copy(grid = i == 1) }, { st -> st.copy(grid = i == 1) }, { f -> f.copy(grid = null) })
+            applyView(loc, here, { f -> f.copy(grid = i == 1) }, { st -> st.copy(grid = i == 1) }, { f -> f.copy(grid = null) })
         }
-        if (grid) Text("Pinch the grid to change the size of the pictures.", style = look.small, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
+        if (grid) {
+            Text("Pinch the grid to change the size of the pictures.", style = look.small, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp))
+            ToggleRow("Names under photos", null, look.prefs.photoNames) { on: Boolean -> LookStore.update { it.copy(photoNames = on) } }
+        }
         Spacer(Modifier.height(16.dp))
         if (!fixed) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -493,22 +499,22 @@ private fun ViewSheet(loc: Loc, onDismiss: () -> Unit) {
                     Chip(if (k == SortBy.DATE) "Date" else k.label, by == k, icon = icon) {
                         // Newest and largest are what people look for, so those start at the top.
                         val a = if (by == k) asc else k == SortBy.NAME || k == SortBy.TYPE
-                        applyView(dir, here, { f -> f.copy(sortBy = k, sortAsc = a) }, { st -> st.copy(sortBy = k, sortAsc = a) }, { f -> f.copy(sortBy = null, sortAsc = null) })
+                        applyView(loc, here, { f -> f.copy(sortBy = k, sortAsc = a) }, { st -> st.copy(sortBy = k, sortAsc = a) }, { f -> f.copy(sortBy = null, sortAsc = null) })
                     }
                 }
             }
             Spacer(Modifier.height(10.dp))
             Segmented(listOf(up, downwards), if (asc) 0 else 1, Modifier.padding(horizontal = 16.dp)) { i: Int ->
-                applyView(dir, here, { f -> f.copy(sortAsc = i == 0) }, { st -> st.copy(sortAsc = i == 0) }, { f -> f.copy(sortAsc = null) })
+                applyView(loc, here, { f -> f.copy(sortAsc = i == 0) }, { st -> st.copy(sortAsc = i == 0) }, { f -> f.copy(sortAsc = null) })
             }
             Spacer(Modifier.height(8.dp))
             ToggleRow("Folders first", null, foldersFirst) { on: Boolean ->
-                applyView(dir, here, { f -> f.copy(foldersFirst = on) }, { st -> st.copy(foldersFirst = on) }, { f -> f.copy(foldersFirst = null) })
+                applyView(loc, here, { f -> f.copy(foldersFirst = on) }, { st -> st.copy(foldersFirst = on) }, { f -> f.copy(foldersFirst = null) })
             }
             ToggleRow("Headings", "Today, last month, over 1 GB", look.prefs.headings) { on: Boolean -> LookStore.update { it.copy(headings = on) } }
         }
         ToggleRow("Hidden files", null, s.showHidden) { on: Boolean -> Store.update { it.copy(showHidden = on) } }
-        if (dir != null) ToggleRow("Remember for this folder only", null, onlyHere) { on: Boolean ->
+        if (dir != null && !library) ToggleRow("Remember for this folder only", null, onlyHere) { on: Boolean ->
             onlyHere = on
             if (!on) Store.setFolderView(dir, null)
         }

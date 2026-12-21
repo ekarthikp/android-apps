@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -224,8 +223,8 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
             containerColor = look.bg,
             topBar = { UnicornTopBar("Tidy up", onBack, actions = { IconButton(onClick = { told = null; runId++ }) { Icon(Ic.Refresh, contentDescription = "Look again") } }) },
         ) { pad ->
-            Box(Modifier.fillMaxSize().padding(pad)) {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+            Box(Modifier.fillMaxSize().below(pad)) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = endRoom(pad)) {
                     item(key = "summary") {
                         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 16.dp)) {
                             Text(if (running) "Found so far" else "Could go", style = look.small)
@@ -254,7 +253,6 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
                     item(key = "swipe") {
                         SectionTitle("One by one")
                         Group { SettingRow("Swipe to tidy", "Keep or bin, one file at a time", Ic.Swipe, onClick = { onSwipe("photos") }) { Icon(Ic.ChevronRight, contentDescription = null, tint = look.mute) } }
-                        Spacer(Modifier.navigationBarsPadding())
                     }
                 }
                 Celebrate(party)
@@ -283,7 +281,7 @@ fun CleanerScreen(onBack: () -> Unit, onBrowse: (String) -> Unit, onOpen: (FileI
             if (all.isEmpty()) {
                 EmptyState(Ic.CheckCircle, "All clean", null, Modifier.padding(pad), action = "Back to Tidy up") { open = null }
             } else {
-                LazyColumn(Modifier.fillMaxSize().padding(pad)) {
+                LazyColumn(Modifier.fillMaxSize().below(pad), contentPadding = endRoom(pad)) {
                     if (current.grouped) {
                         groups.forEachIndexed { gi, g ->
                             val oldest = g.minByOrNull { it.modified }

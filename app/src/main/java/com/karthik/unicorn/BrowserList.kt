@@ -86,6 +86,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
@@ -347,10 +348,10 @@ internal fun BrowserPaneContent(vm: ExplorerViewModel, pane: Pane, desk: Browser
             }
             else -> {
                 val locKey = loc.key
-                val grid = Store.gridFor(loc.dirPath) && !(filtering && pane.snippets.isNotEmpty())
-                val saving = !filtering
                 val s = Store.settings
-                val own: FolderViewPref? = if (loc is Loc.Dir) Store.folderView(loc.path) else null
+                val own: FolderViewPref? = viewOf(loc)
+                val grid = (own?.grid ?: s.grid) && !(filtering && pane.snippets.isNotEmpty())
+                val saving = !filtering
                 val by: SortBy = when {
                     !filtering && loc == Loc.Cat(Category.RECENT) -> SortBy.DATE
                     !filtering && loc == Loc.Cat(Category.LARGE) -> SortBy.SIZE
@@ -679,11 +680,11 @@ private fun BrowserRow(
 
 /** The file's picture, with a tick over it when it is selected. */
 @Composable
-private fun PickableThumb(item: FileItem, size: Dp, selected: Boolean, open: Float) {
+private fun PickableThumb(item: FileItem, size: Dp, selected: Boolean, open: Float, wall: Boolean = false) {
     val look = LocalLook.current
     val on: Float by animateFloatAsState(if (selected) 1f else 0f, Motion.quick(), label = "tick")
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        FileThumb(item, size, Modifier.scale(1f - 0.18f * on), open)
+        FileThumb(item, size, Modifier.scale(1f - 0.18f * on), open, wall)
         if (on > 0.01f) {
             Box(
                 Modifier.align(Alignment.BottomEnd).size((size.value * 0.46f).coerceIn(20f, 34f).dp).scale(0.6f + 0.4f * on).alpha(on).clip(CircleShape).background(look.accent).ring(CircleShape, look.accentSoft),
@@ -806,6 +807,8 @@ private fun GridBody(
         val room = maxWidth - side * 2
         val columns = (room / GridCell[size]).toInt().coerceAtLeast(2)
         val cell = room / columns
+        // Nothing but photos and videos: a wall of pictures, without a name under each.
+        val wall = !look.prefs.photoNames && !pane.filtering && Store.settings.thumbs && remember(items) { items.all { !it.isDir && (it.kind == FileKind.IMAGE || it.kind == FileKind.VIDEO) } }
         val sidePx = with(LocalDensity.current) { side.toPx() }
         val pick = remember { DragPick() }
         val hit: (Offset) -> String? = { p ->
@@ -822,13 +825,15 @@ private fun GridBody(
             if (groups != null) {
                 for (g in groups) {
                     item(key = "h:" + g.label, span = { GridItemSpan(maxLineSpan) }, contentType = "header") { GroupHeading(g.label, g.items.size, look.bg) }
-                    items(g.items, key = { f: FileItem -> f.path }, contentType = { _: FileItem -> "file" }) { item: FileItem ->
-                        GridTile(vm, pane, item, items, item.path in sel, selecting, anchor, cell, Modifier.animateItem())
+                    items(g.items, key = { f: FileItem -> f.path }, contentType = { _: FileItem -> if (wall) "photo" else "file" }) { item: FileItem ->
+                        if (wall) WallTile(vm, pane, item, items, item.path in sel, anchor, cell, Modifier.animateItem())
+                        else GridTile(vm, pane, item, items, item.path in sel, selecting, anchor, cell, Modifier.animateItem())
                     }
                 }
             } else {
-                items(items, key = { f: FileItem -> f.path }, contentType = { _: FileItem -> "file" }) { item: FileItem ->
-                    GridTile(vm, pane, item, items, item.path in sel, selecting, anchor, cell, Modifier.animateItem())
+                items(items, key = { f: FileItem -> f.path }, contentType = { _: FileItem -> if (wall) "photo" else "file" }) { item: FileItem ->
+                    if (wall) WallTile(vm, pane, item, items, item.path in sel, anchor, cell, Modifier.animateItem())
+                    else GridTile(vm, pane, item, items, item.path in sel, selecting, anchor, cell, Modifier.animateItem())
                 }
             }
             if (hiddenFooter > 0) item(key = "footer:hidden", span = { GridItemSpan(maxLineSpan) }, contentType = "footer") { HiddenFooter(hiddenFooter) }
@@ -868,6 +873,31 @@ private fun GridTile(
             modifier = Modifier.fillMaxWidth().alpha(if (item.isHidden) 0.55f else 1f).padding(horizontal = 2.dp),
         )
         if (!item.isDir) Text(formatSize(item.size), style = look.tiny, maxLines = 1)
+    }
+}
+
+/** A photo or video on its own, with only a sliver between it and the next. */
+@Composable
+private fun WallTile(
+    vm: ExplorerViewModel, pane: Pane, item: FileItem, items: List<FileItem>, selected: Boolean, anchor: MutableState<String?>, cell: Dp, modifier: Modifier,
+) {
+    val look = LocalLook.current
+    val view = LocalView.current
+    val src = remember { MutableInteractionSource() }
+    val down: Boolean by src.collectIsPressedAsState()
+    val shrink: Float by animateFloatAsState(if (down && Motion.on) 0.94f else 1f, Motion.quick(), label = "photo")
+    Box(
+        modifier.size(cell).padding(1.5.dp).scale(shrink)
+            .combinedClickable(
+                interactionSource = src, indication = null,
+                onLongClick = { Buzz.pick(view); browserLongPress(vm, pane, item, items, anchor) }, onClick = { browserTap(vm, pane, item, items, anchor) },
+            )
+            .semantics { this.selected = selected; this.contentDescription = item.name },
+        contentAlignment = Alignment.Center,
+    ) {
+        PickableThumb(item, cell - 3.dp, selected, 0f, wall = true)
+        val tag: Int? = Store.tags[item.path]
+        if (tag != null) Box(Modifier.align(Alignment.TopEnd).padding(7.dp).clip(CircleShape).background(look.bg).padding(2.dp)) { TagDot(tag, 10) }
     }
 }
 
@@ -945,7 +975,7 @@ private val ThumbHeight: Dp = 56.dp
  * not recompose anything here. Only the grip takes touches, and only while it shows. Exactly one state is non-null.
  */
 @Composable
-private fun FastScroller(listState: LazyListState?, gridState: LazyGridState?, labelAt: (Int) -> String, bottom: Dp) {
+internal fun FastScroller(listState: LazyListState?, gridState: LazyGridState?, labelAt: (Int) -> String, bottom: Dp) {
     val look = LocalLook.current
     val view = LocalView.current
     fun first(): Float {

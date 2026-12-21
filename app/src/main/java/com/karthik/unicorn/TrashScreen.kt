@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -153,14 +152,14 @@ fun TrashScreen(onBack: () -> Unit) {
             }
         },
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
+        Box(Modifier.fillMaxSize().below(pad)) {
             when {
                 list == null -> Busy(Modifier.align(Alignment.Center))
                 list.isEmpty() -> EmptyState(
                     Ic.Restore, "The bin is empty",
                     "Files you delete wait here for ${Trash.KEEP_DAYS} days, in case you want them back.",
                 )
-                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = endRoom(pad)) {
                     item {
                         Text(
                             "Each one goes for good after ${Trash.KEEP_DAYS} days. Emptying the bin gives the room back now.",

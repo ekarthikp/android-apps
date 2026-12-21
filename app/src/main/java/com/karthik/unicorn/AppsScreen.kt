@@ -6,7 +6,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -162,7 +161,7 @@ fun AppsScreen(onBack: () -> Unit, onBrowse: (String) -> Unit) {
             all.isEmpty() -> EmptyState(Ic.Apps, "No apps found", "Android didn't give the list.")
             else -> {
                 val top = shown.firstOrNull()?.let { if (sort == AppSort.DATA) sizes[it.pkg]?.dataAndCache ?: 1L else size(it) }?.coerceAtLeast(1L) ?: 1L
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = endRoom()) {
                     if (!usage) item(key = "ask") { UsageCard(grant) }
                     else if (query.isBlank() && shown.isNotEmpty()) item(key = "sum") { AppsTotal(shown, sizes) }
                     if (!elevated && look.prefs.power) item(key = "power") { Text("To look inside Android/data, turn on Shizuku or root in Settings.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
@@ -239,6 +238,15 @@ private fun AppsTotal(shown: List<AppEntry>, sizes: Map<String, AppSizes>) {
     val cache = known.sumOf { it.cache }
     val sum = app + data + cache
     val cs = remember(look) { distinctColors(listOf(look.accent, look.second, look.kind(FileKind.ARCHIVE))) }
+    if (known.isEmpty()) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+            Text("Adding it up", style = look.small)
+            Spacer(Modifier.height(8.dp))
+            HornProgress(-1f, height = 28.dp)
+            Spacer(Modifier.height(14.dp))
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
         CountUp(sum, look.screenTitle) { formatSize(it) }
         Spacer(Modifier.height(8.dp))

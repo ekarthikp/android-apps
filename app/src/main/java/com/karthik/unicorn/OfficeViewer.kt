@@ -44,6 +44,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +54,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +71,9 @@ private const val MAX_DELIMITED = 16 * 1024 * 1024
 
 private sealed class OfficeDoc {
     class Paragraphs(val blocks: List<String>) : OfficeDoc()
+    class Rich(val doc: RichDoc, val file: String) : OfficeDoc() {
+        val words: Int = doc.paras.sumOf { p -> var n = 0; var on = false; for (c in p.text) { val w = !c.isWhitespace(); if (w && !on) n++; on = w }; n }
+    }
     class Slides(val slides: List<SlideText>) : OfficeDoc()
     class Sheets(val sheets: List<SheetData>) : OfficeDoc()
     class Unsupported(val message: String) : OfficeDoc()
@@ -80,7 +84,7 @@ private sealed class OfficeDoc {
 private fun loadOffice(ctx: Context, path: String): OfficeDoc {
     val ext = extOf(nameOf(path))
     if (ext == "doc" || ext == "xls" || ext == "ppt") {
-        return OfficeDoc.Unsupported("Old binary Office files (.$ext) cannot be read here. Open it with another app, or save it as ." + ext + "x.")
+        return OfficeDoc.Unsupported("This is an Office file from before 2007 (.$ext). Unicorn reads the newer ." + ext + "x kind. Another app may open it.")
     }
     return try {
         var f = File(path)
@@ -89,9 +93,12 @@ private fun loadOffice(ctx: Context, path: String): OfficeDoc {
             val local = Fs.localCopyForViewing(ctx, item) ?: return OfficeDoc.Failed("This file could not be read")
             f = File(local)
         }
+        if (DocRich.canRead(ext)) DocRich.read(f, ext)?.let { return OfficeDoc.Rich(it, f.absolutePath) }
         when (ext) {
             "docx" -> paragraphs(DocParsers.docxText(f))
             "odt", "ods", "odp" -> paragraphs(DocParsers.odtText(f))
+            "rtf" -> OfficeDoc.Failed("There is no text in this document")
+            "epub" -> OfficeDoc.Failed(if (Epub.locked(f)) "This book is locked to the shop it came from, so only the shop's own app can open it." else "This book couldn't be read. The file may be damaged.")
             "pptx" -> {
                 val s = DocParsers.pptxSlides(f)
                 if (s.isEmpty()) OfficeDoc.Failed("No slides were found in this file") else OfficeDoc.Slides(s)
@@ -131,8 +138,22 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
     var hits: List<Hit> by remember { mutableStateOf<List<Hit>>(emptyList()) }
     var current by remember { mutableIntStateOf(0) }
     var sheetIndex by remember { mutableIntStateOf(0) }
+    var looks by remember { mutableStateOf(false) }
+    var contents by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val awake = LocalLook.current.prefs.readAwake
+    // A book opens on the page where it was left.
+    val place = rememberLazyListState(remember(path) { (Recents.spots[path]?.at ?: 0L).toInt().coerceAtLeast(0) })
+    val reader = remember { TextReader(app) }
+    DisposableEffect(reader) { onDispose { reader.close() } }
 
     val d = doc
+    val rich = d as? OfficeDoc.Rich
+    KeepAwake(awake && rich != null)
+    DisposableEffect(path, rich) {
+        onDispose { if (rich != null && rich.doc.paras.size > 40) Recents.keepSpot(path, if (place.canScrollForward) place.firstVisibleItemIndex.toLong() else 0L, rich.doc.paras.size.toLong()) }
+    }
+    val at: Int by remember { derivedStateOf { place.firstVisibleItemIndex } }
     LaunchedEffect(query, findOpen, d, sheetIndex) {
         if (!findOpen || query.isBlank() || d == null) { hits = emptyList(); return@LaunchedEffect }
         delay(200)
@@ -144,37 +165,37 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
     fun openWith() { if (!Opener.openWith(ctx, path)) toast(ctx, "No app can open this file") }
 
     Scaffold(topBar = {
-        UnicornTopBar(title = nameOf(path), onBack = onBack, subtitle = subtitleOf(d, sheetIndex)) {
-            if (d != null && d !is OfficeDoc.Unsupported && d !is OfficeDoc.Failed) {
+        UnicornTopBar(title = rich?.doc?.title?.ifEmpty { null } ?: nameOf(path), onBack = onBack, subtitle = if (rich != null) docSubtitle(rich.doc, at, rich.words) else subtitleOf(d, sheetIndex)) {
+            if (rich != null && rich.doc.chapters.isNotEmpty()) IconButton(onClick = { contents = true }) { Icon(Ic.Bullets, contentDescription = "Contents") }
+            if (rich != null) IconButton(onClick = { looks = true }) { Icon(Ic.FormatSize, contentDescription = "Letter size and font") }
+            if (d != null && d !is OfficeDoc.Unsupported && d !is OfficeDoc.Failed && rich?.doc?.book != true) {
                 IconButton(onClick = { findOpen = !findOpen; if (!findOpen) query = "" }) { Icon(Ic.Search, contentDescription = "Find") }
             }
-            IconButton(onClick = { if (!Opener.share(ctx, listOf(path))) toast(ctx, "Could not share this file") }) {
+            if (rich == null) IconButton(onClick = { if (!Opener.share(ctx, listOf(path))) toast(ctx, "Could not share this file") }) {
                 Icon(Ic.Share, contentDescription = "Share")
             }
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Ic.MoreVert, contentDescription = "More") }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (rich != null) {
+                        if (rich.doc.book) DropdownMenuItem(text = { Text("Find") }, onClick = { menu = false; findOpen = true })
+                        DropdownMenuItem(text = { Text(if (reader.on) "Stop reading aloud" else "Read aloud from here") }, onClick = {
+                            menu = false
+                            if (reader.on) reader.stop() else reader.start(rich.doc.paras.map { it.text }, place.firstVisibleItemIndex)
+                        })
+                        DropdownMenuItem(text = { Text("Share") }, onClick = { menu = false; if (!Opener.share(ctx, listOf(path))) toast(ctx, "Could not share this file") })
+                    }
                     DropdownMenuItem(text = { Text("Open with another app") }, onClick = { menu = false; openWith() })
                 }
             }
         }
     }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).background(MaterialTheme.colorScheme.background)) {
+        Column(Modifier.fillMaxSize().below(pad).padding(bottom = if (rich == null) pad.calculateBottomPadding() else 0.dp).background(MaterialTheme.colorScheme.background)) {
             if (findOpen) {
-                Row(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(start = 8.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextField(
-                        value = query, onValueChange = { query = it }, singleLine = true,
-                        placeholder = { Text("Find") },
-                        colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        if (query.isBlank()) "" else if (hits.isEmpty()) "0" else "${current + 1}/${hits.size}",
-                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Field(query, { query = it }, "Find", Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (query.isBlank()) "" else if (hits.isEmpty()) "None" else "${current + 1} of ${hits.size}", style = LocalLook.current.figures)
                     IconButton(onClick = { if (hits.isNotEmpty()) current = (current - 1 + hits.size) % hits.size }, enabled = hits.isNotEmpty()) {
                         Icon(Ic.Up, contentDescription = "Previous match")
                     }
@@ -190,6 +211,13 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
                 null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Busy() }
                 is OfficeDoc.Unsupported -> CannotShow(d.message, ::openWith)
                 is OfficeDoc.Failed -> CannotShow(d.message, ::openWith)
+                is OfficeDoc.Rich -> {
+                    if (reader.on) ReaderBar(reader)
+                    Box(Modifier.weight(1f)) {
+                        RichDocView(d.doc, d.file, q, if (hit == null) null else DocHit(hit.block, hit.pos), reader.at, place, pad)
+                        if (d.doc.paras.size > 80) FastScroller(place, null, { i: Int -> d.doc.chapters.lastOrNull { it.second <= i }?.first ?: (i * 100 / d.doc.paras.size.coerceAtLeast(1)).toString() + "%" }, pad.calculateBottomPadding())
+                    }
+                }
                 is OfficeDoc.Paragraphs -> ParagraphView(d.blocks, q, hit)
                 is OfficeDoc.Slides -> SlidesView(d.slides, q, hit)
                 is OfficeDoc.Sheets -> {
@@ -211,6 +239,9 @@ fun OfficeViewerScreen(path: String, onBack: () -> Unit) {
             }
         }
     }
+
+    if (looks) DocLookSheet { looks = false }
+    if (contents && rich != null) ChaptersSheet(rich.doc, at, { contents = false }) { i: Int -> contents = false; scope.launch { try { place.scrollToItem(i) } catch (t: Throwable) { } } }
 }
 
 private fun subtitleOf(d: OfficeDoc?, sheetIndex: Int): String? = when (d) {
@@ -232,6 +263,7 @@ private fun findHits(d: OfficeDoc, sheetIndex: Int, query: String): List<Hit> {
         while (k >= 0 && out.size < 5000) { out.add(Hit(i, k)); k = s.indexOf(q, k + q.length, ignoreCase = true) }
     }
     when (d) {
+        is OfficeDoc.Rich -> d.doc.paras.forEachIndexed { i, p -> scan(i, p.text) }
         is OfficeDoc.Paragraphs -> d.blocks.forEachIndexed { i, s -> scan(i, s) }
         is OfficeDoc.Slides -> d.slides.forEachIndexed { i, s -> scan(i, s.text) }
         is OfficeDoc.Sheets -> d.sheets.getOrNull(sheetIndex)?.rows?.forEachIndexed { r, row ->
@@ -438,11 +470,7 @@ private fun GridCell(
             else -> Alignment.CenterStart
         },
     ) {
-        Text(
-            text, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp,
-            fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
-            fontFamily = if (numeric) FontFamily.Monospace else FontFamily.Default,
-            color = if (bold) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
-        )
+        val look = LocalLook.current
+        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = if (bold) look.tiny.copy(fontWeight = FontWeight.SemiBold) else look.figures.copy(color = look.ink))
     }
 }

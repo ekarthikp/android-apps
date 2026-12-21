@@ -59,6 +59,14 @@ data class LookPrefs(
     val folderCounts: Boolean = true,
     /** Group headings (Today, Over 1 GB...) when sorting by date, size or type. */
     val headings: Boolean = true,
+    /** Names under the pictures when a page holds nothing but photos and videos. */
+    val photoNames: Boolean = false,
+    /** PDF pages with light text on black. */
+    val darkPages: Boolean = false,
+    /** Books and documents: how big the letters are, in which font, and whether the screen stays on. */
+    val readScale: Float = 1f,
+    val readFont: FontChoice = FontChoice.BOOK,
+    val readAwake: Boolean = true,
     /** Read copied files back and compare before a move deletes the original. */
     val verify: Boolean = true,
     val home: List<HomeBlock> = HomeBlock.entries.toList(),
@@ -116,6 +124,11 @@ object LookStore {
             power = p.getBoolean("power", old),
             folderCounts = p.getBoolean("folderCounts", d.folderCounts),
             headings = p.getBoolean("headings", d.headings),
+            photoNames = p.getBoolean("photoNames", d.photoNames),
+            darkPages = p.getBoolean("darkPages", d.darkPages),
+            readScale = p.getFloat("readScale", d.readScale).coerceIn(0.7f, 2f),
+            readFont = enumIn(p.getString("readFont", null), d.readFont),
+            readAwake = p.getBoolean("readAwake", d.readAwake),
             verify = p.getBoolean("verify", d.verify),
             home = decodeHome(p.getString("home", null)),
         )
@@ -165,7 +178,8 @@ object LookStore {
             ?.putBoolean("glass", v.glass)?.putBoolean("leftHand", v.leftHand)?.putInt("contrast", v.contrast)
             ?.putString("swipeRight", v.swipeRight.name)?.putString("swipeLeft", v.swipeLeft.name)
             ?.putBoolean("power", v.power)?.putBoolean("folderCounts", v.folderCounts)
-            ?.putBoolean("headings", v.headings)?.putBoolean("verify", v.verify)
+            ?.putBoolean("headings", v.headings)?.putBoolean("photoNames", v.photoNames)?.putBoolean("darkPages", v.darkPages)
+            ?.putFloat("readScale", v.readScale)?.putString("readFont", v.readFont.name)?.putBoolean("readAwake", v.readAwake)?.putBoolean("verify", v.verify)
             ?.putString("home", (v.home.map { it.name } + hidden).joinToString(","))
             ?.apply()
     }

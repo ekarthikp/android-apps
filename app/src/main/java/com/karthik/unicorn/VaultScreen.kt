@@ -509,7 +509,7 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
             )
         },
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
+        Box(Modifier.fillMaxSize().below(pad)) {
             when {
                 list == null -> Box(Modifier.fillMaxSize().padding(horizontal = 80.dp), contentAlignment = Alignment.Center) { HornProgress(-1f) }
                 loadError -> EmptyState(Ic.Lock, "The list couldn't be read", "Lock the vault and open it again.")
@@ -517,7 +517,7 @@ private fun VaultOpen(onBack: () -> Unit, onOpenFile: (String) -> Unit, onLocked
                     Ic.ShieldLock, "The vault is empty",
                     "Pick files in Unicorn, tap More, then “Lock in the vault”. After that they can only be seen here.",
                 )
-                else -> LazyColumn(Modifier.fillMaxSize()) {
+                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = endRoom(pad)) {
                     items(list, key = { x: VaultEntry -> x.id }) { e: VaultEntry ->
                         val item = FileItem(path = "vault:" + e.id, name = e.name, isDir = false, size = e.size, modified = e.added)
                         val isSel = e.id in selected

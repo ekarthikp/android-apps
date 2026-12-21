@@ -469,7 +469,8 @@ private fun Crumbs(vm: ExplorerViewModel, pane: Pane, path: String, full: Boolea
     val look = LocalLook.current
     val volumes = vm.volumes
     val all = remember(volumes, path) { browserCrumbs(volumes, path) }
-    val shown = if (full) all else all.dropLast(1)
+    // The title names this folder, except while it counts what is selected.
+    val shown = if (full || pane.selection.isNotEmpty()) all else all.dropLast(1)
     val vol = browserVolumeOf(vm, path)
     val state = rememberLazyListState()
     LaunchedEffect(path, shown.size) { if (shown.isNotEmpty()) try { state.scrollToItem(shown.lastIndex) } catch (t: Throwable) { } }

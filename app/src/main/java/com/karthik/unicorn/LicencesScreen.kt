@@ -1,12 +1,8 @@
 package com.karthik.unicorn
 
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -49,10 +45,9 @@ fun LicencesScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     var open: Credit? by remember { mutableStateOf<Credit?>(null) }
     Scaffold(containerColor = look.bg, topBar = { UnicornTopBar("Licences", onBack) }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad)) {
+        LazyColumn(Modifier.fillMaxSize().below(pad), contentPadding = endRoom(pad)) {
             item(key = "intro") { Text("Unicorn is built with these fonts and libraries. Thank you to the people who made them.", style = look.small, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
-            items(Credits, key = { c: Credit -> c.name }) { c: Credit -> SettingRow(c.name, c.by, onClick = { open = c }) }
-            item(key = "end") { Spacer(Modifier.navigationBarsPadding().height(24.dp)) }
+            item(key = "all") { Group { for (c in Credits) SettingRow(c.name, c.by, onClick = { open = c }) } }
         }
     }
     val c = open

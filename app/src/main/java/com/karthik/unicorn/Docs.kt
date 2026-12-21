@@ -19,7 +19,7 @@ object FileText {
         "gradle", "swift", "dart", "lua", "pl", "r", "smali", "csv", "tsv", "tex", "rst", "adoc", "mjs", "cjs",
     )
     private val HTML = setOf("html", "htm", "xhtml")
-    private val OFFICE = setOf("docx", "odt", "ods", "odp", "pptx", "xlsx")
+    private val OFFICE = setOf("docx", "odt", "ods", "odp", "pptx", "xlsx", "rtf", "epub")
 
     fun canExtract(name: String): Boolean {
         val ext = extOf(name)
@@ -51,6 +51,7 @@ object FileText {
         val f = File(path)
         if (!f.isFile || !f.canRead()) return null
         return when (ext) {
+            "rtf", "epub" -> DocRich.read(f, ext)?.let { DocRich.plain(it) }
             "docx" -> DocParsers.docxText(f)
             "odt", "ods", "odp" -> DocParsers.odtText(f)
             "pptx" -> DocParsers.slidesText(DocParsers.pptxSlides(f))

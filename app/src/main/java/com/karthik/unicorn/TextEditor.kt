@@ -1209,7 +1209,7 @@ private fun ToolsSheet(selection: Boolean, notes: Boolean, onPick: (TextTool) ->
 }
 
 @Composable
-private fun ReaderBar(reader: TextReader) {
+internal fun ReaderBar(reader: TextReader) {
     val look = LocalLook.current
     Row(Modifier.fillMaxWidth().background(look.accentSoft).padding(start = 18.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Ic.Speak, contentDescription = null, tint = look.onAccentSoft, modifier = Modifier.size(20.dp))

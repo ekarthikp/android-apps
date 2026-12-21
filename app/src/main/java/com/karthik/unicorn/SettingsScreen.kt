@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,7 +68,7 @@ fun SettingsScreen(vm: ExplorerViewModel, onBack: () -> Unit) {
     var forget: Boolean by remember { mutableStateOf(false) }
 
     Scaffold(containerColor = look.bg, topBar = { UnicornTopBar("Settings", onBack) }) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
+        Column(Modifier.fillMaxSize().below(pad).verticalScroll(rememberScrollState()).padding(endRoom(pad))) {
             Group {
                 SettingRow("Theme Studio", "Now: " + LookStore.nameOf(p.palette), Ic.Palette, onClick = { vm.go(Dest.Studio) }) {
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -80,7 +79,7 @@ fun SettingsScreen(vm: ExplorerViewModel, onBack: () -> Unit) {
 
             SectionTitle("Browsing")
             Group {
-                ToggleRow("Previews", "Photos, videos, album covers and app icons", s.thumbs, Ic.Image) { v: Boolean -> Store.update { it.copy(thumbs = v) } }
+                ToggleRow("Previews", "Photos, videos, first pages, book and album covers", s.thumbs, Ic.Image) { v: Boolean -> Store.update { it.copy(thumbs = v) } }
                 ToggleRow("Count what's in folders", null, p.folderCounts, Ic.Hash) { v: Boolean -> LookStore.update { it.copy(folderCounts = v) } }
                 ToggleRow("Folders first", null, s.foldersFirst, Ic.Folder) { v: Boolean -> Store.update { it.copy(foldersFirst = v) } }
                 ToggleRow("Hidden files", "Names that start with a dot", s.showHidden, Ic.Eye) { v: Boolean -> Store.update { it.copy(showHidden = v) } }

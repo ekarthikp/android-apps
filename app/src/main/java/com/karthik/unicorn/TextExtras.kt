@@ -22,12 +22,28 @@ class TextReader(private val ctx: Context) {
     /** The sentence being read. */
     var now: String by mutableStateOf("")
         private set
+    /** Which of the texts handed to [start] is being read, or -1. */
+    var at: Int by mutableStateOf(-1)
+        private set
     private var tts: TextToSpeech? = null
     private var parts: List<String> = emptyList()
+    private var owner: List<Int> = emptyList()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
-    fun start(text: String) {
-        parts = split(text)
+    fun start(text: String) = start(listOf(text), 0)
+
+    /** Reads these one after the other, beginning with number `from`. */
+    fun start(texts: List<String>, from: Int) {
+        val p = ArrayList<String>()
+        val o = ArrayList<Int>()
+        var used = 0
+        for (i in from.coerceAtLeast(0) until texts.size) {
+            if (used > 400_000) break
+            for (s in split(texts[i])) { p.add(s); o.add(i) }
+            used += texts[i].length
+        }
+        parts = p
+        owner = o
         if (parts.isEmpty()) { toast(ctx, "There is nothing to read"); return }
         on = true
         now = ""
@@ -39,7 +55,7 @@ class TextReader(private val ctx: Context) {
                 if (status == TextToSpeech.SUCCESS && e != null && on) {
                     try { e.language = Locale.getDefault() } catch (x: Throwable) { }
                     e.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(id: String?) { main.post { now = parts.getOrNull(id?.toIntOrNull() ?: -1)?.trim()?.take(120) ?: "" } }
+                        override fun onStart(id: String?) { main.post { val k = id?.toIntOrNull() ?: -1; if (on) { now = parts.getOrNull(k)?.trim()?.take(120) ?: ""; at = owner.getOrElse(k) { -1 } } } }
                         override fun onDone(id: String?) { main.post { if (id == (parts.size - 1).toString()) stop() } }
                         @Deprecated("Android still calls it") override fun onError(id: String?) { main.post { stop() } }
                     })
@@ -59,6 +75,7 @@ class TextReader(private val ctx: Context) {
     fun stop() {
         on = false
         now = ""
+        at = -1
         try { tts?.stop() } catch (t: Throwable) { }
     }
 

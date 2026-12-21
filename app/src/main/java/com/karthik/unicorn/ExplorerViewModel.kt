@@ -51,6 +51,28 @@ sealed class Loc {
     val dirPath: String? get() = (this as? Dir)?.path
 }
 
+/** What this place's own view is saved under: a folder's path, or a name for Images, Music and the like. */
+internal val Loc.viewKey: String? get() = when (this) {
+    is Loc.Dir -> path
+    is Loc.Cat -> "cat:" + cat.name
+    else -> null
+}
+
+/** Photos are found by eye and by date, so they start as a wall of pictures, newest first. */
+private val PhotoWall = FolderViewPref(grid = true, sortBy = SortBy.DATE, sortAsc = false)
+private val NewestFirst = FolderViewPref(sortBy = SortBy.DATE, sortAsc = false)
+
+/** How this place is shown: what was chosen for it, or what suits it. Null: the same as everywhere. */
+internal fun viewOf(loc: Loc): FolderViewPref? {
+    val own = loc.viewKey?.let { Store.folderView(it) }
+    if (own != null) return own
+    return when ((loc as? Loc.Cat)?.cat) {
+        Category.IMAGES, Category.VIDEOS -> PhotoWall
+        Category.DOCS, Category.APKS, Category.ARCHIVES -> NewestFirst
+        else -> null
+    }
+}
+
 /** Screens of the app. The last element of ExplorerViewModel.stack is what is showing. */
 sealed class Dest {
     object Home : Dest()
@@ -167,8 +189,8 @@ class Pane(val id: Int, start: Loc) {
         val l = loc
         // Search results come best match first; the timeline and the big files have their own order.
         val keepOrder = useSearch || (l is Loc.Cat && (l.cat == Category.RECENT || l.cat == Category.LARGE))
-        // A folder's own sort (set in the sort dialog with "Only this folder") wins over the app-wide one.
-        val own = if (l is Loc.Dir) Store.folderView(l.path) else null
+        // A place's own sort wins over the app-wide one.
+        val own = viewOf(l)
         if (keepOrder) list else sortItems(list, own?.sortBy ?: s.sortBy, own?.sortAsc ?: s.sortAsc, own?.foldersFirst ?: s.foldersFirst)
     }
 
@@ -1312,7 +1334,7 @@ class ExplorerViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 FileKind.PDF -> go(Dest.Pdf(path))
                 FileKind.DOC, FileKind.SHEET, FileKind.SLIDE ->
-                    if (item.ext in setOf("docx", "odt", "pptx", "xlsx", "csv", "tsv")) go(Dest.Office(path)) else external(path)
+                    if (item.ext in setOf("docx", "odt", "rtf", "epub", "pptx", "xlsx", "csv", "tsv")) go(Dest.Office(path)) else external(path)
                 FileKind.TEXT, FileKind.CODE -> go(Dest.Text(path, ro))
                 FileKind.WEB -> go(Dest.Web(path))
                 FileKind.ARCHIVE -> go(Dest.Archive(path))
