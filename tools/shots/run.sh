@@ -35,7 +35,10 @@ adb logcat -v time > "$OUT/live-log.txt" 2>/dev/null &
 LIVE=$!
 ( while true; do echo "$(date -u +%H:%M:%S) $(free -m | awk '/Mem:/{print "used " $3 " free " $7}') emulator $(ps -o rss= -C qemu-system-x86_64 -C qemu-system-x86_64-headless | sort -n | tail -1)"; sleep 5; done ) > "$OUT/host-memory.txt" 2>/dev/null &
 WATCH=$!
-timeout 1500 adb shell am instrument -w -e class com.karthik.unicorn.ShotsTour $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/instrument.txt"
+for TRY in 1 2; do
+  timeout 1500 adb shell am instrument -w -e class com.karthik.unicorn.ShotsTour $PKG.test/androidx.test.runner.AndroidJUnitRunner | tee "$OUT/instrument.txt"
+  [ "$(timeout 40 adb shell ls /sdcard/Android/data/$PKG/files/shots 2>/dev/null | grep -c png)" -gt 40 ] && break
+done
 # If the emulator died, do not wait for it for ever: the workflow tries once more on a new one.
 ALIVE=yes; timeout 40 adb shell true >/dev/null 2>&1 || ALIVE=no
 kill $LIVE $WATCH 2>/dev/null

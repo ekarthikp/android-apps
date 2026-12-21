@@ -75,9 +75,12 @@ class ShotsTour {
     private fun step(name: String, block: () -> Unit) {
         try { block() } catch (t: Throwable) {
             problems.append("== ").append(name).append('\n').append(t.toString().take(1500)).append('\n')
-            if (!looked && t.toString().contains("NotIdle")) { looked = true; problems.append(whatMoves()) }
+            val stuck = t.toString().contains("NotIdle")
+            if (!looked && stuck) { looked = true; problems.append(whatMoves()) }
             File(out, "problems.txt").writeText(problems.toString())
             Log.e("Shots", "step $name", t)
+            // Now and then Compose's own test clock breaks at the first page; nothing works after that. run.sh starts over.
+            if (stuck && name == "home") throw t
         }
     }
 
