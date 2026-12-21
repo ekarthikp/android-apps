@@ -143,15 +143,19 @@ class BrowserScreenTest : ScreenTestBase() {
 
         waitShown(clickableText("Images"), longWait)
         tap(clickableText("Images"))
-        waitRow(name, longWait)
+        // Images is a wall of pictures: the name is there for screen readers only.
+        val tile = button(name)
+        waitShown(tile, longWait)
 
-        deleteRow(name)
+        longPress(tile)
+        waitShown(text("1 selected"))
+        tapText("Delete")
         waitFor("the photo gone from its folder") { !photo.exists() }
-        waitGone(row(name))
+        waitGone(tile)
         tap(clickableText("Undo"))
         waitFor("the photo back in its folder") { photo.isFile }
         waitFor("the photo back in the media index", longWait) { inMediaIndex(photo.absolutePath) }
-        waitRow(name, longWait)
+        waitShown(tile, longWait)
     }
 
     private fun inMediaIndex(path: String): Boolean = try {
