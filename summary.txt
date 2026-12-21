@@ -1,0 +1,6 @@
+unit tests: failed - passed 0, failed 0, skipped 0 (no test results found)
+build: failed
+seed files: failed
+screen tests: failed - not run (build failed)
+robot: failed - not run (build failed)
+store build: failed - did not build
