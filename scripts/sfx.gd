@@ -8,7 +8,6 @@ var players: Array[AudioStreamPlayer] = []
 var ambient: AudioStreamPlayer
 var cicadas: AudioStreamPlayer
 var gusts: AudioStreamPlayer
-var far_bus := "Master"
 var enabled := true
 var haptics := true
 var rng := RandomNumberGenerator.new()
@@ -17,7 +16,6 @@ var rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rng.seed = 4242
-	_buses()
 	_build()
 	for i in 12:
 		var p := AudioStreamPlayer.new()
@@ -34,28 +32,6 @@ func _loop(name: String, db: float) -> AudioStreamPlayer:
 	p.volume_db = db
 	add_child(p)
 	return p
-
-
-## Far-off sounds get their own bus: the air takes the highs off, and a little comes back off the hills.
-func _buses() -> void:
-	if AudioServer.get_bus_index("Far") >= 0:
-		far_bus = "Far"
-		return
-	var i := AudioServer.bus_count
-	AudioServer.add_bus(i)
-	AudioServer.set_bus_name(i, "Far")
-	AudioServer.set_bus_send(i, "Master")
-	var lp := AudioEffectLowPassFilter.new()
-	lp.cutoff_hz = 2200.0
-	AudioServer.add_bus_effect(i, lp)
-	var rv := AudioEffectReverb.new()
-	rv.room_size = 0.85
-	rv.damping = 0.6
-	rv.spread = 0.8
-	rv.wet = 0.2
-	rv.dry = 0.85
-	AudioServer.add_bus_effect(i, rv)
-	far_bus = "Far"
 
 
 ## The wind bed swells with the gusts, and the cicadas come up as the light goes.
@@ -87,10 +63,10 @@ func play(name: String, vol := 1.0, pitch := 1.0, delay := 0.0, far := false) ->
 
 
 func _now(name: String, vol: float, pitch: float, far: bool) -> void:
+	var key := name + "_far" if far and streams.has(name + "_far") else name
 	for p in players:
 		if not p.playing:
-			p.stream = streams[name]
-			p.bus = far_bus if far else "Master"
+			p.stream = streams[key]
 			p.volume_db = linear_to_db(clampf(vol * rng.randf_range(0.86, 1.0), 0.02, 1.0))
 			p.pitch_scale = pitch * rng.randf_range(0.94, 1.06)
 			p.play()
@@ -200,6 +176,38 @@ func _build_more() -> void:
 	streams["gust"] = _wav(gst, true)
 
 
+## The same sound heard from across the bay: the air has taken the highs off, and a faint, later
+## copy comes back off the hillside. Baked once here, so nothing is filtered while the game runs.
+func _far(src: PackedFloat32Array) -> PackedFloat32Array:
+	var n := src.size()
+	var total := n + int(0.4 * RATE)
+	var out := PackedFloat32Array()
+	out.resize(total)
+	var y1 := 0.0
+	var y2 := 0.0
+	for i in total:
+		var x := src[i] if i < n else 0.0
+		y1 += 0.3 * (x - y1)
+		y2 += 0.3 * (y1 - y2)
+		out[i] = y2 * 1.25
+	var d := int(0.19 * RATE)
+	var i := total - 1
+	while i >= d:
+		out[i] += out[i - d] * 0.22
+		i -= 1
+	return out
+
+
+func _build_far() -> void:
+	for name: String in ["shot", "glass", "crash", "alarm", "zap", "splash", "impact", "impact_metal", "thud", "flesh", "step"]:
+		var raw: PackedByteArray = (streams[name] as AudioStreamWAV).data
+		var src := PackedFloat32Array()
+		src.resize(raw.size() / 2)
+		for i in src.size():
+			src[i] = raw.decode_s16(i * 2) / 30000.0
+		streams[name + "_far"] = _wav(_far(src))
+
+
 func _build() -> void:
 	# rifle report: sharp crack, chest thump, long tail
 	var shot := _burst(1.1, 9.0, 0.9, 0.9, 62.0, 13.0, 0.85)
@@ -284,3 +292,4 @@ func _build() -> void:
 	amb.resize(n - xf)
 	streams["ambient"] = _wav(amb, true)
 	_build_more()
+	_build_far()
