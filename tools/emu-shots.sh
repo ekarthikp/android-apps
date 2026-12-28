@@ -12,6 +12,8 @@ for i in $(seq 1 120); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r'
 adb shell settings put system screen_off_timeout 1800000
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell svc power stayon true
+# the first-run "Viewing full screen" card would cover the game
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
 sleep 25
@@ -21,7 +23,9 @@ adb install -r -g "$APK" > "$OUT/install.txt" 2>&1
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 snap() { sleep "$1"; adb exec-out screencap -p > "$OUT/$2.png"; }
-snap 50 1_title
+snap 50 0_launch
+adb shell input tap 2050 498
+snap 4 1_title
 adb shell wm size > "$OUT/size.txt"
 adb shell input tap 1200 516
 snap 8 2_dossier
@@ -36,7 +40,7 @@ snap 6 5_aimed
 adb shell input tap 2241 915
 snap 5 6_fired
 adb logcat -d -v time > "$OUT/logcat_full.txt"
-grep -iE "godot|FATAL|AndroidRuntime|SCRIPT ERROR|ERROR:" "$OUT/logcat_full.txt" | tail -n 250 > "$OUT/logcat.txt"
+grep -iE "godot|FATAL|AndroidRuntime|SCRIPT ERROR|ERROR:" "$OUT/logcat_full.txt" | awk '!seen[substr($0, 20)]++' | head -n 250 > "$OUT/logcat.txt"
 rm -f "$OUT/logcat_full.txt"
 adb shell pidof "$PKG" > "$OUT/pid.txt" || true
 echo done > "$OUT/DONE"
