@@ -11,13 +11,18 @@ var gusts: AudioStreamPlayer
 var enabled := true
 var haptics := true
 var rng := RandomNumberGenerator.new()
+var probe := 0   # diagnostic switches from the command line, see tools/emu-shots.sh
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rng.seed = 4242
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("gcprobe="):
+			probe = int(a.substr(8))
+	print("gcprobe ", probe)
 	_build()
-	for i in 12:
+	for i in (10 if probe & 32 else 12):
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		players.append(p)
@@ -36,15 +41,17 @@ func _loop(name: String, db: float) -> AudioStreamPlayer:
 
 ## The wind bed swells with the gusts, and the cicadas come up as the light goes.
 func set_weather(gust: float, dusk: float) -> void:
-	if not enabled:
+	if not enabled or probe & 2:
 		return
 	gusts.volume_db = lerpf(-44.0, -17.0, clampf(gust, 0.0, 1.0))
 	cicadas.volume_db = lerpf(-37.0, -27.0, clampf(dusk, 0.0, 1.0))
 
 
 func set_enabled(on: bool) -> void:
-	enabled = on
-	for p: AudioStreamPlayer in [ambient, cicadas, gusts]:
+	enabled = on and not (probe & 64)
+	on = enabled
+	var loops: Array = [ambient] if probe & 1 else [ambient, cicadas, gusts]
+	for p: AudioStreamPlayer in loops:
 		if on and not p.playing and is_inside_tree():
 			p.play()
 		elif not on:
@@ -55,6 +62,8 @@ func set_enabled(on: bool) -> void:
 ## repeated footstep or impact never sounds like a sample on a loop.
 func play(name: String, vol := 1.0, pitch := 1.0, delay := 0.0, far := false) -> void:
 	if not enabled or not streams.has(name) or vol <= 0.02:
+		return
+	if probe & 8 and name == "step":
 		return
 	if delay > 0.02:
 		get_tree().create_timer(delay, false).timeout.connect(_now.bind(name, vol, pitch, far))
@@ -67,8 +76,8 @@ func _now(name: String, vol: float, pitch: float, far: bool) -> void:
 	for p in players:
 		if not p.playing:
 			p.stream = streams[key]
-			p.volume_db = linear_to_db(clampf(vol * rng.randf_range(0.86, 1.0), 0.02, 1.0))
-			p.pitch_scale = pitch * rng.randf_range(0.94, 1.06)
+			p.volume_db = linear_to_db(clampf(vol * (1.0 if probe & 4 else rng.randf_range(0.86, 1.0)), 0.02, 1.0))
+			p.pitch_scale = pitch * (1.0 if probe & 4 else rng.randf_range(0.94, 1.06))
 			p.play()
 			return
 
@@ -292,4 +301,5 @@ func _build() -> void:
 	amb.resize(n - xf)
 	streams["ambient"] = _wav(amb, true)
 	_build_more()
-	_build_far()
+	if not (probe & 16):
+		_build_far()

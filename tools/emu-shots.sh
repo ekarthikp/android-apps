@@ -21,6 +21,22 @@ adb shell input keyevent KEYCODE_HOME
 sleep 5
 adb install -r -g "$APK" > "$OUT/install.txt" 2>&1
 adb logcat -c
+# Diagnostic: start the game with one audio feature switched off at a time and see which runs survive.
+probe() {
+  adb shell am force-stop "$PKG"
+  sleep 2
+  adb logcat -c
+  adb shell am start -W -n "$PKG/com.godot.game.GodotAppLauncher" --esa command_line_params "--,gcprobe=$1" > /dev/null 2>&1
+  sleep 32
+  P="$(adb shell pidof "$PKG" | tr -d '\r')"
+  C="$(adb logcat -d | grep -c 'Fatal signal')"
+  G="$(adb logcat -d | grep -m1 -o 'gcprobe [0-9]*')"
+  echo "probe $1: pid=${P:-none} fatal=$C seen='$G'" >> "$OUT/probe.txt"
+}
+for n in 0 64 1 2 4 8 16 32 127; do probe "$n"; done
+adb shell am force-stop "$PKG"
+sleep 2
+adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 snap() { sleep "$1"; adb exec-out screencap -p > "$OUT/$2.png"; }
 snap 50 0_launch
