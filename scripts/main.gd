@@ -173,6 +173,7 @@ func _toggle(parent: Node, text: String, on: bool, cb: Callable) -> void:
 		b.add_theme_color_override("font_color", AMBER if state[0] else DIM)
 	refresh.call()
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.pressed.connect(func() -> void:
 		state[0] = not state[0]
 		refresh.call()
