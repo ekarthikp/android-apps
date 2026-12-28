@@ -4,6 +4,10 @@ extends Control
 var g: Node = null                 # the game
 var mask: ColorRect
 var font: Font
+var leaf: Texture2D
+
+# out-of-focus leaves at the edge of the perch: [x, y as a fraction of the screen, radius, depth]
+const LEAVES := [[-0.03, 1.04, 300.0, 1.0], [0.1, 1.1, 240.0, 0.8], [1.03, -0.06, 280.0, 1.0], [0.9, -0.1, 220.0, 0.75], [-0.07, 0.5, 200.0, 1.2], [1.06, 0.62, 190.0, 1.15]]
 
 const INK := Color(0.93, 0.92, 0.88)
 const DIM := Color(0.93, 0.92, 0.88, 0.55)
@@ -36,6 +40,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	font = ThemeDB.fallback_font
+	leaf = preload("res://scripts/mats.gd").tex("soft")
 	mask = ColorRect.new()
 	mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -87,6 +92,17 @@ func _draw() -> void:
 		_fade(sim, vp)
 		return
 
+	# ---- the perch: blurred leaves close to the lens. They slide much faster than the far shore
+	# when the rifle pans, which is the only parallax a fixed position can have, and they stir in the wind.
+	var open_eye: float = 1.0 - g.scoped
+	if open_eye > 0.02:
+		var pan: Vector2 = Vector2(-(g.yaw - g.yaw_mid), g.pitch - g.pitch_mid) * vp.x * 2.4
+		for lf: Array in LEAVES:
+			var r: float = lf[2]
+			var stir: Vector2 = Vector2(sin(g.play_t * 0.8 + float(lf[0]) * 9.0), cos(g.play_t * 0.6 + float(lf[1]) * 7.0)) * (4.0 + absf(sim.wind) * 3.0)
+			var at: Vector2 = Vector2(lf[0] * vp.x, lf[1] * vp.y) + pan * float(lf[3]) + stir
+			draw_texture_rect(leaf, Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(0.04, 0.075, 0.035, 0.92 * open_eye))
+
 	# ---- reticle, first focal plane: marks keep their mil value at every magnification
 	var px_per_mrad := (vp.x * 0.5) / tan(deg_to_rad(g.cam.fov) * 0.5) * 0.001
 	var a: float = g.scoped
@@ -123,7 +139,8 @@ func _draw() -> void:
 
 	# ---- the insured, named when the scope is on him
 	var tg = sim.target()
-	if tg != null and tg.alive and tg.ai != 7 and a > 0.5 and not g.cam.is_position_behind(tg.fig.head_pos()):
+	var plain: bool = g.settings.get("plain", false)
+	if not plain and tg != null and tg.alive and tg.ai != 7 and a > 0.5 and not g.cam.is_position_behind(tg.fig.head_pos()):
 		var sp: Vector2 = g.cam.unproject_position(tg.fig.head_pos() + Vector3(0, 0.3, 0))
 		if sp.distance_to(c) < vp.y * 0.3:
 			_text(sp + Vector2(-110, -6), "BIELSKI · INSURED", 14, AMBER, HORIZONTAL_ALIGNMENT_CENTER, 220)
@@ -160,7 +177,7 @@ func _draw() -> void:
 	var rx: float = g.buttons["pause"]["pos"].x + g.buttons["pause"]["r"]
 	for f: Array in sim.feed:
 		var txt: String = f[0]
-		if f[1] != 0:
+		if f[1] != 0 and not plain:
 			txt += "  %+d" % f[1]
 		var col := INK
 		if f[1] < 0:

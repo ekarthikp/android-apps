@@ -4,6 +4,7 @@ extends Node
 const Game = preload("res://scripts/game.gd")
 const Sim = preload("res://scripts/sim.gd")
 const Sfx = preload("res://scripts/sfx.gd")
+const Mats = preload("res://scripts/mats.gd")
 
 const SAVE := "user://glass_clause.cfg"
 const INK := Color(0.93, 0.92, 0.88)
@@ -25,7 +26,7 @@ var game: Game
 var sfx: Sfx                     # built once: synthesising the sounds takes a moment
 var ui: CanvasLayer
 var screen: Control
-var settings := {"sens": 1.0, "gyro": false, "gyro_sens": 1.0, "haptics": true, "sound": true, "hint": true, "killcam": true, "fps": false}
+var settings := {"sens": 1.0, "gyro": false, "gyro_sens": 1.0, "haptics": true, "sound": true, "hint": true, "killcam": true, "fps": false, "low": false, "plain": false}
 var riders := 0
 var best := 0
 var in_contract := false
@@ -40,6 +41,8 @@ func _ready() -> void:
 	add_child(ui)
 	sfx = Sfx.new()
 	add_child(sfx)
+	if settings["low"]:
+		_graphics()
 	_start(true)
 	_title()
 
@@ -165,7 +168,7 @@ func _btn(parent: Node, text: String, cb: Callable, strong := false) -> Button:
 	return b
 
 
-func _toggle(parent: Node, text: String, on: bool, cb: Callable) -> void:
+func _toggle(parent: Node, text: String, on: bool, cb: Callable) -> Button:
 	var b := _btn(parent, "", func() -> void: pass)
 	var state := [on]
 	var refresh := func() -> void:
@@ -174,10 +177,12 @@ func _toggle(parent: Node, text: String, on: bool, cb: Callable) -> void:
 	refresh.call()
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func() -> void:
 		state[0] = not state[0]
 		refresh.call()
 		cb.call(state[0]))
+	return b
 
 
 func _gap(parent: Node, h: float) -> void:
@@ -243,7 +248,7 @@ func _howto() -> void:
 
 
 func _settings() -> void:
-	var col := _open("Settings", 640.0, 0.6)
+	var col := _open("Settings", 960.0, 0.6)
 	_label(col, "SETTINGS", 26)
 	var sl := _label(col, "", 17, DIM)
 	var slider := HSlider.new()
@@ -259,19 +264,43 @@ func _settings() -> void:
 	slider.value_changed.connect(func(v: float) -> void:
 		settings["sens"] = v
 		show.call(v))
-	_toggle(col, "Gyroscope fine aim", settings["gyro"], func(on: bool) -> void: settings["gyro"] = on)
-	_toggle(col, "Haptics", settings["haptics"], func(on: bool) -> void: settings["haptics"] = on)
-	_toggle(col, "Sound", settings["sound"], func(on: bool) -> void: settings["sound"] = on)
-	_toggle(col, "Impact chevron in the scope", settings["hint"], func(on: bool) -> void: settings["hint"] = on)
-	_toggle(col, "Slow-motion camera on accidents", settings["killcam"], func(on: bool) -> void: settings["killcam"] = on)
-	_toggle(col, "Show frame rate", settings["fps"], func(on: bool) -> void: settings["fps"] = on)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	col.add_child(grid)
+	var was_low: bool = settings["low"]
+	_toggle(grid, "Gyroscope fine aim", settings["gyro"], func(on: bool) -> void: settings["gyro"] = on)
+	_toggle(grid, "Haptics", settings["haptics"], func(on: bool) -> void: settings["haptics"] = on)
+	_toggle(grid, "Sound", settings["sound"], func(on: bool) -> void: settings["sound"] = on)
+	_toggle(grid, "Impact chevron in the scope", settings["hint"], func(on: bool) -> void: settings["hint"] = on)
+	_toggle(grid, "Slow-motion camera on accidents", settings["killcam"], func(on: bool) -> void: settings["killcam"] = on)
+	_toggle(grid, "Plain HUD: no score pop-ups or name tag", settings["plain"], func(on: bool) -> void: settings["plain"] = on)
+	_toggle(grid, "Low graphics, for a smoother frame rate", settings["low"], func(on: bool) -> void: settings["low"] = on)
+	_toggle(grid, "Show frame rate", settings["fps"], func(on: bool) -> void: settings["fps"] = on)
 	_gap(col, 6)
 	_btn(col, "DONE", func() -> void:
 		_save()
-		if game != null:
+		sfx.set_enabled(settings["sound"])
+		if settings["low"] != was_low:
+			_graphics()
+			_start(true)
+		elif game != null:
 			game.settings = settings.duplicate()
-			sfx.set_enabled(settings["sound"])
 		_title())
+
+
+## Low graphics drops the stain and roughness layers, anti-aliasing and a quarter of the 3D resolution.
+func _graphics() -> void:
+	var low: bool = settings["low"]
+	Mats.detail = not low
+	Mats.clear()
+	var vp := get_viewport()
+	vp.scaling_3d_scale = 0.75 if low else 1.0
+	if low:
+		vp.msaa_3d = Viewport.MSAA_DISABLED
+	else:
+		vp.msaa_3d = Viewport.MSAA_2X if OS.has_feature("mobile") else Viewport.MSAA_4X
 
 
 func _pause() -> void:

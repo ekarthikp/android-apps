@@ -66,6 +66,23 @@ func _run() -> void:
 	RenderingServer.render_loop_enabled = false
 	await frames(30)
 	await shot("1_title")
+	main._settings()
+	await frames(5)
+	await shot("1b_settings")
+	main._title()
+	await frames(5)
+	# the low-graphics switch rebuilds the world without the costlier layers, and back again
+	main.settings["low"] = true
+	main._graphics()
+	main._start(true)
+	await frames(20)
+	note(main.game != null and root.scaling_3d_scale < 1.0, "low graphics rebuilds the scene at reduced resolution")
+	await shot("1c_low")
+	main.settings["low"] = false
+	main._graphics()
+	main._start(true)
+	await frames(20)
+	note(is_equal_approx(root.scaling_3d_scale, 1.0), "and switches back")
 	main._dossier()
 	await frames(5)
 	await shot("2_dossier")

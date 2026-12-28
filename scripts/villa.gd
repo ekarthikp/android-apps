@@ -40,6 +40,7 @@ static func build(root: Node3D) -> Lv.Level:
 	_house(geo)
 	_outbuildings(geo)
 	_dressing(geo, lv)
+	_contact(geo)
 
 	# ---- walkable floors -------------------------------------------------------------------
 	var f0 := lv.add_floor(-34.0, 36.0, 0.0, false, 1.5, 3.7)       # terrace
@@ -53,6 +54,8 @@ static func build(root: Node3D) -> Lv.Level:
 	lv.add_portal(i1, -9.0, f2, -3.5, 6.5, [Vector3(-9.0, 4.8, -8.0), Vector3(-3.5, 9.4, -8.0)])
 	lv.exit_floor = f0
 	lv.exit_x = -33.6
+	# behind a column, or behind a wall between the windows
+	lv.cover = [[f0, -7.7], [f0, 5.0], [f0, 17.7], [i0, -8.5], [i0, -6.0], [i0, 13.0], [i1, -8.0], [i1, 13.0]]
 
 	_props(geo, lv, f0, f1)
 
@@ -248,7 +251,7 @@ static func _terrain(root: Node3D, lv: Lv.Level) -> void:
 		var y := maxf(height(p.x, p.z, n), 0.0)
 		var hgt := 9.0 + p.x * 0.01
 		spots_a.append(Transform3D(Basis.from_scale(Vector3(1.15, hgt, 1.15)), Vector3(p.x, y + hgt * 0.5 - 0.2, p.z)))
-	_multimesh(root, spire, spots_a, Mats.foliage(Color(0.16, 0.26, 0.14)))
+	_multimesh(root, spire, spots_a, Mats.foliage(Color(0.23, 0.33, 0.18)))
 	_multimesh(root, crown, spots_b, Mats.foliage(Color(0.24, 0.34, 0.17)))
 
 
@@ -274,8 +277,8 @@ static func _deck_and_pool(geo: Node3D, lv: Lv.Level) -> void:
 	Kit.slab(geo, Vector3(-34.5, -0.6, POOL_Z0), Vector3(POOL_X0, 0.0, 11.3), stone, o)
 	Kit.slab(geo, Vector3(POOL_X1, -0.6, POOL_Z0), Vector3(36.6, 0.0, 11.3), stone, o)
 	Kit.slab(geo, Vector3(POOL_X0 - 0.3, -2.2, POOL_Z1), Vector3(POOL_X1 + 0.3, 0.0, 11.3), stone, o)     # infinity edge
-	Kit.slab(geo, Vector3(POOL_X0 - 4.5, -9.0, 11.3), Vector3(POOL_X1 + 4.5, -0.75, 13.8), Mats.concrete(Color(0.5, 0.47, 0.43)), o)   # overflow ledge
-	Kit.slab(geo, Vector3(POOL_X0 - 4.5, -9.0, POOL_Z0 - 3.0), Vector3(POOL_X1 + 4.5, -2.2, 11.3), Mats.concrete(Color(0.5, 0.47, 0.43)), o)
+	Kit.slab(geo, Vector3(POOL_X0 - 4.5, -9.0, 11.3), Vector3(POOL_X1 + 4.5, -0.75, 13.8), Mats.concrete(Color(0.4, 0.33, 0.27)), o)   # overflow ledge
+	Kit.slab(geo, Vector3(POOL_X0 - 4.5, -9.0, POOL_Z0 - 3.0), Vector3(POOL_X1 + 4.5, -2.2, 11.3), Mats.concrete(Color(0.4, 0.33, 0.27)), o)
 	var tile := Mats.paving(Color(0.25, 0.62, 0.68), 0.2)
 	Kit.slab(geo, Vector3(POOL_X0, -2.2, POOL_Z0), Vector3(POOL_X1, -1.9, POOL_Z1), tile, o)
 	Kit.slab(geo, Vector3(POOL_X0 - 0.3, -2.2, POOL_Z0 - 0.3), Vector3(POOL_X1 + 0.3, -0.6, POOL_Z0), tile, o)
@@ -446,9 +449,16 @@ static func _props(geo: Node3D, lv: Lv.Level, f0: int, f1: int) -> void:
 		Kit.slab(geo, Vector3(px - 0.05, 4.8, 4.92), Vector3(px + 0.05, 5.92, 5.02), steel, {"collide": false})
 
 	# wet patio by the pool steps, and the fuse box that makes it live
-	var wet := Mats.solid(Color(0.2, 0.2, 0.2, 1.0), 0.04, 0.0)
 	var hz := lv.add_prop(Lv.K_HAZARD, f0, 16.6, 22.6, Vector3(19.6, 0.0, 1.6))
-	hz.node = Kit.slab(geo, Vector3(16.6, 0.0, -0.4), Vector3(22.6, 0.012, 3.6), wet, {"collide": false, "shadow": false})
+	var pud := MeshInstance3D.new()
+	var pudm := PlaneMesh.new()
+	pudm.size = Vector2(7.4, 5.2)
+	pud.mesh = pudm
+	pud.material_override = Mats.puddle()
+	pud.position = Vector3(19.6, 0.012, 1.6)
+	pud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	geo.add_child(pud)
+	hz.node = pud
 	Kit.slab(geo, Vector3(22.6, 0.0, 0.9), Vector3(23.4, 0.5, 1.7), Mats.metal(Color(0.3, 0.42, 0.5), 0.5), {"surf": "metal"})
 	Kit.slab(geo, Vector3(23.0, 0.0, -1.9), Vector3(23.06, 0.06, 1.3), Mats.solid(Color(0.08, 0.08, 0.08)), {"collide": false})
 	Kit.slab(geo, Vector3(23.0, 0.0, -1.96), Vector3(25.0, 0.06, -1.9), Mats.solid(Color(0.08, 0.08, 0.08)), {"collide": false})
@@ -467,7 +477,7 @@ static func _props(geo: Node3D, lv: Lv.Level, f0: int, f1: int) -> void:
 	cn.position = Vector3(-26.1, 0.0, -0.4)
 	geo.add_child(cn)
 	car.node = cn
-	var paint := Mats.solid(Color(0.36, 0.05, 0.06), 0.22, 0.6)
+	var paint := Mats.paint(Color(0.36, 0.05, 0.06))
 	Kit.box(cn, Vector3(4.9, 0.62, 1.86), Vector3(0.0, 0.62, 0.0), paint, {"collide": false})
 	Kit.box(cn, Vector3(2.6, 0.56, 1.66), Vector3(-0.2, 1.2, 0.0), Mats.glass(Color(0.08, 0.1, 0.12, 0.85)), {"collide": false})
 	Kit.box(cn, Vector3(2.7, 0.05, 1.7), Vector3(-0.2, 1.5, 0.0), paint, {"collide": false})
@@ -492,16 +502,19 @@ static func _props(geo: Node3D, lv: Lv.Level, f0: int, f1: int) -> void:
 	Kit.cyl(rope, 0.035, 0.035, 3.3, Vector3(-15.2, 5.15, 1.5), Mats.metal(Color(0.2, 0.2, 0.2), 0.6), {"segments": 6})
 	Kit.hitbox(rope, Vector3(0.26, 3.2, 0.26), Vector3(-15.2, 5.2, 1.5), Kit.PROP, "rope", "metal", load)
 	load.parts["rope"] = rope
+	# the load itself is six loose bodies, frozen until the chain parts
 	var ln := Node3D.new()
-	ln.position = Vector3(-15.2, 2.5, 1.5)
 	geo.add_child(ln)
-	load.node = ln
-	Kit.box(ln, Vector3(1.6, 0.14, 1.2), Vector3(0.0, 0.07, 0.0), Mats.wood(Color(0.5, 0.38, 0.24)), {"collide": false})
+	var bodies: Array = []
+	var pallet := Kit.rigid_box(ln, Vector3(1.6, 0.14, 1.2), Vector3(-15.2, 2.57, 1.5), Mats.wood(Color(0.5, 0.38, 0.24)), 30.0, Lv.K_LOAD, "wood", load)
+	bodies.append(pallet)
 	for k in 5:
-		Kit.box(ln, Vector3(1.4, 0.15, 1.0), Vector3(0.02 * (k % 2), 0.22 + k * 0.165, 0.0), Mats.concrete(Color(0.7, 0.66, 0.6)), {"collide": false})
+		bodies.append(Kit.rigid_box(ln, Vector3(1.4, 0.15, 1.0), Vector3(-15.2 + 0.02 * (k % 2), 2.716 + k * 0.152, 1.5), Mats.concrete(Color(0.7, 0.66, 0.6)), 26.0, Lv.K_LOAD, "stone", load))
+	load.node = pallet
+	load.parts["bodies"] = bodies
+	load.parts["struck"] = false
 	for sx: float in [-0.7, 0.7]:
-		Kit.box(ln, Vector3(0.04, 0.6, 0.04), Vector3(sx * 0.6, 1.15, 0.0), Mats.metal(Color(0.2, 0.2, 0.2), 0.6), {"collide": false, "rot": Vector3(0.0, 0.0, sx * 0.9)})
-	Kit.hitbox(ln, Vector3(1.6, 1.0, 1.2), Vector3(0.0, 0.5, 0.0), Kit.PROP, Lv.K_LOAD, "stone", load)
+		Kit.box(rope, Vector3(0.04, 0.6, 0.04), Vector3(-15.2 + sx * 0.6, 3.65, 1.5), Mats.metal(Color(0.2, 0.2, 0.2), 0.6), {"collide": false, "rot": Vector3(0.0, 0.0, sx * 0.9)})
 
 	# wall lamps
 	for lp: Vector3 in [Vector3(-19.2, 2.8, -1.9), Vector3(13.3, 2.8, -1.9), Vector3(-9.2, 7.4, -1.9), Vector3(13.3, 7.4, -1.9), Vector3(-22.8, 2.4, -1.9), Vector3(23.4, 1.9, -1.9)]:
@@ -527,8 +540,9 @@ static func _dressing(geo: Node3D, lv: Lv.Level) -> void:
 	var cloth := Mats.cloth(Color(0.9, 0.88, 0.84))
 	Kit.cyl(geo, 0.6, 0.6, 0.04, Vector3(-10.4, 0.76, 2.9), cloth, {"collide": true, "surf": "wood"})
 	Kit.cyl(geo, 0.05, 0.05, 0.74, Vector3(-10.4, 0.37, 2.9), steel)
-	Kit.cyl(geo, 0.02, 0.045, 0.3, Vector3(-10.25, 0.93, 2.85), Mats.glass(Color(0.1, 0.3, 0.14, 0.8)))
-	Kit.cyl(geo, 0.035, 0.02, 0.12, Vector3(-10.6, 0.84, 3.0), Mats.glass(Color(0.9, 0.85, 0.6, 0.5)))
+	var brk := {"collide": true, "layer": Kit.PROP, "kind": "breakable", "surf": "glass"}
+	Kit.cyl(geo, 0.02, 0.045, 0.3, Vector3(-10.25, 0.93, 2.85), Mats.glass(Color(0.1, 0.3, 0.14, 0.8)), brk)
+	Kit.cyl(geo, 0.035, 0.02, 0.12, Vector3(-10.6, 0.84, 3.0), Mats.glass(Color(0.9, 0.85, 0.6, 0.5)), brk)
 	# loungers and umbrella left of the pool
 	for lx: float in [-10.6, -7.6]:
 		Kit.slab(geo, Vector3(lx - 0.35, 0.22, 6.4), Vector3(lx + 0.35, 0.3, 8.3), cloth, {"surf": "wood"})
@@ -544,3 +558,25 @@ static func _dressing(geo: Node3D, lv: Lv.Level) -> void:
 		Kit.ball(geo, 0.55, Vector3(px, 1.0, -1.4), Mats.foliage(Color(0.22, 0.36, 0.18)))
 	# windsock on the roof
 	Kit.cyl(geo, 0.03, 0.04, 3.0, Vector3(12.9, 10.9, -11.6), steel)
+
+## Contact shading. This renderer has no screen-space ambient occlusion, so the darkening where
+## things meet the ground is laid in by hand: a crease along the foot of each wall and a soft patch
+## under anything that stands on the terrace.
+static func _contact(geo: Node3D) -> void:
+	Kit.ao_strip(geo, -20.0, 14.0, 0.013, -2.0, 1.1, 0.5)
+	Kit.ao_strip(geo, -33.0, -22.0, 0.013, -2.0, 1.0, 0.45)
+	Kit.ao_strip(geo, 24.0, 31.0, 0.013, -2.0, 1.0, 0.45)
+	Kit.ao_strip(geo, -8.0, 14.0, 4.813, -2.0, 0.9, 0.4)
+	Kit.ao_strip(geo, 30.6, 35.6, 0.013, 0.2, 0.7, 0.4)
+	Kit.blob(geo, Vector3(-26.1, 0.014, -0.4), Vector2(6.0, 2.9), 0.6)
+	Kit.blob(geo, Vector3(-10.4, 0.014, 2.9), Vector2(1.9, 1.9), 0.4)
+	Kit.blob(geo, Vector3(-4.25, 0.014, 2.7), Vector2(1.5, 1.5), 0.45)
+	Kit.blob(geo, Vector3(-9.1, 0.014, 9.0), Vector2(1.0, 1.0), 0.35)
+	for lx: float in [-10.6, -7.6]:
+		Kit.blob(geo, Vector3(lx, 0.014, 7.35), Vector2(1.3, 2.6), 0.5)
+	for cx: float in [-7.7, 5.0, 17.7]:
+		Kit.blob(geo, Vector3(cx, 0.014, 3.6), Vector2(1.5, 1.5), 0.45)
+	for px: float in [-21.4, 15.2]:
+		Kit.blob(geo, Vector3(px, 0.014, -1.4), Vector2(1.4, 1.4), 0.45)
+	Kit.blob(geo, Vector3(23.0, 0.014, 1.3), Vector2(1.6, 1.6), 0.4)
+

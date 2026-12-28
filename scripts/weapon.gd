@@ -137,6 +137,7 @@ class Motion:
 	var recoil_t := 10.0
 	var rec_amp_x := 0.0
 	var rec_amp_y := 0.0
+	var handling := 0.0     # 0..1, how unsettled the rifle is after being swung
 
 	func _init(r: Rifle, s: int) -> void:
 		rifle = r
@@ -196,6 +197,13 @@ class Motion:
 		var drift_y: float = (_n(t * 0.27, seed + 77) - 0.5) * 2.0
 		var sx := a * (0.42 * sin(phase * 0.5 + 1.3) + 0.55 * drift_x)
 		var sy := a * (1.0 * sin(phase) + 0.22 * sin(phase * 2.0 + 0.6) + 0.45 * drift_y)
+		# a swung rifle does not stop dead: it wobbles, and takes most of a second to settle
+		var swing := sqrt(look_vx * look_vx + look_vy * look_vy)
+		handling = maxf(handling * exp(-rdt / 0.5), clampf((swing - 60.0) / 500.0, 0.0, 1.0))
+		if handling > 0.01:
+			var hk := handling * 1.5 * rifle.sway_mul * lerpf(1.0, 0.65, scoped)
+			sx += hk * (_n(t * 2.9, seed + 21) - 0.5) * 2.0
+			sy += hk * (_n(t * 3.3, seed + 33) - 0.5) * 2.0
 		if fatigue > 0.0:
 			var f := fatigue * 1.1 * rifle.sway_mul
 			sx += f * (_n(t * 7.3, seed + 5) - 0.5) * 2.0

@@ -163,6 +163,22 @@ func motion() -> void:
 	ok(absf(held - rifle.breath_stamina) < 0.1, "hold breath lasts the rifle's stamina", "%.2f s" % held)
 	ok(m.fatigue > 0.0 or m.exhausted, "running out of breath leaves a tremor")
 
+	# The rifle has mass: a fast swing leaves it unsettled, and it takes a moment to calm down.
+	var h := Weapon.Motion.new(rifle, 11)
+	for i in 18:
+		h.update(1.0 / 60.0, 1.0 / 60.0, 1.0, false, 420.0, 0.0)
+	ok(h.handling > 0.5, "a fast swing unsettles the rifle", "%.2f" % h.handling)
+	var calm := 0.0
+	for i in 150:
+		h.update(1.0 / 60.0, 1.0 / 60.0, 1.0, false, 0.0, 0.0)
+		if i == 30:
+			ok(h.handling > 0.1, "it is still settling half a second later", "%.2f" % h.handling)
+	ok(h.handling < 0.02, "and steady again within a few seconds", "%.3f" % h.handling)
+	var slow := Weapon.Motion.new(rifle, 11)
+	for i in 60:
+		slow.update(1.0 / 60.0, 1.0 / 60.0, 1.0, false, 30.0, 0.0)
+	ok(slow.handling == 0.0, "a slow, careful track does not disturb it")
+
 	# Recoil comes from elapsed time, so it is the same at any frame rate.
 	var peaks: Array[float] = []
 	for fps: float in [30.0, 60.0, 120.0]:

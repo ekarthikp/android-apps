@@ -29,20 +29,21 @@ func _run(stage: Stage, cam: Camera3D) -> void:
 	var eye: Vector3 = stage.level.eye
 	var base := deg_to_rad(20.5)
 	var views := [
-		["wide", Vector3(4.0, 4.2, 0.0), 1.0],
-		["terrace", Vector3(-10.0, 2.0, 0.0), 2.5],
-		["balcony", Vector3(2.0, 5.6, 4.0), 5.0],
-		["fuse", Vector3(22.0, 1.4, 0.0), 5.0],
-		["rail8x", Vector3(-1.0, 5.6, 4.5), 8.0],
-		["hoist", Vector3(-17.0, 3.5, 1.0), 5.0],
+		["wide", Vector3(4.0, 4.2, 0.0), 1.0, 0.0],
+		["wide_dusk", Vector3(4.0, 4.2, 0.0), 1.0, 0.92],
+		["terrace", Vector3(-10.0, 2.0, 0.0), 2.5, 0.35],
+		["balcony", Vector3(2.0, 5.6, 4.0), 5.0, 0.6],
+		["fuse", Vector3(22.0, 1.4, 0.0), 5.0, 0.2],
+		["hoist", Vector3(-17.0, 3.5, 1.0), 5.0, 0.2],
 	]
 	var only := OS.get_cmdline_user_args().slice(1)
 	for v: Array in views:
 		if not only.is_empty() and not only.has(v[0]):
 			continue
 		cam.fov = rad_to_deg(Aim.zoomed_fov(base, v[2]))
+		stage.set_time(v[3])
 		cam.look_at_from_position(eye, v[1], Vector3.UP)
-		for i in 4:
+		for i in 8:
 			await process_frame
 		var img := root.get_texture().get_image()
 		img.save_png("%s/%s.png" % [out_dir, v[0]])

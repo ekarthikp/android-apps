@@ -8,11 +8,16 @@ This branch holds Act I, Villa Aurelia, as a real-time 3D game. Everything on sc
 
 - Scope with true magnification (1x, 2.5x, 5x, 8x); aim sensitivity scales with it.
 - Touch aiming with a velocity curve and One Euro smoothing, plus optional gyroscope fine aim.
-- Breathing sway, Hold Breath with stamina, recoil, bolt cycle.
-- Rounds flown step by step with drop, drag and wind, and ray-cast against the world each step.
-- Six people on routines. Guards tell an accident from a shooting: accidents get investigated, gunfire raises the alarm and the insured runs for the road.
-- Four set-ups: the glass rail over the pool, the fuse box and the wet patio, the hoist over the drive, the car alarm.
-- Physics ragdolls (Jolt), a slow-motion camera on accidents, and a payout sheet with riders.
+- A rifle with mass: breathing sway, Hold Breath with stamina, recoil, bolt cycle, and a wobble after a fast swing that takes a moment to settle.
+- Rounds flown step by step with drop, drag and wind, ray-cast against the world each step, and pushing whatever loose object they hit.
+- Six people on routines who speed up, brake and turn with inertia.
+- Senses built for 3D: a vision cone with real sight lines (walls block, glass does not), a per-person reaction time, a startle at loud noise, and a double-take before a body is understood.
+- An alarm that spreads by shout and radio over a few seconds. One guard escorts the insured to the road; the others take cover behind columns and walls.
+- Four set-ups: the glass rail over the pool, the fuse box and the wet patio, the hoist over the drive (a pallet and slabs that fall, bounce and scatter under physics), the car alarm.
+- Physics ragdolls (Jolt), with dust, sound and camera shake scaled to how hard things land and how far away the camera is.
+- An evening that moves: the sun sinks over the six minutes, shadows lengthen and swing, lamps come up.
+- Sound placed in the world: quieter and duller with distance, late by the speed of sound, never the same pitch twice, with footsteps, cicadas, gusts and the shot echoing back off the far shore.
+- A slow-motion camera on accidents, and a payout sheet with riders.
 
 ## Layout
 

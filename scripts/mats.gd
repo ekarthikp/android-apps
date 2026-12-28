@@ -4,6 +4,7 @@ extends RefCounted
 
 static var _cache := {}
 static var _tex := {}
+static var detail := true        # stain and roughness layers; switched off by the low-graphics setting
 
 
 static func clear() -> void:
@@ -91,6 +92,25 @@ static func tex(name: String) -> Texture2D:
 			t = _normal_from_height(_noise(51, 0.035, 3).get_seamless_image(256, 256, false, false, 0.2), 6.0)
 		"leaf":
 			t = _finish(_grain_image(61, 0.09, 0.72, 0.6))
+		"stain":
+			# broad, slow blotches: weather and age, laid over the fine grain
+			t = _finish(_grain_image(71, 0.006, 0.95, 0.4))
+		"rough":
+			t = _finish(_grain_image(81, 0.014, 0.78, 0.5))
+		"weave_n":
+			t = _normal_from_height(_noise(91, 0.4, 2).get_seamless_image(128, 128, false, false, 0.2), 3.0)
+		"edge":
+			var eg := Gradient.new()
+			eg.set_color(0, Color(1, 1, 1, 1))
+			eg.set_color(1, Color(1, 1, 1, 0))
+			var et := GradientTexture2D.new()
+			et.gradient = eg
+			et.fill = GradientTexture2D.FILL_LINEAR
+			et.fill_from = Vector2(0.5, 0.0)
+			et.fill_to = Vector2(0.5, 1.0)
+			et.width = 8
+			et.height = 64
+			t = et
 		"soft":
 			# round soft sprite for particles
 			var grad := Gradient.new()
@@ -120,6 +140,20 @@ static func _tri(m: StandardMaterial3D, scale: float) -> void:
 	m.uv1_scale = Vector3(scale, scale, scale)
 
 
+## Second layer: large weather stains multiplied over the base, on their own world-space scale,
+## so a long wall is not one even tone.
+static func _stain(m: StandardMaterial3D, scale: float) -> void:
+	if not detail:
+		return
+	m.detail_enabled = true
+	m.detail_albedo = tex("stain")
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	m.uv2_triplanar = true
+	m.uv2_world_triplanar = true
+	m.uv2_scale = Vector3(scale, scale, scale)
+
+
 ## Plain coloured surface.
 static func solid(c: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
 	var key := "solid%s%.2f%.2f" % [c.to_html(), rough, metal]
@@ -145,6 +179,7 @@ static func stucco(c: Color) -> StandardMaterial3D:
 	m.normal_scale = 0.35
 	m.roughness = 0.92
 	_tri(m, 0.3)
+	_stain(m, 0.05)
 	return m
 
 
@@ -160,6 +195,7 @@ static func concrete(c: Color) -> StandardMaterial3D:
 	m.normal_scale = 0.6
 	m.roughness = 0.85
 	_tri(m, 0.18)
+	_stain(m, 0.04)
 	return m
 
 
@@ -174,9 +210,12 @@ static func paving(c: Color, rough := 0.28) -> StandardMaterial3D:
 	m.normal_enabled = true
 	m.normal_texture = tex("tiles_n")
 	m.normal_scale = 0.8
-	m.roughness = rough
+	m.roughness = minf(1.0, rough * 1.3)
+	m.roughness_texture = tex("rough")
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	m.metallic_specular = 0.6
 	_tri(m, 0.5)
+	_stain(m, 0.035)
 	return m
 
 
@@ -225,7 +264,18 @@ static func glass(tint := Color(0.16, 0.26, 0.3, 0.24)) -> StandardMaterial3D:
 
 
 static func metal(c: Color, rough := 0.35) -> StandardMaterial3D:
-	return solid(c, rough, 0.85)
+	var key := "metal%s%.2f" % [c.to_html(), rough]
+	if _cache.has(key):
+		return _cache[key]
+	var m := _std(key)
+	m.albedo_color = c
+	m.metallic = 0.85
+	m.roughness = minf(1.0, rough * 1.25)
+	m.roughness_texture = tex("rough")
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(0.6, 0.6, 0.6)
+	return m
 
 
 static func glow(c: Color, energy := 2.0) -> StandardMaterial3D:
@@ -259,8 +309,77 @@ static func foliage(c: Color) -> StandardMaterial3D:
 	return m
 
 
+## Woven cloth: matte, with a fine weave in the normal map that stays fixed to the wearer.
 static func cloth(c: Color) -> StandardMaterial3D:
-	return solid(c, 0.88, 0.0)
+	var key := "cloth" + c.to_html()
+	if _cache.has(key):
+		return _cache[key]
+	var m := _std(key)
+	m.albedo_color = c
+	m.albedo_texture = tex("grain")
+	m.normal_enabled = true
+	m.normal_texture = tex("weave_n")
+	m.normal_scale = 0.5
+	m.roughness = 0.9
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(6.0, 6.0, 6.0)
+	return m
+
+
+## Car paint: metallic base under a glossy clear coat.
+static func paint(c: Color) -> StandardMaterial3D:
+	var key := "paint" + c.to_html()
+	if _cache.has(key):
+		return _cache[key]
+	var m := _std(key)
+	m.albedo_color = c
+	m.metallic = 0.55
+	m.roughness = 0.38
+	m.clearcoat_enabled = true
+	m.clearcoat = 0.9
+	m.clearcoat_roughness = 0.08
+	return m
+
+
+## Flat dark patch with a soft edge, for contact shadows.
+static func blob(strength: float) -> StandardMaterial3D:
+	var key := "blob%.2f" % strength
+	if _cache.has(key):
+		return _cache[key]
+	var m := _std(key)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = tex("soft")
+	m.albedo_color = Color(0.0, 0.0, 0.0, strength)
+	m.disable_receive_shadows = true
+	return m
+
+
+## Dark along one edge, fading out: the crease where a wall meets the ground.
+static func ao_edge(strength: float) -> StandardMaterial3D:
+	var key := "edge%.2f" % strength
+	if _cache.has(key):
+		return _cache[key]
+	var m := _std(key)
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = tex("edge")
+	m.albedo_color = Color(0.0, 0.0, 0.0, strength)
+	m.disable_receive_shadows = true
+	return m
+
+
+## Standing water: a dark, near-mirror film with a soft edge, so it reads as a puddle and not a tile.
+static func puddle() -> StandardMaterial3D:
+	if _cache.has("puddle"):
+		return _cache["puddle"]
+	var m := _std("puddle")
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = tex("soft")
+	m.albedo_color = Color(0.03, 0.03, 0.04, 0.85)
+	m.roughness = 0.14
+	m.metallic_specular = 0.45
+	return m
 
 
 static func skin(c: Color) -> StandardMaterial3D:

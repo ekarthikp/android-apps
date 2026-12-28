@@ -19,6 +19,7 @@ func _ready() -> void:
 	_pool("sparks", 8)
 	_pool("shards", 4)
 	_pool("splash", 4)
+	_pool("puff", 6)
 	var hm := StandardMaterial3D.new()
 	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -105,6 +106,20 @@ func _pool(kind: String, count: int) -> void:
 				p.scale_amount_min = 0.5
 				p.scale_amount_max = 1.6
 				p.particle_flag_rotate_y = true
+			"puff":
+				var q := QuadMesh.new()
+				q.size = Vector2(0.4, 0.4)
+				q.material = Mats.sprite(false)
+				p.mesh = q
+				p.amount = 3
+				p.lifetime = 0.8
+				p.spread = 60.0
+				p.direction = Vector3.UP
+				p.initial_velocity_min = 0.2
+				p.initial_velocity_max = 0.7
+				p.gravity = Vector3(0, -0.3, 0)
+				p.color_ramp = ramp
+				p.color = Color(0.8, 0.76, 0.7, 0.4)
 			"splash":
 				var q := QuadMesh.new()
 				q.size = Vector2(0.2, 0.2)
@@ -164,6 +179,13 @@ func splash(pos: Vector3, power: float) -> void:
 	var p := _take("splash")
 	p.global_position = pos
 	p.initial_velocity_max = 4.0 + 2.5 * power
+	p.restart()
+	p.emitting = true
+
+
+func puff(pos: Vector3) -> void:
+	var p := _take("puff")
+	p.global_position = pos + Vector3(0.0, 0.05, 0.0)
 	p.restart()
 	p.emitting = true
 

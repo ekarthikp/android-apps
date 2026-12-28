@@ -1,6 +1,8 @@
 extends RefCounted
-# The rules of a contract: routines, suspicion, accidents, alarms and the payout.
-# A port of rules-kotlin/core/Engine.kt onto 3D positions; thresholds and scores are the tested values.
+# The rules of a contract: routines, senses, suspicion, accidents, alarms and the payout.
+# Routines, trigger rules and scores come from rules-kotlin/core/Engine.kt. The senses do not: here
+# people see through a cone with real sight lines, take a moment to react, startle at noise, and the
+# alarm spreads by shout and radio instead of reaching everyone at once.
 
 const Lv = preload("res://scripts/level.gd")
 const Figure = preload("res://scripts/figure.gd")
@@ -37,6 +39,23 @@ const RIDERS := [RIDER_NO_FLESH, RIDER_CONCEALED, RIDER_SINGLE]
 const PLAY := 0
 const ENDING := 1
 const DONE := 2
+
+const P_BULLET := 0      # delayed reactions waiting out a reaction time
+const P_ACCIDENT := 1
+const P_ALERT := 2
+const P_RADIO := 3
+
+const DUTY_NONE := 0
+const DUTY_COVER := 1
+const DUTY_ESCORT := 2
+
+const VIEW_RANGE := 16.0
+const VIEW_COS := 0.47   # cosine of the half-angle of sight, about 62 degrees
+const NEAR_SENSE := 2.5
+const ACCEL_WALK := 2.2  # m/s^2
+const DECEL_WALK := 3.2
+const ACCEL_RUN := 5.5
+const DECEL_RUN := 7.0
 
 
 class Npc:
@@ -82,6 +101,22 @@ class Npc:
 	var last_vy := 0.0
 	var pos := Vector3.ZERO
 	var yaw := 0.0
+	var vel := 0.0            # speed along the floor right now, m/s
+	var lean := 0.0
+	var step_i := 0
+	var react := 0.8          # this person's reaction time, seconds
+	var notice := 0.0         # how long he has had something odd in view
+	var notice_id := -1
+	var gaze := Vector3.ZERO
+	var startle := 0.0
+	var back_t := 0.0
+	var back_dir := 1
+	var pending: Array = []   # [seconds left, kind, x, y]
+	var duty := 0
+	var cover_floor := 0
+	var cover_x := 0.0
+	var in_cover := false
+	var aim_err := 0.7        # radians off the true bearing to the rifle
 
 
 class Tally:
@@ -134,6 +169,7 @@ var rounds_in_flight := 0
 var busy_cam := false            # the kill-cam is running; the ending waits for it
 var script_t := 0.0
 var script_step := 0
+var endless := false            # title backdrop: routines only, no clock and no ending
 
 
 func has_rider(r: int) -> bool:
@@ -168,6 +204,8 @@ func setup(lv: Lv.Level, game: Object, world_node: Node3D, rifle_cfg: Object, ri
 		n.pose = s.pose
 		n.vis_t = 0.2 * float(i) / float(lv.npcs.size())
 		n.facing = 1 if i % 2 == 0 else -1
+		n.react = rng.randf_range(0.55, 1.05)
+		n.aim_err = rng.randf_range(0.5, 0.9)
 		n.fig = Figure.new()
 		world.add_child(n.fig)
 		n.fig.setup(d.look, n, i)
@@ -186,7 +224,7 @@ func target() -> Npc:
 func update(dt: float, rdt: float) -> void:
 	time += dt
 	real += rdt
-	if phase == PLAY and pending_end == 0:
+	if phase == PLAY and pending_end == 0 and not endless:
 		time_left -= dt
 	_weather(dt)
 	_props(dt)
@@ -194,7 +232,8 @@ func update(dt: float, rdt: float) -> void:
 		_update_npc(n, dt)
 	_perception(dt)
 	_update_alert()
-	_script(rdt)
+	if not endless:
+		_script(rdt)
 	if reload_t > 0.0:
 		reload_t -= rdt
 		if reload_t <= 0.0:
@@ -208,7 +247,8 @@ func update(dt: float, rdt: float) -> void:
 		feed.pop_back()
 	if caption[2] > 0.0:
 		caption[2] -= rdt
-	_check_end(rdt)
+	if not endless:
+		_check_end(rdt)
 
 
 # ------------------------------------------------------------------------------------------ weather
@@ -278,7 +318,8 @@ func on_hit(col: Object, pos: Vector3, normal: Vector3, dir: Vector3) -> bool:
 				_drop_load(ref, pos)
 			return true
 		Lv.K_LOAD:
-			_surface_hit(pos, normal, "stone", true)
+			_surface_hit(pos, normal, surf, true)
+			_shove(col, pos, dir)
 			return true
 		Lv.K_CAR:
 			_surface_hit(pos, normal, "metal", false)
@@ -296,10 +337,18 @@ func on_hit(col: Object, pos: Vector3, normal: Vector3, dir: Vector3) -> bool:
 				host.fx_sound("glass", pos, 0.5)
 				_noise(pos, 7.0 * rifle.loudness, N_BULLET)
 			return true
+		"breakable":
+			col.get_parent().visible = false
+			col.collision_layer = 0
+			host.fx_shards(pos, Vector3(0.08, 0.1, 0.08), 6)
+			host.fx_sound("glass", pos, 0.45)
+			_noise(pos, 6.0 * rifle.loudness, N_BULLET)
+			return true
 		"water":
 			host.fx_splash(pos, 0.6)
 			return true
 	_surface_hit(pos, normal, surf, true)
+	_shove(col, pos, dir)
 	return true
 
 
@@ -312,6 +361,13 @@ func _surface_hit(pos: Vector3, normal: Vector3, surf: String, loud: bool) -> vo
 	host.fx_sound("impact_metal" if metal else "impact", pos, 0.7)
 	if loud:
 		_noise(pos, (11.0 if metal else 7.5) * rifle.loudness, N_BULLET)
+
+
+## A round carries a little momentum into anything free to move.
+func _shove(col: Object, pos: Vector3, dir: Vector3) -> void:
+	var body := col as RigidBody3D
+	if body != null and not body.freeze:
+		body.apply_impulse(dir * 9.0, pos - body.global_position)
 
 
 func _break_pane(p: Lv.Prop, pos: Vector3) -> void:
@@ -368,10 +424,16 @@ func _trigger_switch(p: Lv.Prop, pos: Vector3, normal: Vector3) -> void:
 func _drop_load(p: Lv.Prop, pos: Vector3) -> void:
 	p.state = 1
 	p.vy = 0.0
+	p.parts["struck"] = false
 	p.parts["rope"].visible = false
 	for c in p.parts["rope"].get_children():
 		if c is StaticBody3D:
 			c.collision_layer = 0
+	# from here it is the physics engine's: a pallet and five loose slabs
+	for b: RigidBody3D in p.parts["bodies"]:
+		b.freeze = false
+		b.sleeping = false
+		b.angular_velocity = Vector3(rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(-0.5, 0.5))
 	host.fx_sparks(pos, 8, Color(1.0, 0.86, 0.62))
 	host.fx_sound("impact_metal", pos, 0.9)
 
@@ -409,25 +471,27 @@ func _props(dt: float) -> void:
 						p.state = 0
 
 
-func _load_fall(p: Lv.Prop, dt: float) -> void:
-	p.vy += 9.81 * dt
-	p.node.position.y -= p.vy * dt
-	if p.node.position.y > p.land_y:
-		return
-	p.node.position.y = p.land_y
-	p.node.rotation = Vector3(rng.randf_range(-0.08, 0.08), rng.randf_range(-0.3, 0.3), rng.randf_range(-0.1, 0.1))
-	p.state = 2
-	var at := Vector3(p.pos.x, p.land_y, p.pos.z)
-	host.shake(1.0)
-	host.fx_sound("crash", at, 1.0)
-	host.fx_haptic("recoil")
-	host.fx_dust(at + Vector3(0, 0.3, 0), Vector3.UP, "stone")
-	host.fx_dust(at + Vector3(0.5, 0.2, 0.3), Vector3.UP, "stone")
-	host.fx_dust(at + Vector3(-0.5, 0.2, -0.2), Vector3.UP, "stone")
-	for n in npcs:
-		if _under_load(n, p):
-			kill(n, C_CRUSH, at, Vector3.DOWN, 2)
-	_noise(at, 18.0, N_ACCIDENT)
+func _load_fall(p: Lv.Prop, _dt: float) -> void:
+	var body: RigidBody3D = p.node
+	var y := body.global_position.y
+	var vy := body.linear_velocity.y
+	if not p.parts["struck"] and y <= 2.05:
+		p.parts["struck"] = true
+		for n in npcs:
+			if _under_load(n, p):
+				kill(n, C_CRUSH, body.global_position, Vector3.DOWN, 2)
+	# first contact with the ground: the fall speed collapses. Everything scales with that speed.
+	if (p.vy < -2.0 and vy > p.vy * 0.5) or y < 0.2:
+		var hit := clampf(-p.vy / 7.0, 0.3, 1.2)
+		p.state = 2
+		var at := Vector3(body.global_position.x, p.land_y, body.global_position.z)
+		host.shake(hit * 1.2, at)
+		host.fx_sound("crash", at, hit)
+		host.fx_haptic("recoil")
+		for k in int(1.0 + hit * 3.0):
+			host.fx_dust(at + Vector3(rng.randf_range(-0.8, 0.8), 0.25, rng.randf_range(-0.5, 0.5)), Vector3.UP, "stone")
+		_noise(at, 18.0, N_ACCIDENT)
+	p.vy = vy
 
 
 func _lure_pulse(p: Lv.Prop) -> void:
@@ -470,7 +534,8 @@ func _resume(n: Npc) -> void:
 
 
 ## Moves toward (goal_floor, goal_x) through portals. True once there, or if there is no way.
-## A goal floor of -1 is the road out.
+## A goal floor of -1 is the road out. People have weight: they build up speed, brake to stop on
+## their mark, and have to kill their momentum before turning round.
 func _walk(n: Npc, dt: float, sp: float, move_pose: String) -> bool:
 	var f: Lv.Floor = level.floors[n.floor]
 	var gf := n.goal_floor
@@ -486,7 +551,10 @@ func _walk(n: Npc, dt: float, sp: float, move_pose: String) -> bool:
 		tx = via.xa if via.fa == n.floor else via.xb
 	tx = clampf(tx, f.x0, f.x1)
 	var dx := tx - n.x
-	if absf(dx) < 0.06:
+	var dist := absf(dx)
+	var through := via != null or n.goal_floor < 0     # a door, stairs or the gate: no need to stop
+	if dist < 0.06 and (through or n.vel < 0.5):
+		n.x = tx
 		if via != null:
 			n.transit_total = via.travel / n.def.speed_mul * (1.25 / maxf(sp, 1.25))
 			n.transit = n.transit_total
@@ -496,12 +564,27 @@ func _walk(n: Npc, dt: float, sp: float, move_pose: String) -> bool:
 		if n.goal_floor < 0:
 			_leave(n)
 			return false
+		n.vel = 0.0
 		return true
-	n.facing = 1 if dx > 0.0 else -1
-	var step := minf(absf(dx), sp * dt)
-	n.x += n.facing * step
-	n.speed = sp
-	n.walk_phase += step * (TAU / 2.6 if sp > 3.0 else TAU / 1.5)
+	var running := sp > 3.0
+	var acc := ACCEL_RUN if running else ACCEL_WALK
+	var dec := DECEL_RUN if running else DECEL_WALK
+	var dir := 1 if dx > 0.0 else -1
+	var step := 0.0
+	if dir != n.facing and n.vel > 0.4:
+		n.vel = move_toward(n.vel, 0.0, dec * dt)
+		step = n.vel * dt
+		n.x = clampf(n.x + n.facing * step, f.x0, f.x1)
+	else:
+		n.facing = dir
+		var cap := sp
+		if not through:
+			cap = minf(sp, sqrt(2.0 * dec * dist) + 0.12)
+		n.vel = move_toward(n.vel, cap, (acc if cap > n.vel else dec) * dt)
+		step = minf(dist, n.vel * dt)
+		n.x += dir * step
+	n.speed = maxf(n.vel, 0.05)
+	n.walk_phase += step * (TAU / 2.6 if running else TAU / 1.5)
 	n.front = false
 	n.pose = move_pose
 	return false
@@ -542,13 +625,24 @@ func _place(n: Npc, dt: float) -> void:
 	else:
 		n.front_k = move_toward(n.front_k, 1.0 if n.front else 0.0, dt * 1.6)
 		n.pos = level.pos3(n.floor, n.x, n.front_k)
-		if n.front or n.front_k > 0.5:
+		if n.startle > 0.0 or n.notice > 0.0:
+			want_yaw = atan2(n.gaze.x - n.pos.x, n.gaze.z - n.pos.z)
+		elif n.ai == AI_ALERTED and n.in_cover:
+			# he faces the bay, hunting for the muzzle; the guess tightens with every round he hears
+			want_yaw = n.aim_err * sin(time * 0.7 + n.id * 1.9)
+		elif n.front or n.front_k > 0.5:
 			want_yaw = 0.0
 		elif n.speed > 0.0:
 			want_yaw = PI * 0.5 * n.facing
 		else:
 			want_yaw = PI * 0.3 * n.facing
-	n.yaw = lerp_angle(n.yaw, want_yaw, 1.0 - exp(-7.0 * dt)) if dt > 0.0 else want_yaw
+	if dt > 0.0:
+		# turning has inertia: eased, with a capped rate
+		var diff := angle_difference(n.yaw, want_yaw)
+		var turn := clampf(diff * 7.0, -5.5, 5.5) * dt
+		n.yaw = want_yaw if absf(turn) >= absf(diff) else n.yaw + turn
+	else:
+		n.yaw = want_yaw
 	n.fig.position = n.pos
 	n.fig.rotation.y = n.yaw
 
@@ -559,6 +653,9 @@ func _update_npc(n: Npc, dt: float) -> void:
 	if not n.alive:
 		_update_body(n, dt)
 		return
+	_run_pending(n, dt)
+	if n.ai == AI_GONE:
+		return
 	if n.transit > 0.0:
 		n.transit -= dt
 		n.pose = "run" if n.ai == AI_EVACUATING or n.ai == AI_ALERTED else "walk"
@@ -568,10 +665,12 @@ func _update_npc(n: Npc, dt: float) -> void:
 			n.floor = n.transit_to
 			n.x = p.xa if p.fa == n.floor else p.xb
 			n.transit = 0.0
+		_steps(n)
 		n.fig.animate(n.pose, dt, n.walk_phase, 0.0)
 		return
 	if n.flinch > 0.0:
 		n.flinch = maxf(0.0, n.flinch - dt * 2.5)
+	var prev_vel := n.vel
 	n.speed = 0.0
 	if n.convulse > 0.0:
 		n.convulse -= dt
@@ -581,8 +680,35 @@ func _update_npc(n: Npc, dt: float) -> void:
 		if n.convulse <= 0.0:
 			kill(n, C_ELECTRIC, n.pos, Vector3.ZERO, 0)
 			return
-		_place(n, dt)
-		n.fig.animate(n.pose, dt, n.walk_phase, 0.0)
+		_finish(n, dt, prev_vel)
+		return
+	if n.startle > 0.0:
+		# a loud noise: he ducks and turns to it before he decides anything
+		n.startle -= dt
+		n.pose = "flinch"
+		n.front = false
+		_finish(n, dt, prev_vel)
+		return
+	if n.back_t > 0.0:
+		# too close to something heavy coming down: get clear first
+		n.back_t -= dt
+		var f: Lv.Floor = level.floors[n.floor]
+		n.vel = move_toward(n.vel, 3.2, ACCEL_RUN * dt)
+		var step := n.vel * dt
+		n.x = clampf(n.x + n.back_dir * step, f.x0, f.x1)
+		n.facing = n.back_dir
+		n.speed = n.vel
+		n.walk_phase += step * TAU / 2.6
+		n.pose = "run"
+		n.front = false
+		n.at_stop = false
+		_finish(n, dt, prev_vel)
+		return
+	if n.notice > 0.0 and (n.ai == AI_PATROL or n.ai == AI_DISTRACTED):
+		# the double-take: he has seen something and has not yet worked out what
+		n.pose = "idle"
+		n.front = false
+		_finish(n, dt, prev_vel)
 		return
 	match n.ai:
 		AI_PATROL:
@@ -629,29 +755,111 @@ func _update_npc(n: Npc, dt: float) -> void:
 						npcs[n.investigate_body].body_reported = true
 					_resume(n)
 		AI_ALERTED:
-			var tgt: Npc = null
-			for m in npcs:
-				if m.alive and m.def.role == Lv.R_TARGET and m.ai != AI_GONE and m.transit <= 0.0:
-					tgt = m
-					break
-			if tgt != null and level.reachable(n.floor, tgt.floor):
-				var tf: Lv.Floor = level.floors[tgt.floor]
-				n.goal_floor = tgt.floor
-				n.goal_x = clampf(tgt.x - 1.6 * tgt.facing, tf.x0, tf.x1)
-				if n.floor == n.goal_floor and absf(n.x - n.goal_x) < 1.2:
-					n.pose = "aim"
-				elif _walk(n, dt, 3.2, "run"):
-					n.pose = "aim"
+			var tg := target()
+			if n.duty == DUTY_ESCORT and (tg == null or not tg.alive):
+				n.duty = DUTY_COVER
+				_pick_cover(n)
+			if n.duty == DUTY_ESCORT:
+				# stay on the principal's shoulder and leave with him
+				if tg.ai == AI_GONE:
+					n.goal_floor = -1
+					_walk(n, dt, 4.6, "run")
+				else:
+					var tf: Lv.Floor = level.floors[tg.floor]
+					n.goal_floor = tg.floor
+					n.goal_x = clampf(tg.x - 1.5 * tg.facing, tf.x0, tf.x1)
+					if n.floor == tg.floor and absf(n.x - n.goal_x) < 0.5 and tg.vel < 0.3:
+						n.pose = "aim"
+					elif _walk(n, dt, 4.6, "run"):
+						n.pose = "aim"
+			elif not n.in_cover:
+				n.goal_floor = n.cover_floor
+				n.goal_x = n.cover_x
+				if _walk(n, dt, 3.8, "run"):
+					n.in_cover = true
 			else:
-				n.pose = "aim"
+				n.pose = "cover"
 		AI_EVACUATING:
 			n.goal_floor = -1
 			if _walk(n, dt, 4.3 * n.def.speed_mul, "run"):
 				n.pose = "cower"
 	if n.ai == AI_GONE:
 		return
+	_finish(n, dt, prev_vel)
+
+
+## Settles speed, lean and footfalls for this frame, then poses the figure.
+func _finish(n: Npc, dt: float, prev_vel: float) -> void:
+	if n.speed <= 0.0:
+		n.vel = move_toward(n.vel, 0.0, DECEL_RUN * dt)
+	var a := (n.vel - prev_vel) / maxf(dt, 0.001)
+	n.lean = lerpf(n.lean, clampf(a / 5.0, -1.0, 1.0), 1.0 - exp(-8.0 * dt))
+	_steps(n)
 	_place(n, dt)
-	n.fig.animate(n.pose, dt, n.walk_phase, n.flinch)
+	var gait := 1.0
+	if n.pose == "run":
+		gait = clampf(n.vel / 4.3, 0.35, 1.2)
+	elif n.pose == "walk":
+		gait = clampf(n.vel / 1.25, 0.3, 1.25)
+	n.fig.animate(n.pose, dt, n.walk_phase, n.flinch, n.lean, gait)
+
+
+func _steps(n: Npc) -> void:
+	var i := int(floor(n.walk_phase / PI))
+	if i != n.step_i:
+		n.step_i = i
+		host.fx_step(n.pos, n.pose == "run")
+
+
+func _queue(n: Npc, kind: int, at: Vector3, delay: float) -> void:
+	n.pending.append([delay, kind, at.x, at.y])
+
+
+## Nobody reacts the instant something happens. Each stimulus waits out a reaction time first.
+func _run_pending(n: Npc, dt: float) -> void:
+	var i := n.pending.size() - 1
+	while i >= 0:
+		var p: Array = n.pending[i]
+		p[0] -= dt
+		if p[0] <= 0.0 and n.transit <= 0.0:
+			n.pending.remove_at(i)
+			match int(p[1]):
+				P_ALERT, P_RADIO:
+					_alert(n)
+				P_BULLET:
+					_react(n, N_BULLET, p[2], p[3])
+				P_ACCIDENT:
+					_react(n, N_ACCIDENT, p[2], p[3])
+		i -= 1
+
+
+func _look_yaw(n: Npc) -> float:
+	return n.yaw + n.fig.bones["spine"].rotation.y + n.fig.bones["neck"].rotation.y
+
+
+## True if nothing solid stands between two points. Glass does not count.
+func _clear(a: Vector3, b: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1 | 4)
+	var hit := world.get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty() or (hit["position"] as Vector3).distance_to(b) < 0.35
+
+
+## Sight: a cone about 125 degrees wide that follows the head, 16 m deep, blocked by walls.
+## Inside arm's reach he does not need to be facing it.
+func can_see(n: Npc, p: Vector3) -> bool:
+	var eye := n.pos + Vector3(0.0, 1.62, 0.0)
+	var d := p - eye
+	var dist := d.length()
+	if dist > VIEW_RANGE:
+		return false
+	if dist > NEAR_SENSE:
+		var flat := Vector2(d.x, d.z)
+		if absf(d.y) > flat.length() * 1.4:
+			return false
+		var yaw := _look_yaw(n)
+		if flat.normalized().dot(Vector2(sin(yaw), cos(yaw))) < VIEW_COS:
+			return false
+	return _clear(eye, p)
 
 
 func _patrol(n: Npc, dt: float) -> void:
@@ -687,8 +895,12 @@ func _update_body(n: Npc, dt: float) -> void:
 	n.pos = p
 	var vy: float = n.fig.rag["pelvis"].linear_velocity.y if n.fig.rag.has("pelvis") else 0.0
 	if n.last_vy < -3.0 and vy > -1.0 and not n.in_water:
-		host.fx_sound("thud", p, clampf(-n.last_vy / 9.0, 0.3, 1.0))
+		# he hits the ground: everything scales with how hard
+		var hit := clampf(-n.last_vy / 9.0, 0.3, 1.0)
+		host.fx_sound("thud", p, hit)
 		host.fx_dust(p, Vector3.UP, "stone")
+		host.shake(hit * 0.7, p)
+		_noise(p, 4.5 * hit, N_ACCIDENT)
 	n.last_vy = vy
 	var hide := false
 	if not n.in_water:
@@ -696,7 +908,7 @@ func _update_body(n: Npc, dt: float) -> void:
 		if in_pool or p.y < level.sea_y + 0.3:
 			n.in_water = true
 			n.fig.set_submerged(true)
-			host.fx_splash(Vector3(p.x, -0.1 if in_pool else level.sea_y, p.z), 1.3)
+			host.fx_splash(Vector3(p.x, -0.1 if in_pool else level.sea_y, p.z), clampf(-n.last_vy / 6.0, 0.6, 1.6))
 			hide = true
 	if not n.body_hidden and n.dead_t > 1.5:
 		if p.y < -5.0:
@@ -719,7 +931,7 @@ func kill(n: Npc, cause: int, at: Vector3, dir: Vector3, part: int) -> void:
 	n.cause = cause
 	n.headshot = part == Figure.PART_HEAD
 	n.convulse = 0.0
-	var walk_v := Vector3(n.speed * n.facing * 0.8, 0.0, 0.0)
+	var walk_v := Vector3(n.vel * n.facing * 0.8, 0.0, 0.0)
 	match cause:
 		C_BULLET:
 			var hit_part := "neck" if part == Figure.PART_HEAD else "spine"
@@ -766,33 +978,49 @@ func _flesh_hit(n: Npc, part: int, pos: Vector3, dir: Vector3) -> void:
 	_alert(n)
 
 
+## Who noticed a death. Seeing it takes a clear line of sight inside the cone; hearing it takes
+## being close. Either way the reaction comes a beat later.
 func _witness(v: Npc) -> void:
-	var vf: Lv.Floor = level.floors[v.floor]
+	var p: Vector3 = v.fig.chest_pos()
 	for o in npcs:
-		if o == v or not o.alive or o.transit > 0.0 or o.ai == AI_GONE:
+		if o == v or not o.alive or o.ai == AI_GONE:
 			continue
-		var of: Lv.Floor = level.floors[o.floor]
-		var dx := absf(o.x - v.x)
-		var dy := absf(of.y - vf.y)
-		var same := of.interior == vf.interior and (not of.interior or o.floor == v.floor)
+		var d := o.pos.distance_to(v.pos)
+		var sees := o.transit <= 0.0 and can_see(o, p)
+		if sees:
+			o.gaze = p
+			o.notice = maxf(o.notice, 0.2)
 		if v.cause == C_BULLET:
-			if same and dy < 3.6 and dx < 13.0 and (dx < 4.0 or (v.x - o.x) * o.facing > 0.0):
-				_alert(o)
-			elif same and dx < 6.0 and dy < 4.0:
-				_react(o, N_BULLET, v.x, vf.y)
-		elif dx < 16.0 and dy < 7.0:
-			_react(o, N_ACCIDENT, v.x, vf.y)
+			if sees:
+				_queue(o, P_ALERT, v.pos, rng.randf_range(0.35, 0.8))
+			elif d < 7.0:
+				_queue(o, P_BULLET, v.pos, rng.randf_range(0.3, 0.7))
+		elif sees or d < 9.0:
+			_queue(o, P_ACCIDENT, v.pos, o.react * rng.randf_range(0.6, 1.0))
 
 
+## A sound at a point. Anyone in earshot startles at once, harder the closer it is, turns to it,
+## and only then decides what it was. Walls halve it.
 func _noise(at: Vector3, radius: float, kind: int) -> void:
 	for n in npcs:
-		if not n.alive or n.transit > 0.0:
+		if not n.alive or n.ai == AI_GONE:
 			continue
 		var r := radius * 0.6 if level.floors[n.floor].interior else radius
-		var dx := n.x - at.x
-		var dy := (_floor_y(n) + 0.9) - at.y
-		if dx * dx + dy * dy * 2.2 <= r * r:
-			_react(n, kind, at.x, at.y)
+		var d := (n.pos + Vector3(0.0, 0.9, 0.0)).distance_to(at)
+		if d > r:
+			continue
+		if n.ai == AI_ALERTED:
+			n.aim_err = maxf(0.06, n.aim_err * 0.6)
+			continue
+		if n.ai == AI_EVACUATING or n.transit > 0.0:
+			continue
+		var close := 1.0 - d / r
+		n.startle = maxf(n.startle, 0.25 + 0.45 * close)
+		n.gaze = at
+		if kind == N_ACCIDENT and radius >= 15.0 and d < 6.5:
+			n.back_t = 0.8
+			n.back_dir = 1 if n.x >= at.x else -1
+		_queue(n, P_BULLET if kind == N_BULLET else P_ACCIDENT, at, n.startle + n.react * rng.randf_range(0.2, 0.5))
 
 
 func _react(n: Npc, kind: int, x: float, y: float) -> void:
@@ -825,34 +1053,118 @@ func _react(n: Npc, kind: int, x: float, y: float) -> void:
 	n.lure_prop = null
 
 
+## This person now knows there is a shooter. He acts on it, and the word starts to spread.
 func _alert(n: Npc) -> void:
-	if n.ai == AI_ALERTED or n.ai == AI_EVACUATING:
+	if not n.alive or n.ai == AI_ALERTED or n.ai == AI_EVACUATING or n.ai == AI_GONE:
 		return
 	n.at_stop = false
 	n.front = false
-	n.ai = AI_EVACUATING if n.def.role == Lv.R_TARGET else AI_ALERTED
-	_start_evac()
+	n.lure_prop = null
+	n.investigate_body = -1
+	n.notice = 0.0
+	n.startle = 0.0
+	n.back_t = 0.0
+	if n.def.role == Lv.R_TARGET:
+		n.ai = AI_EVACUATING
+	else:
+		n.ai = AI_ALERTED
+		n.duty = DUTY_NONE
+		n.in_cover = false
+	_raise_alarm(n)
+	_duties()
 
 
-func _start_evac() -> void:
-	if evac:
-		return
-	evac = true
-	tally.evac = true
-	host.fx_sound("sting", Vector3.INF, 1.0)
-	add_feed("EVACUATION", 0)
-	say("CLAIRE", "That's a confirmed alarm. The payout dies if the insured reaches the road.")
+## The alarm is not telepathy. People near enough hear the shout; the rest get it over the radio
+## a second or three later, and the insured hears last.
+func _raise_alarm(src: Npc) -> void:
+	if not evac:
+		evac = true
+		tally.evac = true
+		host.fx_sound("sting", Vector3.INF, 1.0)
+		add_feed("EVACUATION", 0)
+		say("CLAIRE", "That's a confirmed alarm. The payout dies if the insured reaches the road.")
 	for m in npcs:
-		if not m.alive or m.ai == AI_GONE:
+		if m == src or not m.alive or m.ai == AI_GONE or m.ai == AI_ALERTED or m.ai == AI_EVACUATING:
 			continue
-		m.at_stop = false
-		m.front = false
-		m.ai = AI_EVACUATING if m.def.role == Lv.R_TARGET else AI_ALERTED
+		var told := false
+		for p: Array in m.pending:
+			if int(p[1]) == P_RADIO:
+				told = true
+		if told:
+			continue
+		var d := m.pos.distance_to(src.pos)
+		var delay := rng.randf_range(1.4, 3.0)
+		if d < 12.0:
+			delay = 0.4 + d / 18.0
+		elif m.def.role == Lv.R_TARGET:
+			delay = rng.randf_range(2.2, 3.6)
+		_queue(m, P_RADIO, src.pos, delay)
 
 
-## Sight checks, five times a second per person and staggered so they never land on one frame.
+## One guard goes to the insured and leaves with him. The rest get something solid between
+## themselves and the bay.
+func _duties() -> void:
+	var tg := target()
+	var want_escort := tg != null and tg.alive and tg.ai != AI_GONE
+	var have := false
+	for n in npcs:
+		if n.alive and n.ai == AI_ALERTED and n.duty == DUTY_ESCORT:
+			have = true
+	var nearest := -1
+	if want_escort and not have:
+		var best := 1e9
+		for n in npcs:
+			if not n.alive or n.def.role != Lv.R_GUARD or n.ai == AI_GONE or not level.reachable(n.floor, tg.floor):
+				continue
+			var c := _path_cost(n.floor, n.x, tg.floor, tg.x)
+			if c < best:
+				best = c
+				nearest = n.id
+	for n in npcs:
+		if not n.alive or n.ai != AI_ALERTED or n.duty != DUTY_NONE:
+			continue
+		if n.id == nearest:
+			n.duty = DUTY_ESCORT
+		else:
+			n.duty = DUTY_COVER
+			_pick_cover(n)
+
+
+func _path_cost(fa: int, xa: float, fb: int, xb: float) -> float:
+	var cost := 0.0
+	var guard := 0
+	while fa != fb and guard < 6:
+		guard += 1
+		var via := level.next_portal(fa, fb)
+		if via == null:
+			return 1e6
+		var here := via.xa if via.fa == fa else via.xb
+		cost += absf(xa - here) + via.travel * 2.0
+		xa = via.xb if via.fa == fa else via.xa
+		fa = via.fb if via.fa == fa else via.fa
+	return cost + absf(xa - xb)
+
+
+func _pick_cover(n: Npc) -> void:
+	var best := 1e9
+	n.cover_floor = n.floor
+	n.cover_x = n.x
+	for c: Array in level.cover:
+		if not level.reachable(n.floor, c[0]):
+			continue
+		var cost := _path_cost(n.floor, n.x, c[0], c[1])
+		for m in npcs:
+			if m != n and m.alive and m.ai == AI_ALERTED and m.duty == DUTY_COVER and m.cover_floor == c[0] and absf(m.cover_x - c[1]) < 0.5:
+				cost += 8.0
+		if cost < best:
+			best = cost
+			n.cover_floor = c[0]
+			n.cover_x = c[1]
+
+
+## Finding bodies. A guard has to actually see one, hold it in view for his reaction time, and
+## only then does he know what he is looking at.
 func _perception(dt: float) -> void:
-	var view := 11.0
 	for o in npcs:
 		if not o.alive or o.transit > 0.0:
 			continue
@@ -860,37 +1172,46 @@ func _perception(dt: float) -> void:
 		if o.vis_t > 0.0:
 			continue
 		o.vis_t = 0.2
-		if o.ai == AI_ALERTED or o.ai == AI_EVACUATING or o.ai == AI_GONE:
+		if o.ai == AI_ALERTED or o.ai == AI_EVACUATING or o.ai == AI_GONE or o.startle > 0.0:
 			continue
-		var of: Lv.Floor = level.floors[o.floor]
+		var seen: Npc = null
 		for b in npcs:
-			if b.alive or b.body_hidden or b.body_reported or b.ai == AI_GONE:
+			if b.alive or b.body_hidden or b.body_reported or b.ai == AI_GONE or b.dead_t < 0.7:
 				continue
-			if b.dead_t < 0.7:
+			if b.cause != C_BULLET and (o.def.role != Lv.R_GUARD or o.ai == AI_INVESTIGATING):
 				continue
-			var bf: Lv.Floor = level.floors[b.floor]
-			if bf.interior != of.interior or (of.interior and b.floor != o.floor):
-				continue
-			var dx := b.pos.x - o.x
-			var ahead := dx * o.facing >= 0.0
-			if absf(dx) > view * (1.0 if ahead else 0.3) or absf(b.pos.y - 0.2 - of.y) > 1.7:
-				continue
-			if b.cause == C_BULLET:
-				if not b.body_found:
-					b.body_found = true
-					tally.guard_found += 1
-					add_feed("Body found, gunshot", -1500)
-				_alert(o)
+			if can_see(o, b.pos + Vector3(0.0, 0.25, 0.0)):
+				seen = b
 				break
-			elif o.def.role == Lv.R_GUARD and o.ai != AI_INVESTIGATING:
-				b.body_found = true
-				o.ai = AI_INVESTIGATING
-				o.at_stop = false
-				o.front = false
-				o.sus_x = clampf(b.pos.x, of.x0, of.x1)
-				o.sus_floor = o.floor
-				o.investigate_body = b.id
-				break
+		if seen == null:
+			o.notice = maxf(0.0, o.notice - 0.3)
+			if o.notice <= 0.0:
+				o.notice_id = -1
+			continue
+		if o.notice_id != seen.id:
+			o.notice_id = seen.id
+			o.notice = 0.0
+		o.notice += 0.2
+		o.gaze = seen.pos
+		if o.notice < o.react:
+			continue
+		o.notice = 0.0
+		o.notice_id = -1
+		if seen.cause == C_BULLET:
+			if not seen.body_found:
+				seen.body_found = true
+				tally.guard_found += 1
+				add_feed("Body found, gunshot", -1500)
+			_alert(o)
+		else:
+			var of: Lv.Floor = level.floors[o.floor]
+			seen.body_found = true
+			o.ai = AI_INVESTIGATING
+			o.at_stop = false
+			o.front = false
+			o.sus_x = clampf(seen.pos.x, of.x0, of.x1)
+			o.sus_floor = o.floor
+			o.investigate_body = seen.id
 
 
 func _update_alert() -> void:
@@ -899,7 +1220,7 @@ func _update_alert() -> void:
 		lv = 2
 	else:
 		for n in npcs:
-			if n.alive and (n.ai == AI_SUSPICIOUS or n.ai == AI_INVESTIGATING):
+			if n.alive and (n.ai == AI_SUSPICIOUS or n.ai == AI_INVESTIGATING or n.startle > 0.0 or n.notice > 0.0 or not n.pending.is_empty()):
 				lv = 1
 				break
 	alert_level = lv

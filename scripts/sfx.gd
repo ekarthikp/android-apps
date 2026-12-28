@@ -6,6 +6,9 @@ const RATE := 22050
 var streams := {}
 var players: Array[AudioStreamPlayer] = []
 var ambient: AudioStreamPlayer
+var cicadas: AudioStreamPlayer
+var gusts: AudioStreamPlayer
+var far_bus := "Master"
 var enabled := true
 var haptics := true
 var rng := RandomNumberGenerator.new()
@@ -14,40 +17,82 @@ var rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rng.seed = 4242
+	_buses()
 	_build()
-	for i in 10:
+	for i in 12:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		players.append(p)
-	ambient = AudioStreamPlayer.new()
-	ambient.stream = streams["ambient"]
-	ambient.volume_db = -22.0
-	add_child(ambient)
+	ambient = _loop("ambient", -24.0)
+	cicadas = _loop("cicadas", -36.0)
+	gusts = _loop("gust", -60.0)
+
+
+func _loop(name: String, db: float) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = streams[name]
+	p.volume_db = db
+	add_child(p)
+	return p
+
+
+## Far-off sounds get their own bus: the air takes the highs off, and a little comes back off the hills.
+func _buses() -> void:
+	if AudioServer.get_bus_index("Far") >= 0:
+		far_bus = "Far"
+		return
+	var i := AudioServer.bus_count
+	AudioServer.add_bus(i)
+	AudioServer.set_bus_name(i, "Far")
+	AudioServer.set_bus_send(i, "Master")
+	var lp := AudioEffectLowPassFilter.new()
+	lp.cutoff_hz = 2200.0
+	AudioServer.add_bus_effect(i, lp)
+	var rv := AudioEffectReverb.new()
+	rv.room_size = 0.85
+	rv.damping = 0.6
+	rv.spread = 0.8
+	rv.wet = 0.2
+	rv.dry = 0.85
+	AudioServer.add_bus_effect(i, rv)
+	far_bus = "Far"
+
+
+## The wind bed swells with the gusts, and the cicadas come up as the light goes.
+func set_weather(gust: float, dusk: float) -> void:
+	if not enabled:
+		return
+	gusts.volume_db = lerpf(-44.0, -17.0, clampf(gust, 0.0, 1.0))
+	cicadas.volume_db = lerpf(-37.0, -27.0, clampf(dusk, 0.0, 1.0))
 
 
 func set_enabled(on: bool) -> void:
 	enabled = on
-	if on and not ambient.playing and is_inside_tree():
-		ambient.play()
-	elif not on:
-		ambient.stop()
+	for p: AudioStreamPlayer in [ambient, cicadas, gusts]:
+		if on and not p.playing and is_inside_tree():
+			p.play()
+		elif not on:
+			p.stop()
 
 
-func play(name: String, vol := 1.0, pitch := 1.0, delay := 0.0) -> void:
-	if not enabled or not streams.has(name) or vol <= 0.01:
+## Plays a sound. No two triggers are the same: pitch and level are nudged every time, so a
+## repeated footstep or impact never sounds like a sample on a loop.
+func play(name: String, vol := 1.0, pitch := 1.0, delay := 0.0, far := false) -> void:
+	if not enabled or not streams.has(name) or vol <= 0.02:
 		return
 	if delay > 0.02:
-		get_tree().create_timer(delay, false).timeout.connect(_now.bind(name, vol, pitch))
+		get_tree().create_timer(delay, false).timeout.connect(_now.bind(name, vol, pitch, far))
 	else:
-		_now(name, vol, pitch)
+		_now(name, vol, pitch, far)
 
 
-func _now(name: String, vol: float, pitch: float) -> void:
+func _now(name: String, vol: float, pitch: float, far: bool) -> void:
 	for p in players:
 		if not p.playing:
 			p.stream = streams[name]
-			p.volume_db = linear_to_db(clampf(vol, 0.02, 1.0))
-			p.pitch_scale = pitch
+			p.bus = far_bus if far else "Master"
+			p.volume_db = linear_to_db(clampf(vol * rng.randf_range(0.86, 1.0), 0.02, 1.0))
+			p.pitch_scale = pitch * rng.randf_range(0.94, 1.06)
 			p.play()
 			return
 
@@ -120,6 +165,39 @@ func _tone(dur: float, hz: float, decay: float, gain: float, square := false) ->
 			s = signf(s) * 0.6
 		out[i] = s * exp(-t * decay) * gain * minf(1.0, t * 200.0)
 	return out
+
+
+## Footfall, heartbeat and the two extra ambience loops.
+func _build_more() -> void:
+	streams["step"] = _wav(_burst(0.16, 34.0, 0.3, 0.6, 85.0, 40.0, 0.5))
+	var heart := _burst(0.55, 30.0, 0.05, 0.0, 52.0, 17.0, 0.9)
+	_mix(heart, _burst(0.3, 30.0, 0.05, 0.0, 47.0, 19.0, 0.7), 0.22)
+	streams["heart"] = _wav(heart)
+	# cicadas: two high carriers chopped into a fast rattle, swelling and fading over four seconds
+	var cn := 4 * RATE
+	var cic := PackedFloat32Array()
+	cic.resize(cn)
+	for i in cn:
+		var t := float(i) / RATE
+		var rattle := 0.5 + 0.5 * signf(sin(TAU * 58.0 * t))
+		var swell := 0.55 + 0.45 * sin(TAU * t / 4.0) * sin(TAU * t / 2.0)
+		cic[i] = (sin(TAU * 4300.0 * t) + 0.7 * sin(TAU * 5150.0 * t)) * rattle * swell * 0.22
+	streams["cicadas"] = _wav(cic, true)
+	# gust: a heavier, lower wind that the game fades in and out
+	var gn := 5 * RATE
+	var gst := PackedFloat32Array()
+	gst.resize(gn)
+	var y := 0.0
+	for i in gn:
+		var t := float(i) / RATE
+		y += 0.05 * (rng.randf_range(-1.0, 1.0) - y)
+		gst[i] = y * 3.2 * (0.7 + 0.3 * sin(TAU * t / 5.0))
+	var xf := int(0.5 * RATE)
+	for i in xf:
+		var k := float(i) / xf
+		gst[i] = gst[i] * k + gst[gn - xf + i] * (1.0 - k)
+	gst.resize(gn - xf)
+	streams["gust"] = _wav(gst, true)
 
 
 func _build() -> void:
@@ -205,3 +283,4 @@ func _build() -> void:
 		amb[i] = amb[i] * k + amb[n - xf + i] * (1.0 - k)
 	amb.resize(n - xf)
 	streams["ambient"] = _wav(amb, true)
+	_build_more()

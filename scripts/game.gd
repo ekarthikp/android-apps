@@ -18,8 +18,11 @@ signal pause_requested
 
 const BASE_FOV := 0.3578            # 20.5 degrees across the frame at 1x
 const SOUND_SPEED := 343.0
+# how far each kind of sound carries before it starts to fade, metres
+const REF_DIST := {"glass": 30.0, "crash": 48.0, "alarm": 42.0, "zap": 24.0, "splash": 22.0, "impact": 13.0,
+	"impact_metal": 18.0, "thud": 11.0, "flesh": 8.0, "step": 4.0}
 
-var settings := {"sens": 1.0, "gyro": false, "gyro_sens": 1.0, "haptics": true, "sound": true, "hint": true, "killcam": true, "fps": false}
+var settings := {"sens": 1.0, "gyro": false, "gyro_sens": 1.0, "haptics": true, "sound": true, "hint": true, "killcam": true, "fps": false, "low": false, "plain": false}
 var riders := 0
 var attract := false                # title backdrop: no input, slow pan
 var headless := false               # tests: no audio or HUD
@@ -73,6 +76,8 @@ var screen_w_dp := 900.0
 
 var windsock: Node3D
 var embers: CPUParticles3D
+var motes: CPUParticles3D
+var heart_t := 0.0
 var bulb_on: Material
 var bulb_off: Material
 
@@ -110,6 +115,7 @@ func _ready() -> void:
 
 	sim = Sim.new()
 	sim.setup(level, self, stage, rifle, riders, seed_value)
+	sim.endless = attract
 
 	var to := level.look - level.eye
 	yaw_mid = atan2(to.x, -to.z)
@@ -139,21 +145,46 @@ func _dress() -> void:
 	windsock.position = Vector3(12.9, 12.3, -11.6)
 	stage.add_child(windsock)
 	Kit.cyl(windsock, 0.07, 0.2, 1.3, Vector3(0.75, 0.0, 0.0), Mats.cloth(Color(0.9, 0.35, 0.12)), {"rot": Vector3(0, 0, PI * 0.5), "segments": 8})
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.add_point(0.2, Color(1, 1, 1, 1))
+	fade.add_point(0.8, Color(1, 1, 1, 1))
+	fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0))
 	embers = CPUParticles3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.07, 0.07)
 	q.material = Mats.sprite(true)
 	embers.mesh = q
-	embers.amount = 14
-	embers.lifetime = 1.6
+	embers.amount = 18
+	embers.lifetime = 2.2
 	embers.direction = Vector3.UP
 	embers.spread = 18.0
 	embers.initial_velocity_min = 0.5
 	embers.initial_velocity_max = 1.3
-	embers.gravity = Vector3(0.2, 0.4, 0.0)
 	embers.color = Color(1.0, 0.55, 0.15)
+	embers.color_ramp = fade
 	embers.position = Vector3(-4.25, 0.9, 2.7)
 	stage.add_child(embers)
+	# dust and pollen hanging in the low sun over the terrace; it drifts with the wind and surges in gusts
+	motes = CPUParticles3D.new()
+	var mq := QuadMesh.new()
+	mq.size = Vector2(0.055, 0.055)
+	mq.material = Mats.sprite(true)
+	motes.mesh = mq
+	motes.amount = 50 if settings.get("low", false) else 150
+	motes.lifetime = 9.0
+	motes.preprocess = 9.0
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	motes.emission_box_extents = Vector3(38.0, 7.0, 9.0)
+	motes.position = Vector3(1.0, 6.5, 2.0)
+	motes.spread = 180.0
+	motes.initial_velocity_min = 0.03
+	motes.initial_velocity_max = 0.25
+	motes.gravity = Vector3.ZERO
+	motes.color = Color(1.0, 0.86, 0.6, 0.5)
+	motes.color_ramp = fade
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(motes)
 	bulb_on = Mats.glow(Color(1.0, 0.7, 0.2), 4.0)
 	bulb_off = Mats.solid(Color(0.9, 0.9, 0.85), 0.2)
 
@@ -320,6 +351,8 @@ func zoom(step: int) -> void:
 	var n := clampi(mag_idx + step, 0, rifle.mags.size() - 1)
 	if n != mag_idx:
 		mag_idx = n
+		# working the zoom ring nudges the rifle
+		motion.handling = maxf(motion.handling, 0.3)
 		if sfx:
 			sfx.play("click", 0.35, 1.4)
 			sfx.buzz("tick")
@@ -345,23 +378,35 @@ func fire() -> void:
 	if sfx:
 		sfx.play("shot", 1.0, 1.0)
 		sfx.play("bolt", 0.6, 1.0, 0.45)
+		# the report comes back off the far shore a moment later, duller
+		sfx.play("shot", 0.2, 0.8, 1.25, true)
 		sfx.buzz("trigger")
 		sfx.buzz("recoil")
 
 
 # ------------------------------------------------------------------------------- what the rules call
 
-func _delay_to(pos: Vector3) -> float:
-	if pos == Vector3.INF or kc_active:
-		return 0.0
-	return pos.distance_to(level.eye) / SOUND_SPEED
+func listener() -> Vector3:
+	return kill_cam.global_position if kc_active else level.eye
 
 
+## Sounds out in the world: quieter with distance, late by the speed of sound, and dulled by
+## the air when they come from far off. Each kind carries a different distance.
 func fx_sound(name: String, pos: Vector3, vol: float) -> void:
 	if sfx == null:
 		return
-	var far := pos != Vector3.INF and not kc_active
-	sfx.play(name, vol * (0.55 if far else 1.0), 1.0, _delay_to(pos))
+	if pos == Vector3.INF:
+		sfx.play(name, vol)
+		return
+	var d := maxf(listener().distance_to(pos), 1.0)
+	var gain := clampf(pow(float(REF_DIST.get(name, 15.0)) / d, 0.6), 0.0, 1.0)
+	sfx.play(name, vol * gain, 1.0, d / SOUND_SPEED, d > 45.0)
+
+
+func fx_step(pos: Vector3, run: bool) -> void:
+	fx_sound("step", pos, 0.5 if run else 0.28)
+	if run:
+		fx.puff(pos)
 
 
 func fx_haptic(kind: String) -> void:
@@ -390,8 +435,13 @@ func fx_hole(pos: Vector3, normal: Vector3, metal: bool) -> void:
 	fx.hole(pos, normal, metal)
 
 
-func shake(amount: float) -> void:
-	shake_amt = maxf(shake_amt, amount)
+## Shake falls off with distance from whichever camera is live. A pallet landing 200 m away does
+## not move the scope; the same pallet ten metres from the kill-cam does.
+func shake(amount: float, pos := Vector3.INF) -> void:
+	var k := 1.0
+	if pos != Vector3.INF:
+		k = clampf(9.0 / maxf(listener().distance_to(pos), 1.0), 0.0, 1.0)
+	shake_amt = maxf(shake_amt, amount * k)
 
 
 func on_accident_begin(n: Sim.Npc) -> void:
@@ -521,8 +571,21 @@ func _process(delta: float) -> void:
 		want.y = maxf(want.y, 1.0)
 		kill_cam.position = kill_cam.position.lerp(want, 1.0 - exp(-2.0 * rdt))
 		kill_cam.look_at(focus, Vector3.UP)
+		kill_cam.rotation += Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), 0.0) * shake_amt * 0.02
 		if kc_t >= kc_dur:
 			_end_killcam()
+
+	# the evening moves on: the sun sinks through the contract, and wind carries what hangs in the air
+	var day := 0.3 if attract else clampf(1.0 - sim.time_left / level.time_limit, 0.0, 1.0)
+	stage.set_time(day)
+	embers.gravity = Vector3(sim.wind * 0.5, 0.5, 0.0)
+	motes.gravity = Vector3(sim.wind * 0.1, 0.015, 0.0)
+	if sfx:
+		sfx.set_weather(sim.gust, day)
+		heart_t -= rdt
+		if motion.holding and motion.stamina < 0.4 and heart_t <= 0.0:
+			heart_t = 0.7
+			sfx.play("heart", 0.3 + (0.4 - motion.stamina) * 1.4)
 
 	# set dressing
 	windsock.rotation.y = (0.0 if sim.wind >= 0.0 else PI) + 0.12 * sin(play_t * 3.1)

@@ -61,6 +61,8 @@ func setup(look: String, owner_ref: Variant, variant: int) -> void:
 		bones[name] = b
 		goal[name] = Vector3.ZERO
 
+	# a soft patch under the feet, where the renderer has no contact shadow to give
+	Kit.blob(self, Vector3(0.0, 0.02, 0.0), Vector2(1.15, 1.15), 0.42)
 	# pelvis and jacket skirt
 	_cyl(bones["pelvis"], 0.165, 0.15, 0.2, Vector3(0, 0.0, 0), m_tr, Vector3(1.0, 1.0, 0.68 * girth))
 	_cyl(bones["pelvis"], 0.185 * girth, 0.2 * girth, 0.2, Vector3(0, 0.06, 0), m_jacket, Vector3(1.0, 1.0, 0.7))
@@ -148,7 +150,9 @@ func _pulse(period: float, hold: float, phase := 0.0) -> float:
 
 
 ## Sets joint goals for the named pose and eases the figure towards them.
-func animate(new_pose: String, dt: float, walk_phase: float, flinch: float) -> void:
+## lean is -1..1 (braking..accelerating) and tips the body into changes of speed; gait scales the
+## stride, so a slow start is a short step rather than a full-speed walk cycle sliding on the spot.
+func animate(new_pose: String, dt: float, walk_phase: float, flinch: float, lean := 0.0, gait := 1.0) -> void:
 	if dead:
 		return
 	pose = new_pose
@@ -166,19 +170,20 @@ func animate(new_pose: String, dt: float, walk_phase: float, flinch: float) -> v
 	match pose:
 		"walk", "run":
 			var run := pose == "run"
-			var amp := 0.75 if run else 0.48
+			var amp := (0.75 if run else 0.48) * gait
 			var s := sin(walk_phase)
 			var c := cos(walk_phase)
 			_j("leg_l", -amp * s)
 			_j("leg_r", amp * s)
-			_j("shin_l", 0.12 + (1.1 if run else 0.7) * maxf(0.0, c))
-			_j("shin_r", 0.12 + (1.1 if run else 0.7) * maxf(0.0, -c))
+			_j("shin_l", 0.12 + (1.1 if run else 0.7) * gait * maxf(0.0, c))
+			_j("shin_r", 0.12 + (1.1 if run else 0.7) * gait * maxf(0.0, -c))
 			_j("arm_l", amp * 0.8 * s, 0.0, -0.06)
 			_j("arm_r", -amp * 0.8 * s, 0.0, 0.06)
 			_j("fore_l", -1.3 if run else -0.3)
 			_j("fore_r", -1.3 if run else -0.3)
-			_j("spine", 0.3 if run else 0.05, 0.08 * s)
-			py = 0.95 - 0.025 * absf(c) - (0.04 if run else 0.0)
+			_j("spine", (0.3 if run else 0.05) + 0.2 * lean, 0.08 * s * gait)
+			_j("neck", -0.12 * lean)
+			py = 0.95 - 0.025 * absf(c) * gait - (0.04 if run else 0.0)
 			rate = 14.0
 		"lean":
 			_j("spine", 0.5)
@@ -258,6 +263,34 @@ func animate(new_pose: String, dt: float, walk_phase: float, flinch: float) -> v
 			_j("leg_l", -0.15)
 			_j("leg_r", 0.15)
 			held = "pistol"
+		"cover":
+			# down on one knee behind something solid, pistol low, head up and searching
+			_j("leg_l", -1.45)
+			_j("shin_l", 1.55)
+			_j("leg_r", 0.25)
+			_j("shin_r", 1.5)
+			_j("spine", 0.28)
+			_j("neck", -0.22, 0.2 * sin(tt * 1.3))
+			_j("arm_l", -0.95, 0.0, 0.3)
+			_j("arm_r", -0.95, 0.0, -0.3)
+			_j("fore_l", -0.55)
+			_j("fore_r", -0.55)
+			py = 0.52
+			held = "pistol"
+		"flinch":
+			# the startle: knees give, shoulders come up, hands go to the head
+			_j("leg_l", -0.55)
+			_j("shin_l", 0.95)
+			_j("leg_r", -0.45)
+			_j("shin_r", 0.85)
+			_j("spine", 0.45)
+			_j("neck", 0.3)
+			_j("arm_l", -2.1, 0.0, 0.35)
+			_j("arm_r", -2.1, 0.0, -0.35)
+			_j("fore_l", -1.9)
+			_j("fore_r", -1.9)
+			py = 0.8
+			rate = 24.0
 		"cower":
 			_j("leg_l", -1.2)
 			_j("shin_l", 2.0)
@@ -276,7 +309,8 @@ func animate(new_pose: String, dt: float, walk_phase: float, flinch: float) -> v
 			_j("spine", -0.3 + 0.2 * sin(tt * 51.0))
 			rate = 40.0
 		_:
-			_j("spine", 0.03 + 0.012 * sin(tt * 1.1))
+			# standing: weight settles after a stop, so a hard brake rocks him back on his heels
+			_j("spine", 0.03 + 0.012 * sin(tt * 1.1) + 0.14 * lean)
 			_j("neck", 0.0, 0.35 * sin(tt * 0.37))
 			_j("leg_l", 0.0, 0.0, -0.04)
 			_j("leg_r", 0.0, 0.0, 0.04)
@@ -331,7 +365,7 @@ func ragdoll(world: Node3D, vel: Vector3, spin: Vector3, hit_part: String = "", 
 		body.name = name
 		body.mass = MASS[name]
 		body.collision_layer = Kit.RAG
-		body.collision_mask = Kit.WORLD | Kit.GLASS
+		body.collision_mask = Kit.WORLD | Kit.GLASS | Kit.PROP
 		body.linear_damp = 0.15
 		body.angular_damp = 1.2
 		body.continuous_cd = name == "pelvis" or name == "spine"

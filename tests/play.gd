@@ -77,7 +77,42 @@ func shoot(at: Vector3) -> void:
 	await secs(0.7)
 
 
+func senses() -> void:
+	await fresh()
+	var hg := npc("House guard")
+	var sim: Sim = game.sim
+	await secs(0.5)
+	var eye := hg.pos + Vector3(0, 1.62, 0)
+	var terrace := Vector3(hg.pos.x, 1.0, 3.0)
+	hg.yaw = 0.0
+	hg.fig.bones["neck"].rotation = Vector3.ZERO
+	hg.fig.bones["spine"].rotation = Vector3.ZERO
+	ok(sim.can_see(hg, terrace), "a guard indoors sees the terrace through the window glass")
+	hg.yaw = PI
+	ok(not sim.can_see(hg, terrace), "but not with his back to it")
+	var garage := Vector3(-27.0, 1.2, -6.0)
+	hg.yaw = atan2(garage.x - hg.pos.x, garage.z - hg.pos.z)
+	ok(not sim.can_see(hg, garage), "walls block his view", "dist %.1f" % eye.distance_to(garage))
+	hg.yaw = 0.0
+	ok(not sim.can_see(hg, hg.pos + Vector3(0, 1.0, 30.0)), "sight runs out past sixteen metres")
+	ok(sim.can_see(hg, hg.pos + Vector3(0.5, 0.3, -1.5)), "something at his feet needs no turning round")
+
+
+func weight() -> void:
+	await fresh()
+	var dg := npc("Driveway guard")
+	ok(await until(func() -> bool: return dg.vel > 0.05, 30.0), "the driveway guard sets off")
+	await secs(0.1)
+	ok(dg.vel < 0.7, "he builds up speed rather than snapping to it", "%.2f m/s after a tenth of a second" % dg.vel)
+	ok(await until(func() -> bool: return dg.vel > 1.2, 3.0), "and reaches walking pace within a couple of steps", "%.2f m/s" % dg.vel)
+	var peak := dg.vel
+	ok(await until(func() -> bool: return dg.at_stop, 40.0), "he arrives at his next mark")
+	ok(dg.vel < 0.5 and peak > 1.2, "having braked into it", "%.2f m/s on arrival" % dg.vel)
+
+
 func _run() -> void:
+	await senses()
+	await weight()
 	await rail()
 	await void_claim()
 	await alarm()
@@ -97,8 +132,10 @@ func rail() -> void:
 	ok(game.sim.alert_level == 0, "nobody is suspicious while he walks his routine")
 	var r := game.level.rail_at(t.floor, t.x)
 	# shoot the pane well clear of him: a round through the glass carries on into whatever is behind it
+	var bg0 := npc("Balcony guard")
 	await shoot(Vector3(t.x + 3.0, 5.3, 4.97))
 	ok(r.state == 1, "the rail shatters")
+	ok(bg0.ai != Sim.AI_INVESTIGATING and (bg0.startle > 0.0 or not bg0.pending.is_empty() or bg0.notice > 0.0 or bg0.ai == Sim.AI_SUSPICIOUS), "the guard on the balcony flinches before he understands", "ai %d" % bg0.ai)
 	ok(not t.alive and t.cause == Sim.C_FALL, "he goes over with it: a fall, not a shooting")
 	ok(game.sim.tally.flesh_hits == 0, "no round touched a body")
 	ok(game.kc_active, "the slow-motion camera takes over")
@@ -113,7 +150,7 @@ func rail() -> void:
 	ok(is_finite(p.x) and is_finite(p.y) and is_finite(p.z) and p.y > -3.0 and p.y < 1.0, "the ragdoll came to rest in the pool basin", str(p))
 	# the balcony guard saw an accident: he looks into it and goes back to work
 	var bg := npc("Balcony guard")
-	ok(bg.alive and bg.ai != Sim.AI_ALERTED, "the balcony guard treats it as an accident")
+	ok(bg.alive and bg.ai != Sim.AI_ALERTED and bg.scare == 0, "the balcony guard treats it as an accident")
 
 
 func void_claim() -> void:
@@ -139,13 +176,43 @@ func alarm() -> void:
 	var t := game.sim.target()
 	for i in 3:
 		await shoot(Vector3(cg.x + 1.5, 1.2, -2.0) if cg.x > 24.2 else Vector3(cg.x + 1.5, 0.0, 0.3))
-		await secs(1.0)
 		if i == 0:
-			ok(not game.sim.evac and game.sim.tally.suspicions >= 1, "one round landing nearby raises suspicion, not the alarm")
-	ok(game.sim.evac, "three rounds landing by the same guard raise the alarm")
-	ok(t.ai == Sim.AI_EVACUATING or t.ai == Sim.AI_GONE, "the insured runs for the road")
+			ok(cg.startle > 0.0 or not cg.pending.is_empty() or cg.ai == Sim.AI_SUSPICIOUS, "a round landing nearby makes him flinch and look")
+			await secs(1.0)
+			ok(not game.sim.evac and game.sim.tally.suspicions >= 1, "one round raises suspicion, not the alarm")
+		elif i == 1:
+			await secs(1.0)
+	ok(await until(func() -> bool: return game.sim.evac, 3.0), "three rounds landing by the same guard raise the alarm")
+	var late := 0
+	for n in game.sim.npcs:
+		if n.alive and n.def.role == Lv.R_GUARD and n.ai != Sim.AI_ALERTED:
+			late += 1
+	ok(late >= 2, "the alarm is not instant: most guards have not heard yet", "%d still unaware" % late)
+	ok(t.ai != Sim.AI_EVACUATING, "nor has the insured")
+	ok(await until(func() -> bool:
+		for n in game.sim.npcs:
+			if n.alive and n.def.role == Lv.R_GUARD and n.ai != Sim.AI_ALERTED and n.ai != Sim.AI_GONE:
+				return false
+		return true, 6.0), "within a few seconds the word has reached every guard")
+	ok(await until(func() -> bool: return t.ai == Sim.AI_EVACUATING or t.ai == Sim.AI_GONE, 6.0), "and the insured runs for the road")
+	var escorts := 0
+	var covering := 0
+	for n in game.sim.npcs:
+		if n.def.role == Lv.R_GUARD and n.alive:
+			if n.duty == Sim.DUTY_ESCORT:
+				escorts += 1
+			elif n.duty == Sim.DUTY_COVER:
+				covering += 1
+	ok(escorts == 1 and covering == 4, "one guard escorts him, the other four head for cover", "%d escort, %d cover" % [escorts, covering])
 	ok(await until(func() -> bool: return game.ended, 60.0), "the contract closes")
 	ok(game.sim.result["reason"] == Sim.F_EVACUATED, "he gets away: insured evacuated", game.sim.result["status"])
+	var hidden := 0
+	for n in game.sim.npcs:
+		if n.def.role == Lv.R_GUARD and n.alive and n.duty == Sim.DUTY_COVER and n.in_cover and n.pose == "cover":
+			for c: Array in game.level.cover:
+				if c[0] == n.floor and absf(c[1] - n.x) < 0.3:
+					hidden += 1
+	ok(hidden >= 3, "guards end up crouched behind columns and walls", "%d in cover" % hidden)
 
 
 func fuse() -> void:
@@ -169,9 +236,18 @@ func load_drop() -> void:
 	ok(await until(func() -> bool: return l.state == 2, 4.0), "the pallet comes down")
 	ok(not dg.alive and dg.cause == Sim.C_CRUSH, "the guard is under it")
 	ok(game.sim.tally.accidents_guard == 1 and not game.sim.evac, "collateral accident, no alarm")
-	await secs(3.0)
+	await secs(3.5)
 	var p := dg.fig.pelvis_pos()
 	ok(is_finite(p.y) and p.y > -1.0 and p.y < 2.5, "his ragdoll stays on the terrace", str(p))
+	var spread := 0.0
+	var settled := true
+	for b: RigidBody3D in l.parts["bodies"]:
+		var bp := b.global_position
+		spread = maxf(spread, Vector2(bp.x + 15.2, bp.z - 1.5).length())
+		if not (is_finite(bp.y) and bp.y > -0.2 and bp.y < 1.6 and b.linear_velocity.length() < 1.0):
+			settled = false
+	ok(settled, "the pallet and slabs come to rest on the terrace")
+	ok(spread > 0.25, "the slabs scatter instead of landing as one block", "%.2f m" % spread)
 
 
 func car_lure() -> void:

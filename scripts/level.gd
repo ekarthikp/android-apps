@@ -87,6 +87,7 @@ class Level:
 	var dist := 200.0
 	var pool := AABB()
 	var hedges: Array[AABB] = []
+	var cover: Array = []          # [floor, x] spots with something solid between them and the rifle
 	var sea_y := -13.5
 	var time_limit := 360.0
 	var wind_base := 2.2
