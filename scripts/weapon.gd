@@ -185,7 +185,8 @@ class Motion:
 			if exhausted and stamina > 0.35:
 				exhausted = false
 		var amp_target := 0.0 if holding else 1.0 + rebound
-		breath_amp = move_toward(breath_amp, amp_target, rdt * (4.0 if holding else 1.8))
+		# the hold settles like a breath let half out: fast at first, then easing to still
+		breath_amp = lerpf(breath_amp, amp_target, 1.0 - exp(-rdt * (5.5 if holding else 1.9)))
 		rebound = maxf(0.0, rebound - rdt * 0.35)
 		fatigue = maxf(0.0, fatigue - rdt / 2.6)
 
@@ -195,8 +196,10 @@ class Motion:
 		var a := 1.9 * rifle.sway_mul * scoped_mul * breath_amp
 		var drift_x: float = (_n(t * 0.31, seed) - 0.5) * 2.0
 		var drift_y: float = (_n(t * 0.27, seed + 77) - 0.5) * 2.0
-		var sx := a * (0.42 * sin(phase * 0.5 + 1.3) + 0.55 * drift_x)
-		var sy := a * (1.0 * sin(phase) + 0.22 * sin(phase * 2.0 + 0.6) + 0.45 * drift_y)
+		# one breath traces an upright figure of eight: the chest lifts the muzzle once while the
+		# support hand carries it left and right twice. Slow drift keeps any two loops from matching.
+		var sx := a * (0.5 * sin(phase * 2.0) + 0.3 * drift_x)
+		var sy := a * (1.0 * sin(phase) + 0.3 * drift_y)
 		# a swung rifle does not stop dead: it wobbles, and takes most of a second to settle
 		var swing := sqrt(look_vx * look_vx + look_vy * look_vy)
 		handling = maxf(handling * exp(-rdt / 0.5), clampf((swing - 60.0) / 500.0, 0.0, 1.0))

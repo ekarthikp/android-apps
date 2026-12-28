@@ -9,6 +9,7 @@ const PROP := 4     # things a round can set off
 const NPC := 8      # hit boxes on living people
 const RAG := 16     # ragdoll parts
 const WATER := 32
+const DEBRIS := 64     # loose rubble: lands on the world, is in nobody's way
 
 
 static func _tag(body: CollisionObject3D, layer: int, kind: String, surf: String, ref: Variant) -> void:

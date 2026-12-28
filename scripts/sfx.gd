@@ -11,18 +11,13 @@ var gusts: AudioStreamPlayer
 var enabled := true
 var haptics := true
 var rng := RandomNumberGenerator.new()
-var probe := 0   # diagnostic switches from the command line, see tools/emu-shots.sh
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	rng.seed = 4242
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("gcprobe="):
-			probe = int(a.substr(8))
-	print("gcprobe ", probe)
 	_build()
-	for i in (10 if probe & 32 else 12):
+	for i in 12:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		players.append(p)
@@ -41,17 +36,15 @@ func _loop(name: String, db: float) -> AudioStreamPlayer:
 
 ## The wind bed swells with the gusts, and the cicadas come up as the light goes.
 func set_weather(gust: float, dusk: float) -> void:
-	if not enabled or probe & 2:
+	if not enabled:
 		return
 	gusts.volume_db = lerpf(-44.0, -17.0, clampf(gust, 0.0, 1.0))
 	cicadas.volume_db = lerpf(-37.0, -27.0, clampf(dusk, 0.0, 1.0))
 
 
 func set_enabled(on: bool) -> void:
-	enabled = on and not (probe & 64)
-	on = enabled
-	var loops: Array = [ambient] if probe & 1 else [ambient, cicadas, gusts]
-	for p: AudioStreamPlayer in loops:
+	enabled = on
+	for p: AudioStreamPlayer in [ambient, cicadas, gusts]:
 		if on and not p.playing and is_inside_tree():
 			p.play()
 		elif not on:
@@ -62,8 +55,6 @@ func set_enabled(on: bool) -> void:
 ## repeated footstep or impact never sounds like a sample on a loop.
 func play(name: String, vol := 1.0, pitch := 1.0, delay := 0.0, far := false) -> void:
 	if not enabled or not streams.has(name) or vol <= 0.02:
-		return
-	if probe & 8 and name == "step":
 		return
 	if delay > 0.02:
 		get_tree().create_timer(delay, false).timeout.connect(_now.bind(name, vol, pitch, far))
@@ -76,8 +67,8 @@ func _now(name: String, vol: float, pitch: float, far: bool) -> void:
 	for p in players:
 		if not p.playing:
 			p.stream = streams[key]
-			p.volume_db = linear_to_db(clampf(vol * (1.0 if probe & 4 else rng.randf_range(0.86, 1.0)), 0.02, 1.0))
-			p.pitch_scale = pitch * (1.0 if probe & 4 else rng.randf_range(0.94, 1.06))
+			p.volume_db = linear_to_db(clampf(vol * rng.randf_range(0.86, 1.0), 0.02, 1.0))
+			p.pitch_scale = pitch * rng.randf_range(0.94, 1.06)
 			p.play()
 			return
 
@@ -97,12 +88,16 @@ func buzz(kind: String) -> void:
 		Input.vibrate_handheld(ms)
 
 
+## A looping stream carries sixteen wrap-around samples past its loop point. Godot's mixer reads
+## one sample beyond loop_end; with nothing there the read runs off the end of the buffer, which
+## Android's allocator turns into a crash whenever the buffer size happens to be a multiple of 16.
 func _wav(samples: PackedFloat32Array, loop := false) -> AudioStreamWAV:
 	var n := samples.size()
+	var total := n + (16 if loop else 0)
 	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in n:
-		data.encode_s16(i * 2, int(clampf(samples[i], -1.0, 1.0) * 30000.0))
+	data.resize(total * 2)
+	for i in total:
+		data.encode_s16(i * 2, int(clampf(samples[i % n], -1.0, 1.0) * 30000.0))
 	var s := AudioStreamWAV.new()
 	s.format = AudioStreamWAV.FORMAT_16_BITS
 	s.mix_rate = RATE
@@ -208,7 +203,7 @@ func _far(src: PackedFloat32Array) -> PackedFloat32Array:
 
 
 func _build_far() -> void:
-	for name: String in ["shot", "glass", "crash", "alarm", "zap", "splash", "impact", "impact_metal", "thud", "flesh", "step"]:
+	for name: String in ["shot", "glass", "crash", "alarm", "zap", "splash", "impact", "chip", "impact_metal", "thud", "flesh", "step"]:
 		var raw: PackedByteArray = (streams[name] as AudioStreamWAV).data
 		var src := PackedFloat32Array()
 		src.resize(raw.size() / 2)
@@ -218,9 +213,15 @@ func _build_far() -> void:
 
 
 func _build() -> void:
-	# rifle report: sharp crack, chest thump, long tail
-	var shot := _burst(1.1, 9.0, 0.9, 0.9, 62.0, 13.0, 0.85)
-	_mix(shot, _burst(1.0, 2.6, 0.08, 0.55), 0.03)
+	# Suppressed rifle, heard from behind it. No boom: the can swallows the muzzle blast, and
+	# what is left is the action (a hard mechanical tick), a short dry crack as the round goes
+	# supersonic past the end of the baffles, a cough of gas, and a little of the stock in the chest.
+	var shot := _burst(0.36, 85.0, 0.95, 0.95)
+	for i in shot.size():
+		shot[i] -= shot[maxi(i - 1, 0)] * 0.45      # tilt the crack toward the top end
+	_mix(shot, _burst(0.3, 30.0, 0.22, 0.7, 92.0, 34.0, 0.5), 0.004)
+	_mix(shot, _burst(0.34, 15.0, 0.05, 0.45), 0.012)
+	_mix(shot, _tone(0.05, 2450.0, 95.0, 0.14), 0.0)
 	streams["shot"] = _wav(shot)
 	var bolt := _burst(0.5, 60.0, 0.8, 0.5)
 	_mix(bolt, _burst(0.1, 55.0, 0.6, 0.6), 0.22)
@@ -239,6 +240,18 @@ func _build() -> void:
 		glass[i] -= glass[maxi(i - 1, 0)] * 0.55   # tilt toward the highs
 	streams["glass"] = _wav(glass)
 	streams["impact"] = _wav(_burst(0.4, 17.0, 0.35, 0.8, 110.0, 22.0, 0.5))
+	# a round into concrete: a hard bright snap, then the grit it knocked off pattering down
+	var chip := _burst(0.5, 70.0, 0.95, 0.85, 240.0, 60.0, 0.3)
+	_mix(chip, _tone(0.04, 3300.0, 120.0, 0.2), 0.0)
+	for k in 9:
+		_mix(chip, _burst(0.03, 160.0, 0.9, rng.randf_range(0.08, 0.2)), 0.05 + 0.04 * k + rng.randf_range(0.0, 0.03))
+	streams["chip"] = _wav(chip)
+	# confirmation: two soft, level tones a fifth apart. Clinical. It is a claim clearing, not a fanfare.
+	var conf := _tone(0.5, 880.0, 7.0, 0.16)
+	_mix(conf, _tone(0.6, 1318.5, 6.0, 0.14), 0.13)
+	for i in mini(conf.size(), int(0.008 * RATE)):
+		conf[i] *= float(i) / (0.008 * RATE)
+	streams["confirm"] = _wav(conf)
 	var ping := _burst(0.6, 30.0, 0.9, 0.4)
 	for hz: float in [1850.0, 2930.0, 4310.0]:
 		_mix(ping, _tone(0.55, hz, 9.0, 0.22), 0.0)
@@ -301,5 +314,4 @@ func _build() -> void:
 	amb.resize(n - xf)
 	streams["ambient"] = _wav(amb, true)
 	_build_more()
-	if not (probe & 16):
-		_build_far()
+	_build_far()

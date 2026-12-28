@@ -149,6 +149,36 @@ func _pulse(period: float, hold: float, phase := 0.0) -> float:
 	return smoothstep(0.0, 0.5, u) * (1.0 - smoothstep(hold + 0.5, hold + 1.0, u))
 
 
+## 0..1 pseudo-random value that stays put for one time slot, so each figure makes its own choices.
+func _slot(period: float, salt: float) -> float:
+	var k := floorf((t + seed_f * 3.1) / period)
+	return fposmod(sin(k * 12.9898 + salt + seed_f) * 43758.5453, 1.0)
+
+
+## Where the head wants to be: mostly ahead, and every few seconds a glance to one side that is
+## held for a moment. Nobody stands with his head locked forward.
+func _glance(period: float, reach: float) -> float:
+	var pick := _slot(period, 1.7)
+	if pick < 0.45:
+		return 0.08 * sin((t + seed_f) * 0.6)
+	var side := (_slot(period, 5.3) - 0.5) * 2.0
+	var u := fposmod(t + seed_f * 3.1, period) / period
+	return side * reach * smoothstep(0.0, 0.18, u) * (1.0 - smoothstep(0.7, 0.95, u))
+
+
+## Standing people carry their weight on one leg and change over now and then. `k` is -1..1,
+## which hip the weight is on; the pelvis drops to that side and the spine stays upright over it.
+func _settle(k: float, amount := 1.0) -> void:
+	var roll := 0.045 * k * amount
+	goal["pelvis"] += Vector3(0.0, 0.0, roll)
+	goal["spine"] += Vector3(0.0, 0.0, -roll * 1.3)
+	goal["leg_l"] += Vector3(-0.07 * maxf(0.0, k) * amount, 0.0, -roll)
+	goal["leg_r"] += Vector3(-0.07 * maxf(0.0, -k) * amount, 0.0, -roll)
+	goal["shin_l"] += Vector3(0.16 * maxf(0.0, k) * amount, 0.0, 0.0)
+	goal["shin_r"] += Vector3(0.16 * maxf(0.0, -k) * amount, 0.0, 0.0)
+	goal["neck"] += Vector3(0.0, 0.0, roll * 0.4)
+
+
 ## Sets joint goals for the named pose and eases the figure towards them.
 ## lean is -1..1 (braking..accelerating) and tips the body into changes of speed; gait scales the
 ## stride, so a slow start is a short step rather than a full-speed walk cycle sliding on the spot.
@@ -173,16 +203,18 @@ func animate(new_pose: String, dt: float, walk_phase: float, flinch: float, lean
 			var amp := (0.75 if run else 0.48) * gait
 			var s := sin(walk_phase)
 			var c := cos(walk_phase)
+			var sa := sin(walk_phase - 0.3)      # the arms trail the legs by a fraction of a step
 			_j("leg_l", -amp * s)
 			_j("leg_r", amp * s)
 			_j("shin_l", 0.12 + (1.1 if run else 0.7) * gait * maxf(0.0, c))
 			_j("shin_r", 0.12 + (1.1 if run else 0.7) * gait * maxf(0.0, -c))
-			_j("arm_l", amp * 0.8 * s, 0.0, -0.06)
-			_j("arm_r", -amp * 0.8 * s, 0.0, 0.06)
-			_j("fore_l", -1.3 if run else -0.3)
-			_j("fore_r", -1.3 if run else -0.3)
-			_j("spine", (0.3 if run else 0.05) + 0.2 * lean, 0.08 * s * gait)
-			_j("neck", -0.12 * lean)
+			_j("arm_l", amp * 0.8 * sa, 0.0, -0.07)
+			_j("arm_r", -amp * 0.8 * sa, 0.0, 0.07)
+			_j("fore_l", -1.3 if run else -0.22 - 0.38 * gait * maxf(0.0, -sa))
+			_j("fore_r", -1.3 if run else -0.22 - 0.38 * gait * maxf(0.0, sa))
+			_j("pelvis", 0.0, -0.06 * s * gait, 0.035 * c * gait)
+			_j("spine", (0.3 if run else 0.05) + 0.2 * lean, 0.12 * s * gait, -0.03 * c * gait)
+			_j("neck", -0.12 * lean, -0.06 * s * gait + (0.0 if run else _glance(5.3, 0.55)))
 			py = 0.95 - 0.025 * absf(c) * gait - (0.04 if run else 0.0)
 			rate = 14.0
 		"lean":
@@ -200,15 +232,16 @@ func animate(new_pose: String, dt: float, walk_phase: float, flinch: float, lean
 			var k := _pulse(5.0, 1.2)
 			_j("arm_r", -0.75 * k, 0.0, 0.1)
 			_j("fore_r", -0.2 - 1.9 * k)
-			_j("neck", 0.0, 0.3 * sin(tt * 0.5))
-			_j("leg_l", 0.0, 0.0, -0.05)
+			_j("neck", 0.0, _glance(6.1, 0.6))
+			_settle(sin(tt * 0.19 + 1.0))
 			held = "smoke"
 		"drink":
 			var k := _pulse(4.2, 1.0)
 			_j("arm_r", -0.5 - 0.4 * k, 0.0, 0.12)
 			_j("fore_r", -0.9 - 1.2 * k)
-			_j("neck", -0.25 * k, 0.2 * sin(tt * 0.4))
+			_j("neck", -0.25 * k, _glance(5.7, 0.5) * (1.0 - k))
 			_j("arm_l", 0.05, 0.0, -0.1)
+			_settle(sin(tt * 0.17 + 2.0))
 			held = "glass"
 		"phone":
 			_j("arm_r", -0.45, 0.0, 0.5)
@@ -217,6 +250,7 @@ func animate(new_pose: String, dt: float, walk_phase: float, flinch: float, lean
 			_j("arm_l", 0.2 * sin(tt * 0.9), 0.0, -0.12)
 			_j("fore_l", -0.5 - 0.3 * sin(tt * 0.9))
 			_j("spine", 0.02, 0.2 * sin(tt * 0.3))
+			_settle(sin(tt * 0.23))
 			held = "phone"
 		"burn":
 			_j("spine", 0.55)
@@ -244,6 +278,21 @@ func animate(new_pose: String, dt: float, walk_phase: float, flinch: float, lean
 			_j("spine", 0.0, 0.3 * sin(tt * 1.05))
 			_j("arm_r", -0.3, 0.0, 0.45)
 			_j("fore_r", -2.2, 0.0, -0.3)
+		"shock":
+			# he has just watched someone die: a half step back, hands coming up to the face, eyes on it
+			var j := sin(tt * 19.0) * 0.012
+			_j("spine", 0.2 + j, 0.0, j)
+			_j("neck", 0.34, 0.1 * sin(tt * 0.9))
+			_j("arm_l", -1.05, 0.0, 0.5)
+			_j("arm_r", -1.2, 0.0, -0.5)
+			_j("fore_l", -2.15)
+			_j("fore_r", -2.05)
+			_j("leg_l", -0.2)
+			_j("shin_l", 0.32)
+			_j("leg_r", 0.22)
+			_j("shin_r", 0.08)
+			py = 0.92
+			rate = 11.0
 		"kneel":
 			_j("leg_l", -1.45)
 			_j("shin_l", 1.55)
@@ -310,12 +359,28 @@ func animate(new_pose: String, dt: float, walk_phase: float, flinch: float, lean
 			rate = 40.0
 		_:
 			# standing: weight settles after a stop, so a hard brake rocks him back on his heels
-			_j("spine", 0.03 + 0.012 * sin(tt * 1.1) + 0.14 * lean)
-			_j("neck", 0.0, 0.35 * sin(tt * 0.37))
+			# He breathes, shifts from one hip to the other every several seconds, lets his arms hang
+			# and move with it, and looks about.
+			var hip := sin(tt * 0.21) + 0.35 * sin(tt * 0.53 + 1.0)
+			var breath := sin(tt * 1.1)
+			_j("spine", 0.03 + 0.014 * breath + 0.14 * lean, 0.05 * sin(tt * 0.16))
+			_j("neck", 0.02 * breath, _glance(4.7, 0.7))
 			_j("leg_l", 0.0, 0.0, -0.04)
 			_j("leg_r", 0.0, 0.0, 0.04)
+			_j("arm_l", 0.05 + 0.03 * hip, 0.0, -0.06 - 0.01 * breath)
+			_j("arm_r", 0.05 - 0.03 * hip, 0.0, 0.06 + 0.01 * breath)
+			_settle(clampf(hip, -1.0, 1.0))
 	if flinch > 0.0:
-		goal["spine"] += Vector3(-0.5 * flinch, 0.0, 0.3 * flinch)
+		# a hit travels through the whole body: the trunk twists away, the arm on that side is
+		# thrown out, the head snaps and a knee gives
+		goal["spine"] += Vector3(-0.5 * flinch, 0.25 * flinch, 0.3 * flinch)
+		goal["neck"] += Vector3(0.35 * flinch, -0.2 * flinch, -0.25 * flinch)
+		goal["arm_l"] += Vector3(-0.9 * flinch, 0.0, -0.7 * flinch)
+		goal["fore_l"] += Vector3(-0.8 * flinch, 0.0, 0.0)
+		goal["arm_r"] += Vector3(0.4 * flinch, 0.0, 0.3 * flinch)
+		goal["leg_r"] += Vector3(-0.35 * flinch, 0.0, 0.0)
+		goal["shin_r"] += Vector3(0.7 * flinch, 0.0, 0.0)
+		py -= 0.06 * flinch
 	var w := 1.0 - exp(-rate * dt)
 	for name: String in ORDER:
 		var b: Node3D = bones[name]
@@ -465,6 +530,9 @@ func ragdoll(world: Node3D, vel: Vector3, spin: Vector3, hit_part: String = "", 
 		var lever: Vector3 = body.global_position - rag["pelvis"].global_position
 		body.linear_velocity = vel + spin.cross(lever)
 		body.angular_velocity = spin
+		if name != "pelvis" and name != "spine":
+			var flail := 0.5 + 0.25 * vel.length()
+			body.angular_velocity += Vector3(sin(seed_f * 7.0 + lever.x * 9.0), cos(seed_f * 5.0 + lever.y * 7.0), sin(seed_f * 3.0 + lever.z * 11.0)) * flail
 	if hit_part != "" and rag.has(hit_part):
 		rag[hit_part].apply_central_impulse(hit_impulse)
 	visible = false

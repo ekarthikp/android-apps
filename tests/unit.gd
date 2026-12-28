@@ -150,6 +150,24 @@ func motion() -> void:
 		m.update(1.0 / 60.0, 1.0 / 60.0, 1.0, false, 0.0, 0.0)
 		peak = maxf(peak, absf(m.sway_y))
 	ok(peak > 0.3 and peak < 1.5, "scoped breathing sway is under 1.5 mrad", "%.2f mrad" % peak)
+	# a figure of eight: the cross-hair goes side to side twice for every rise and fall
+	var m8 := Weapon.Motion.new(rifle, 3)
+	var cross_x := 0
+	var cross_y := 0
+	var px := 0.0
+	var py := 0.0
+	var span_x := 0.0
+	for i in 60 * 16:
+		m8.update(1.0 / 60.0, 1.0 / 60.0, 1.0, false, 0.0, 0.0)
+		if i > 0:
+			if signf(m8.sway_x) != signf(px):
+				cross_x += 1
+			if signf(m8.sway_y) != signf(py):
+				cross_y += 1
+		px = m8.sway_x
+		py = m8.sway_y
+		span_x = maxf(span_x, absf(m8.sway_x))
+	ok(cross_x >= cross_y + 3 and span_x > 0.12, "breathing traces a figure of eight, not a bob", "%d side-to-side against %d up-and-down in 16 s" % [cross_x, cross_y])
 	var held := 0.0
 	var first := true
 	for i in 600:

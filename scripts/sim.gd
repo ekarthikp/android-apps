@@ -44,6 +44,9 @@ const P_BULLET := 0      # delayed reactions waiting out a reaction time
 const P_ACCIDENT := 1
 const P_ALERT := 2
 const P_RADIO := 3
+const P_SHOCK := 4       # he has watched, or heard, someone die in an accident
+
+const CLOSE_IMPACT := 0.45   # share of a round's noise radius inside which it is plainly gunfire
 
 const DUTY_NONE := 0
 const DUTY_COVER := 1
@@ -117,12 +120,14 @@ class Npc:
 	var cover_x := 0.0
 	var in_cover := false
 	var aim_err := 0.7        # radians off the true bearing to the rifle
+	var rush := false         # running to the scene of an accident, shaken
 
 
 class Tally:
 	var shots := 0
 	var flesh_hits := 0
 	var suspicions := 0
+	var shocked := 0
 	var accidents_guard := 0
 	var guard_direct := 0
 	var guard_found := 0
@@ -358,7 +363,11 @@ func _surface_hit(pos: Vector3, normal: Vector3, surf: String, loud: bool) -> vo
 	host.fx_dust(pos, normal, surf)
 	if metal:
 		host.fx_sparks(pos, 9, Color(1.0, 0.84, 0.6))
-	host.fx_sound("impact_metal" if metal else "impact", pos, 0.7)
+		host.fx_sound("impact_metal", pos, 0.7)
+	elif surf == "stone":
+		host.fx_sound("chip", pos, 0.75)
+	else:
+		host.fx_sound("impact", pos, 0.7)
 	if loud:
 		_noise(pos, (11.0 if metal else 7.5) * rifle.loudness, N_BULLET)
 
@@ -376,6 +385,7 @@ func _break_pane(p: Lv.Prop, pos: Vector3) -> void:
 	p.node.get_meta("body").collision_layer = 0
 	var size: Vector3 = (p.node.mesh as BoxMesh).size
 	host.fx_shards(p.pos, size * 0.5, 26)
+	host.fx_collapse(p.pos, size * 0.5, 0, 0, clampi(int(size.x * size.y * 1.2), 4, 12), Vector3(0.0, -0.5, -1.2), 0.6)
 	host.fx_sound("glass", pos, 0.9)
 	_noise(pos, 12.0 * rifle.loudness, N_BULLET)
 
@@ -398,12 +408,21 @@ func _break_rail(p: Lv.Prop, pos: Vector3) -> void:
 	glass.visible = false
 	glass.get_meta("body").collision_layer = 0
 	p.parts["bar"].visible = false
-	host.fx_shards(p.pos, Vector3((p.x1 - p.x0) * 0.5, 0.5, 0.05), int((p.x1 - p.x0) * 5.0))
+	var span: float = p.x1 - p.x0
+	host.fx_shards(p.pos, Vector3(span * 0.5, 0.5, 0.05), int(span * 5.0))
+	# The pane goes, and the edge it was bolted into goes with it: glass first, then the concrete
+	# of the upstand and the bar that was holding the fixings.
+	host.fx_collapse(p.pos, Vector3(span * 0.5, 0.45, 0.04), 0, 0, clampi(int(span * 2.2), 6, 18), Vector3(0.0, 0.2, 2.2), 1.0)
+	host.fx_collapse(p.pos + Vector3(0.0, -0.62, 0.05), Vector3(span * 0.4, 0.08, 0.1), clampi(int(span * 1.1), 4, 9), clampi(int(span * 0.5), 2, 4), 0, Vector3(0.0, 0.3, 1.5), 0.8)
 	host.fx_sound("glass", pos, 1.0)
 	host.fx_haptic("confirm")
+	var took := false
 	for m in npcs:
 		if _leaning_on(m, p):
 			kill(m, C_FALL, pos, Vector3.ZERO, 0)
+			took = true
+	if took:
+		host.fx_beat(0.7)
 	_noise(pos, 11.0 * rifle.loudness, N_ACCIDENT)
 
 
@@ -418,6 +437,7 @@ func _trigger_switch(p: Lv.Prop, pos: Vector3, normal: Vector3) -> void:
 	h.timer = 5.0
 	host.fx_hole(pos, normal, true)
 	host.fx_sound("zap", pos, 1.0)
+	host.fx_beat(0.55)
 	_noise(pos, 8.0 * rifle.loudness, N_ACCIDENT)
 
 
@@ -436,6 +456,7 @@ func _drop_load(p: Lv.Prop, pos: Vector3) -> void:
 		b.angular_velocity = Vector3(rng.randf_range(-0.5, 0.5), 0.0, rng.randf_range(-0.5, 0.5))
 	host.fx_sparks(pos, 8, Color(1.0, 0.86, 0.62))
 	host.fx_sound("impact_metal", pos, 0.9)
+	host.fx_beat(0.55)
 
 
 # -------------------------------------------------------------------------------------------- props
@@ -490,6 +511,8 @@ func _load_fall(p: Lv.Prop, _dt: float) -> void:
 		host.fx_haptic("recoil")
 		for k in int(1.0 + hit * 3.0):
 			host.fx_dust(at + Vector3(rng.randf_range(-0.8, 0.8), 0.25, rng.randf_range(-0.5, 0.5)), Vector3.UP, "stone")
+		# the paving under it breaks up
+		host.fx_collapse(at + Vector3(0.0, 0.2, 0.0), Vector3(0.9, 0.12, 0.7), int(4.0 + hit * 5.0), 0, 0, Vector3(0.0, 1.6, 0.0), hit)
 		_noise(at, 18.0, N_ACCIDENT)
 	p.vy = vy
 
@@ -531,6 +554,7 @@ func _resume(n: Npc) -> void:
 	n.front = false
 	n.lure_prop = null
 	n.investigate_body = -1
+	n.rush = false
 
 
 ## Moves toward (goal_floor, goal_x) through portals. True once there, or if there is no way.
@@ -729,7 +753,7 @@ func _update_npc(n: Npc, dt: float) -> void:
 					p.state = 0
 					_resume(n)
 		AI_SUSPICIOUS:
-			n.pose = "look"
+			n.pose = "shock" if n.rush else "look"
 			n.front = false
 			n.sus_t -= dt
 			if n.sus_t <= 0.0:
@@ -744,11 +768,18 @@ func _update_npc(n: Npc, dt: float) -> void:
 			if not n.at_stop:
 				n.goal_floor = n.sus_floor
 				n.goal_x = n.sus_x
-				if _walk(n, dt, 2.1, "walk"):
+				# to an accident he runs; to an odd noise he walks
+				if _walk(n, dt, 3.9 if n.rush else 2.1, "run" if n.rush else "walk"):
 					n.at_stop = true
-					n.stop_t = 5.5 if n.investigate_body >= 0 else 3.5
+					n.stop_t = 5.5 if n.investigate_body >= 0 else (6.5 if n.rush else 3.5)
 			else:
-				n.pose = "kneel" if n.investigate_body >= 0 else "look"
+				if n.investigate_body >= 0:
+					n.pose = "kneel"
+				elif n.rush:
+					# stands over it for a moment before he can make himself look properly
+					n.pose = "shock" if n.stop_t > 3.6 else "look"
+				else:
+					n.pose = "look"
 				n.stop_t -= dt
 				if n.stop_t <= 0.0:
 					if n.investigate_body >= 0:
@@ -830,6 +861,8 @@ func _run_pending(n: Npc, dt: float) -> void:
 					_react(n, N_BULLET, p[2], p[3])
 				P_ACCIDENT:
 					_react(n, N_ACCIDENT, p[2], p[3])
+				P_SHOCK:
+					_shock(n, p[2], p[3])
 		i -= 1
 
 
@@ -949,6 +982,7 @@ func kill(n: Npc, cause: int, at: Vector3, dir: Vector3, part: int) -> void:
 			tally.target_cause = cause
 			add_feed("NATURAL CAUSES", 0)
 			host.fx_haptic("confirm")
+			host.fx_sound("confirm", Vector3.INF, 0.5)
 			say("CLAIRE", "Natural causes. No fault. The claim clears.")
 			extract_ready = true
 			_set_end(true, F_NONE, 5.0)
@@ -961,6 +995,7 @@ func kill(n: Npc, cause: int, at: Vector3, dir: Vector3, part: int) -> void:
 		else:
 			tally.guard_direct += 1
 			add_feed("Direct hit, head" if n.headshot else "Direct hit", -1500)
+			host.fx_beat(0.6)
 	_witness(n)
 
 
@@ -979,9 +1014,14 @@ func _flesh_hit(n: Npc, part: int, pos: Vector3, dir: Vector3) -> void:
 
 
 ## Who noticed a death. Seeing it takes a clear line of sight inside the cone; hearing it takes
-## being close. Either way the reaction comes a beat later.
+## being close. Either way the reaction comes a beat later. What they make of it depends on what
+## it was: a man shot in front of them is a shooting, and they know it. A man who went over a
+## rail or under a load is an accident: they run to him, shaken, with no idea anyone is watching.
 func _witness(v: Npc) -> void:
 	var p: Vector3 = v.fig.chest_pos()
+	var scene := v.pos
+	if v.cause == C_FALL:
+		scene = Vector3(v.pos.x, 0.0, v.pos.z)     # where he came down, not where he went over
 	for o in npcs:
 		if o == v or not o.alive or o.ai == AI_GONE:
 			continue
@@ -995,8 +1035,38 @@ func _witness(v: Npc) -> void:
 				_queue(o, P_ALERT, v.pos, rng.randf_range(0.35, 0.8))
 			elif d < 7.0:
 				_queue(o, P_BULLET, v.pos, rng.randf_range(0.3, 0.7))
-		elif sees or d < 9.0:
-			_queue(o, P_ACCIDENT, v.pos, o.react * rng.randf_range(0.6, 1.0))
+		else:
+			# a rail giving way or a load coming down carries; a man dropping in a puddle does not
+			var earshot := 9.0 if v.cause == C_ELECTRIC else 15.0
+			if level.floors[o.floor].interior:
+				earshot *= 0.6
+			if sees or d < earshot:
+				_queue(o, P_SHOCK, scene, o.react * rng.randf_range(0.6, 1.0) + (0.0 if sees else 0.4))
+
+
+## He has seen or heard someone die in what looks like an accident. He freezes, hands coming up,
+## and then a guard runs to the place. Nothing in this tells him about a rifle across the bay.
+func _shock(n: Npc, x: float, y: float) -> void:
+	if not n.alive or n.transit > 0.0:
+		return
+	if n.ai == AI_ALERTED or n.ai == AI_EVACUATING or n.ai == AI_DEAD or n.ai == AI_GONE:
+		return
+	n.facing = 1 if x >= n.x else -1
+	n.rush = true
+	n.soft_sus = true
+	n.sus_t = 0.9 if n.def.role == Lv.R_GUARD else 3.2
+	n.ai = AI_SUSPICIOUS
+	n.sus_x = x
+	n.sus_floor = level.nearest_floor(x, y, n.floor)
+	if not level.reachable(n.floor, n.sus_floor):
+		n.sus_floor = n.floor
+	var sf: Lv.Floor = level.floors[n.sus_floor]
+	n.sus_x = clampf(n.sus_x, sf.x0, sf.x1)
+	n.investigate_body = -1
+	n.at_stop = false
+	n.front = false
+	n.lure_prop = null
+	tally.shocked += 1
 
 
 ## A sound at a point. Anyone in earshot startles at once, harder the closer it is, turns to it,
@@ -1020,7 +1090,12 @@ func _noise(at: Vector3, radius: float, kind: int) -> void:
 		if kind == N_ACCIDENT and radius >= 15.0 and d < 6.5:
 			n.back_t = 0.8
 			n.back_dir = 1 if n.x >= at.x else -1
-		_queue(n, P_BULLET if kind == N_BULLET else P_ACCIDENT, at, n.startle + n.react * rng.randf_range(0.2, 0.5))
+		var what := P_ACCIDENT
+		if kind == N_BULLET:
+			# Far enough off, a crack and a puff of dust could be anything, and it takes several to
+			# add up. Close enough to feel the grit, it is a round, and he is being shot at.
+			what = P_ALERT if d <= radius * CLOSE_IMPACT else P_BULLET
+		_queue(n, what, at, n.startle + n.react * rng.randf_range(0.2, 0.5))
 
 
 func _react(n: Npc, kind: int, x: float, y: float) -> void:
@@ -1064,6 +1139,7 @@ func _alert(n: Npc) -> void:
 	n.notice = 0.0
 	n.startle = 0.0
 	n.back_t = 0.0
+	n.rush = false
 	if n.def.role == Lv.R_TARGET:
 		n.ai = AI_EVACUATING
 	else:

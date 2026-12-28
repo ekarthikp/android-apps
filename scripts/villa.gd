@@ -6,6 +6,7 @@ extends RefCounted
 const Mats = preload("res://scripts/mats.gd")
 const Kit = preload("res://scripts/kit.gd")
 const Lv = preload("res://scripts/level.gd")
+const Flora = preload("res://scripts/flora.gd")
 
 const CREAM := Color(0.8, 0.71, 0.58)
 const CREAM_DARK := Color(0.66, 0.57, 0.46)
@@ -36,6 +37,7 @@ static func build(root: Node3D) -> Lv.Level:
 	root.add_child(geo)
 
 	_terrain(root, lv)
+	_ledges(root)
 	_deck_and_pool(geo, lv)
 	_house(geo)
 	_outbuildings(geo)
@@ -211,22 +213,12 @@ static func _terrain(root: Node3D, lv: Lv.Level) -> void:
 	root.add_child(sea)
 	Kit.hitbox(root, Vector3(4200.0, 1.0, 4200.0), Vector3(0.0, lv.sea_y - 0.5, -300.0), Kit.WATER, "water", "water")
 
-	# trees on the slopes: two multimeshes, cypress spires and round pines
+	# Trees. Each is a trunk going into the ground under a cluster of noise-deformed lobes: olives
+	# low and silvery, stone pines flat-crowned and dark, cypresses stacked and tapering. Those near
+	# the villa get a finer mesh; the far slopes get the coarse one.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
-	var spire := CylinderMesh.new()
-	spire.top_radius = 0.05
-	spire.bottom_radius = 1.0
-	spire.height = 1.0
-	spire.radial_segments = 7
-	spire.rings = 2
-	var crown := SphereMesh.new()
-	crown.radius = 1.0
-	crown.height = 1.7
-	crown.radial_segments = 8
-	crown.rings = 5
-	var spots_a: Array[Transform3D] = []
-	var spots_b: Array[Transform3D] = []
+	var groups := {}
 	for k in 2600:
 		var x := rng.randf_range(-420.0, 420.0)
 		var z := rng.randf_range(-520.0, 16.0)
@@ -235,33 +227,100 @@ static func _terrain(root: Node3D, lv: Lv.Level) -> void:
 			continue
 		if absf(x - 1.0) < 39.0 and z > -17.0:
 			continue
-		var e := 1.0
-		var steep := absf(height(x + e, z, n) - y) + absf(height(x, z + e, n) - y)
+		var steep := absf(height(x + 1.0, z, n) - y) + absf(height(x, z + 1.0, n) - y)
 		if steep > 2.4:
 			continue
-		if rng.randf() < 0.45:
-			var hgt := rng.randf_range(6.0, 11.0)
-			var wd := rng.randf_range(0.9, 1.35)
-			spots_a.append(Transform3D(Basis.from_scale(Vector3(wd, hgt, wd)), Vector3(x, y + hgt * 0.5 - 0.3, z)))
-		else:
-			var r := rng.randf_range(2.0, 3.8)
-			spots_b.append(Transform3D(Basis.from_scale(Vector3(r, r * rng.randf_range(0.8, 1.1), r)), Vector3(x, y + r * 0.9, z)))
+		var roll := rng.randf()
+		var kind := "cypress" if roll < 0.3 else ("pine" if roll < 0.58 else "olive")
+		_plant(groups, rng, kind, Vector3(x, y, z), Vector2(x - 1.0, z + 2.0).length() < 80.0)
 	# the four cypresses the 2D level names, by the garage and behind the patio
 	for p: Vector3 in [Vector3(-44.5, 0, -2.5), Vector3(-40.4, 0, 0.5), Vector3(-37.4, 0, -4.5), Vector3(20.8, 0, -8.5)]:
-		var y := maxf(height(p.x, p.z, n), 0.0)
-		var hgt := 9.0 + p.x * 0.01
-		spots_a.append(Transform3D(Basis.from_scale(Vector3(1.15, hgt, 1.15)), Vector3(p.x, y + hgt * 0.5 - 0.2, p.z)))
-	_multimesh(root, spire, spots_a, Mats.foliage(Color(0.23, 0.33, 0.18)))
-	_multimesh(root, crown, spots_b, Mats.foliage(Color(0.24, 0.34, 0.17)))
+		_plant(groups, rng, "cypress", Vector3(p.x, maxf(height(p.x, p.z, n), 0.0), p.z), true)
+	for key: String in groups:
+		var parts := key.split(":")
+		var detail := int(parts[2])
+		var tree_mesh: ArrayMesh
+		if parts[0] == "cypress":
+			tree_mesh = Flora.cypress(int(parts[1]), detail)
+		else:
+			tree_mesh = Flora.tree(int(parts[1]), parts[0] == "pine", detail)
+		_multimesh(root, tree_mesh, groups[key], Mats.leaves())
 
 
-static func _multimesh(root: Node3D, mesh: Mesh, spots: Array[Transform3D], mat: Material) -> void:
+static func _plant(groups: Dictionary, rng: RandomNumberGenerator, kind: String, at: Vector3, near: bool) -> void:
+	var key := "%s:%d:%d" % [kind, rng.randi() % 3, 1 if near else 0]
+	var basis := Basis(Vector3.UP, rng.randf() * TAU)
+	var sink := 0.2
+	if kind == "cypress":
+		var hgt := rng.randf_range(7.0, 11.5)
+		var wd := hgt * rng.randf_range(0.95, 1.3)
+		basis = basis * Basis.from_scale(Vector3(wd, hgt, wd))
+	elif kind == "pine":
+		var s := rng.randf_range(6.5, 10.5)
+		basis = basis * Basis.from_scale(Vector3(s * 1.15, s, s * 1.15))
+	else:
+		var s := rng.randf_range(4.2, 6.8)
+		basis = basis * Basis.from_scale(Vector3(s * 1.2, s * rng.randf_range(0.8, 1.0), s * 1.2))
+	var tint := Color(rng.randf_range(0.84, 1.1), rng.randf_range(0.88, 1.08), rng.randf_range(0.8, 1.04))
+	if not groups.has(key):
+		groups[key] = []
+	groups[key].append([Transform3D(basis, at - Vector3(0.0, sink, 0.0)), tint])
+
+
+## The terrace no longer ends in a ruled line. Broken rock crowds the lip and spills down the face,
+## and the slab is carried on a ring beam and battered concrete piers that run down into the cliff.
+static func _ledges(root: Node3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4711
+	var n := FastNoiseLite.new()
+	n.seed = 7
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.02
+	n.fractal_octaves = 4
+	var groups := {0: [], 1: [], 2: []}
+	# along the front lip, then down the face below it
+	for k in 150:
+		var x := rng.randf_range(-38.0, 40.0)
+		var depth := rng.randf()
+		var z := 11.6 + depth * 5.5
+		var over_pool := x > POOL_X0 - 5.0 and x < POOL_X1 + 5.0
+		var y := lerpf(-0.55, -9.0, depth * depth) + rng.randf_range(-0.5, 0.3)
+		if over_pool:
+			y -= 1.2
+		var s := rng.randf_range(1.1, 3.4) * (1.0 + depth)
+		var basis := Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))) * Basis.from_scale(Vector3(s, s * rng.randf_range(0.6, 1.1), s))
+		var tone := rng.randf_range(0.8, 1.1)
+		groups[k % 3].append([Transform3D(basis, Vector3(x, y, z)), Color(tone, tone * 0.98, tone * 0.95)])
+	# the east end, above the ravine
+	for k in 40:
+		var z := rng.randf_range(-14.0, 11.5)
+		var depth := rng.randf()
+		var s := rng.randf_range(1.2, 3.0) * (1.0 + depth)
+		var basis := Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))) * Basis.from_scale(Vector3(s, s * rng.randf_range(0.6, 1.1), s))
+		var tone := rng.randf_range(0.8, 1.1)
+		groups[k % 3].append([Transform3D(basis, Vector3(37.0 + depth * 4.5, lerpf(-0.6, -8.0, depth * depth), z)), Color(tone, tone * 0.98, tone * 0.95)])
+	for g: int in groups:
+		_multimesh(root, Flora.rock(g + 1, 1), groups[g], Mats.rock())
+	var conc := Mats.concrete(Color(0.5, 0.48, 0.45))
+	Kit.slab(root, Vector3(-34.5, -1.25, 11.3), Vector3(36.6, -0.6, 11.75), conc, {"collide": false})
+	var px := -32.0
+	while px < 36.0:
+		var foot := minf(height(px, 13.2, n), -4.0) - 2.0
+		var hgt := -0.6 - foot
+		Kit.box(root, Vector3(0.9, hgt, 1.7), Vector3(px, foot + hgt * 0.5, 12.1), conc, {"collide": false, "rot": Vector3(-0.07, 0.0, 0.0)})
+		Kit.box(root, Vector3(1.3, 0.5, 2.0), Vector3(px, -0.95, 12.0), conc, {"collide": false})
+		px += 6.4
+
+
+static func _multimesh(root: Node3D, mesh: Mesh, items: Array, mat: Material) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
 	mm.mesh = mesh
-	mm.instance_count = spots.size()
-	for i in spots.size():
-		mm.set_instance_transform(i, spots[i])
+	mm.instance_count = items.size()
+	for i in items.size():
+		mm.set_instance_transform(i, items[i][0])
+		mm.set_instance_color(i, items[i][1])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = mat
@@ -279,7 +338,7 @@ static func _deck_and_pool(geo: Node3D, lv: Lv.Level) -> void:
 	Kit.slab(geo, Vector3(POOL_X0 - 0.3, -2.2, POOL_Z1), Vector3(POOL_X1 + 0.3, 0.0, 11.3), stone, o)     # infinity edge
 	Kit.slab(geo, Vector3(POOL_X0 - 4.5, -9.0, 11.3), Vector3(POOL_X1 + 4.5, -0.75, 13.8), Mats.concrete(Color(0.4, 0.33, 0.27)), o)   # overflow ledge
 	Kit.slab(geo, Vector3(POOL_X0 - 4.5, -9.0, POOL_Z0 - 3.0), Vector3(POOL_X1 + 4.5, -2.2, 11.3), Mats.concrete(Color(0.4, 0.33, 0.27)), o)
-	var tile := Mats.paving(Color(0.25, 0.62, 0.68), 0.2)
+	var tile := Mats.pool_floor()
 	Kit.slab(geo, Vector3(POOL_X0, -2.2, POOL_Z0), Vector3(POOL_X1, -1.9, POOL_Z1), tile, o)
 	Kit.slab(geo, Vector3(POOL_X0 - 0.3, -2.2, POOL_Z0 - 0.3), Vector3(POOL_X1 + 0.3, -0.6, POOL_Z0), tile, o)
 	Kit.slab(geo, Vector3(POOL_X0 - 0.3, -2.2, POOL_Z0), Vector3(POOL_X0, -0.6, POOL_Z1), tile, o)
@@ -289,7 +348,7 @@ static func _deck_and_pool(geo: Node3D, lv: Lv.Level) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(POOL_X1 - POOL_X0, POOL_Z1 - POOL_Z0)
 	water.mesh = pm
-	water.material_override = Mats.water(Color(0.02, 0.26, 0.36), Color(0.08, 0.62, 0.68), 0.22, 0.03, 0.05, 0.45, 0.5)
+	water.material_override = Mats.pool_water()
 	water.position = Vector3((POOL_X0 + POOL_X1) * 0.5, -0.12, (POOL_Z0 + POOL_Z1) * 0.5)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	geo.add_child(water)
@@ -551,11 +610,21 @@ static func _dressing(geo: Node3D, lv: Lv.Level) -> void:
 	Kit.cyl(geo, 0.03, 0.03, 2.5, Vector3(-9.1, 1.25, 9.0), steel)
 	Kit.cyl(geo, 0.05, 1.7, 0.55, Vector3(-9.1, 2.55, 9.0), Mats.cloth(Color(0.93, 0.9, 0.82)), {"segments": 10})
 	# hedge along the courtyard
-	Kit.slab(geo, Vector3(30.6, 0.0, -1.2), Vector3(35.6, 1.15, 0.2), Mats.foliage(Color(0.2, 0.32, 0.16)), {"surf": "leaf"})
+	Kit.hitbox(geo, Vector3(5.0, 1.15, 1.4), Vector3(33.1, 0.575, -0.5), Kit.WORLD, "solid", "leaf")
+	var hedge := MeshInstance3D.new()
+	hedge.mesh = Flora.hedge(5.2, 1.25, 1.5, 4, 1)
+	hedge.material_override = Mats.leaves()
+	hedge.position = Vector3(33.1, 0.0, -0.5)
+	geo.add_child(hedge)
 	lv.hedges.append(AABB(Vector3(30.2, 0.0, -1.6), Vector3(5.8, 1.4, 2.4)))
 	for px: float in [-21.4, 15.2]:
 		Kit.cyl(geo, 0.34, 0.26, 0.6, Vector3(px, 0.3, -1.4), Mats.stucco(TERRACOTTA))
-		Kit.ball(geo, 0.55, Vector3(px, 1.0, -1.4), Mats.foliage(Color(0.22, 0.36, 0.18)))
+		var shrub := MeshInstance3D.new()
+		shrub.mesh = Flora.bush(int(px) + 40, 1)
+		shrub.material_override = Mats.leaves()
+		shrub.position = Vector3(px, 0.55, -1.4)
+		shrub.scale = Vector3(1.25, 1.25, 1.25)
+		geo.add_child(shrub)
 	# windsock on the roof
 	Kit.cyl(geo, 0.03, 0.04, 3.0, Vector3(12.9, 10.9, -11.6), steel)
 

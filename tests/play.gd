@@ -121,8 +121,37 @@ func _run() -> void:
 	await car_lure()
 	await quiet_guard()
 	await window()
+	await focus()
 	print("\n%d checks, %d failed" % [checks, failures])
 	quit(1 if failures > 0 else 0)
+
+
+func focus() -> void:
+	await fresh()
+	game.key_breath = true
+	await secs(0.8)
+	ok(game.motion.holding and Engine.time_scale > 0.97, "holding breath with the naked eye does not slow the world", "x%.2f" % Engine.time_scale)
+	game.key_breath = false
+	await secs(0.6)
+	for i in 3:
+		game.zoom(1)
+	await secs(2.0)
+	game.key_breath = true
+	await secs(0.6)
+	ok(game.mag > 4.9 and Engine.time_scale < 0.62, "at high magnification it does", "%.1fx, time x%.2f" % [game.mag, Engine.time_scale])
+	game.key_breath = false
+	await secs(1.0)
+	ok(Engine.time_scale > 0.95, "and it comes back when the breath goes", "x%.2f" % Engine.time_scale)
+	# a clean lethal hit buys a short held moment
+	var dg := npc("Driveway guard")
+	await secs(0.3)
+	game.aim_at(dg.fig.head_pos())
+	await process_frame
+	game.aim_at(dg.fig.head_pos())
+	game.fire()
+	ok(await until(func() -> bool: return not dg.alive, 1.5), "a round to the head drops the driveway guard")
+	ok(game.beat_t > 0.0 or Engine.time_scale < 0.9, "and time slows for a beat", "beat %.2f s, time x%.2f" % [game.beat_t, Engine.time_scale])
+	ok(await until(func() -> bool: return game.beat_t <= 0.0 and Engine.time_scale > 0.95, 4.0), "then runs on")
 
 
 func rail() -> void:
@@ -139,6 +168,7 @@ func rail() -> void:
 	ok(not t.alive and t.cause == Sim.C_FALL, "he goes over with it: a fall, not a shooting")
 	ok(game.sim.tally.flesh_hits == 0, "no round touched a body")
 	ok(game.kc_active, "the slow-motion camera takes over")
+	ok(await until(func() -> bool: return bg0.rush and bg0.ai == Sim.AI_INVESTIGATING and bg0.pose == "run", 6.0), "the balcony guard runs to where he fell", "ai %d pose %s rush %s" % [bg0.ai, bg0.pose, str(bg0.rush)])
 	ok(await until(func() -> bool: return t.in_water, 12.0), "he lands in the pool", "pelvis %s" % str(t.fig.pelvis_pos()))
 	ok(t.body_hidden and game.sim.tally.target_hidden, "the body is out of sight")
 	ok(await until(func() -> bool: return game.ended, 30.0), "the contract closes")
@@ -151,6 +181,8 @@ func rail() -> void:
 	# the balcony guard saw an accident: he looks into it and goes back to work
 	var bg := npc("Balcony guard")
 	ok(bg.alive and bg.ai != Sim.AI_ALERTED and bg.scare == 0, "the balcony guard treats it as an accident")
+	ok(game.sim.tally.shocked >= 1, "those in earshot are shaken, and none of them is alerted", "%d shaken" % game.sim.tally.shocked)
+	ok(game.fx.debris.size() >= 10, "the rail left glass, concrete and bar behind", "%d pieces" % game.fx.debris.size())
 
 
 func void_claim() -> void:
@@ -174,15 +206,17 @@ func alarm() -> void:
 	await fresh()
 	var cg := npc("Courtyard guard")
 	var t := game.sim.target()
-	for i in 3:
-		await shoot(Vector3(cg.x + 1.5, 1.2, -2.0) if cg.x > 24.2 else Vector3(cg.x + 1.5, 0.0, 0.3))
-		if i == 0:
-			ok(cg.startle > 0.0 or not cg.pending.is_empty() or cg.ai == Sim.AI_SUSPICIOUS, "a round landing nearby makes him flinch and look")
-			await secs(1.0)
-			ok(not game.sim.evac and game.sim.tally.suspicions >= 1, "one round raises suspicion, not the alarm")
-		elif i == 1:
-			await secs(1.0)
-	ok(await until(func() -> bool: return game.sim.evac, 3.0), "three rounds landing by the same guard raise the alarm")
+	# a round into the paving well away from him: he hears it, he does not know what it was
+	var far_x := cg.x + 5.2 if cg.x < 28.0 else cg.x - 5.2
+	await shoot(Vector3(far_x, 0.0, 0.4))
+	ok(cg.startle > 0.0 or not cg.pending.is_empty() or cg.ai == Sim.AI_SUSPICIOUS, "a round landing in earshot makes him flinch and look")
+	await secs(1.2)
+	ok(not game.sim.evac and game.sim.tally.suspicions >= 1, "at that distance it raises suspicion, not the alarm", "ai %d, suspicions %d" % [cg.ai, game.sim.tally.suspicions])
+	ok(cg.ai != Sim.AI_ALERTED, "he does not know there is a rifle")
+	# and one that kicks grit over his shoes
+	await shoot(Vector3(cg.x + 1.2, 0.0, 0.4))
+	ok(await until(func() -> bool: return game.sim.evac, 3.0), "a round landing right beside him raises the alarm")
+	ok(cg.ai == Sim.AI_ALERTED, "and he is the one who raised it")
 	var late := 0
 	for n in game.sim.npcs:
 		if n.alive and n.def.role == Lv.R_GUARD and n.ai != Sim.AI_ALERTED:

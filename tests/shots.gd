@@ -35,6 +35,10 @@ func _run(stage: Stage, cam: Camera3D) -> void:
 		["balcony", Vector3(2.0, 5.6, 4.0), 5.0, 0.6],
 		["fuse", Vector3(22.0, 1.4, 0.0), 5.0, 0.2],
 		["hoist", Vector3(-17.0, 3.5, 1.0), 5.0, 0.2],
+		["pool", Vector3(9.0, -0.4, 8.0), 5.0, 0.15],
+		["seam", Vector3(-12.0, -2.5, 12.0), 3.0, 0.1],
+		["trees", Vector3(-41.0, 4.0, -1.5), 5.0, 0.1],
+		["slope", Vector3(40.0, 22.0, -60.0), 3.0, 0.3],
 	]
 	var only := OS.get_cmdline_user_args().slice(1)
 	for v: Array in views:

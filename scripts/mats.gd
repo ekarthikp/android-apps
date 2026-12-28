@@ -111,6 +111,13 @@ static func tex(name: String) -> Texture2D:
 			et.width = 8
 			et.height = 64
 			t = et
+		"caustic":
+			# cell-edge noise: the bright web that light makes on the floor of a pool
+			var cn := _noise(101, 0.045, 1, true)
+			cn.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+			var ci := cn.get_seamless_image(256, 256, false, false, 0.2)
+			ci.convert(Image.FORMAT_RGB8)
+			t = _finish(ci)
 		"soft":
 			# round soft sprite for particles
 			var grad := Gradient.new()
@@ -177,7 +184,10 @@ static func stucco(c: Color) -> StandardMaterial3D:
 	m.normal_enabled = true
 	m.normal_texture = tex("grain_n")
 	m.normal_scale = 0.35
-	m.roughness = 0.92
+	m.roughness = 0.98
+	if detail:
+		m.roughness_texture = tex("rough")
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	_tri(m, 0.3)
 	_stain(m, 0.05)
 	return m
@@ -193,7 +203,10 @@ static func concrete(c: Color) -> StandardMaterial3D:
 	m.normal_enabled = true
 	m.normal_texture = tex("grain_n")
 	m.normal_scale = 0.6
-	m.roughness = 0.85
+	m.roughness = 0.95
+	if detail:
+		m.roughness_texture = tex("rough")
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	_tri(m, 0.18)
 	_stain(m, 0.04)
 	return m
@@ -249,17 +262,39 @@ static func rock() -> StandardMaterial3D:
 	return m
 
 
-static func glass(tint := Color(0.16, 0.26, 0.3, 0.24)) -> StandardMaterial3D:
+const GLASS_SHADER := """
+shader_type spatial;
+render_mode blend_mix, cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform vec3 tint : source_color = vec3(0.16, 0.26, 0.3);
+uniform float base_alpha = 0.16;
+void fragment() {
+	// Fresnel: clear when you look straight through it, a mirror of the sky at a glancing angle
+	float f = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
+	ALBEDO = tint * (1.0 - 0.5 * f);
+	ROUGHNESS = 0.05;
+	METALLIC = 0.0;
+	// glass returns about four percent of what hits it square on, nearly all of it at a glancing angle
+	SPECULAR = 0.5;
+	ALPHA = clamp(base_alpha * 0.8 + 0.6 * f, 0.0, 0.95);
+}
+"""
+
+
+## Architectural glass: roughness 0.05, so it carries a sharp sun glint and a clean sky reflection,
+## with Fresnel deciding how much of each you get.
+static func glass(tint := Color(0.16, 0.26, 0.3, 0.2)) -> ShaderMaterial:
 	var key := "glass" + tint.to_html()
 	if _cache.has(key):
 		return _cache[key]
-	var m := _std(key)
-	m.albedo_color = tint
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.roughness = 0.05
-	m.metallic = 0.0
-	m.metallic_specular = 0.55
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if not _cache.has("glass_shader"):
+		var gs := Shader.new()
+		gs.code = GLASS_SHADER
+		_cache["glass_shader"] = gs
+	var m := ShaderMaterial.new()
+	m.shader = _cache["glass_shader"]
+	m.set_shader_parameter("tint", Color(tint.r, tint.g, tint.b))
+	m.set_shader_parameter("base_alpha", tint.a)
+	_cache[key] = m
 	return m
 
 
@@ -467,4 +502,126 @@ static func water(deep: Color, shallow: Color, tile: float, flow: float, rough :
 	m.set_shader_parameter("rough", rough)
 	m.set_shader_parameter("relief", relief)
 	m.set_shader_parameter("lift", lift)
+	return m
+
+
+const LEAF_SHADER := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform sampler2D grain : source_color, repeat_enable, filter_linear_mipmap;
+uniform float wind = 1.0;
+uniform float sway = 0.03;
+varying vec3 wpos;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	// the higher up the tree, the further it moves; the foot of the trunk stays planted
+	float h = max(VERTEX.y, 0.0);
+	float ph = TIME * (0.9 + 0.2 * abs(wind)) + wpos.x * 0.11 + wpos.z * 0.13;
+	vec2 off = vec2(sin(ph) + 0.4 * sin(ph * 2.7 + 1.3), 0.7 * cos(ph * 0.83));
+	VERTEX.xz += off * sway * h * (0.3 + 0.3 * abs(wind));
+}
+
+void fragment() {
+	float leafy = UV.x;
+	vec3 t = 0.5 * texture(grain, wpos.xz * 0.9).rgb + 0.5 * texture(grain, wpos.xy * 0.9 + vec2(0.37)).rgb;
+	ALBEDO = COLOR.rgb * mix(vec3(1.0), t * 1.45, leafy);
+	ROUGHNESS = 0.92;
+	SPECULAR = 0.15;
+	BACKLIGHT = vec3(0.3, 0.34, 0.1) * leafy;
+	// light rattles around inside a canopy: the shaded side of a tree is never black
+	EMISSION = ALBEDO * 0.14 * leafy;
+}
+"""
+
+
+## Foliage and trunks: vertex colour, a leaf-grain texture, light through the thin edges, and a sway
+## that grows with height and with the wind.
+static func leaves() -> ShaderMaterial:
+	if _cache.has("leaves"):
+		return _cache["leaves"]
+	var sh := Shader.new()
+	sh.code = LEAF_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("grain", tex("leaf"))
+	_cache["leaves"] = m
+	return m
+
+
+const POOL_WATER_SHADER := """
+shader_type spatial;
+render_mode blend_mix, cull_back, diffuse_burley, specular_schlick_ggx;
+uniform sampler2D nmap : hint_normal, repeat_enable, filter_linear_mipmap;
+uniform vec3 body : source_color = vec3(0.04, 0.42, 0.5);
+varying vec3 wpos;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 uv = wpos.xz * 0.2;
+	vec3 a = texture(nmap, uv + TIME * vec2(0.022, 0.014)).rgb;
+	vec3 b = texture(nmap, uv * 2.1 + TIME * vec2(-0.03, 0.02)).rgb;
+	NORMAL_MAP = mix(a, b, 0.5);
+	NORMAL_MAP_DEPTH = 0.42;
+	// looking down you see into the pool; at a glancing angle the surface turns to mirror
+	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+	ALBEDO = body;
+	ROUGHNESS = 0.04;
+	SPECULAR = 0.75;
+	ALPHA = mix(0.5, 0.96, f);
+}
+"""
+
+const POOL_FLOOR_SHADER := """
+shader_type spatial;
+render_mode diffuse_burley;
+uniform sampler2D tiles : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D caustic : repeat_enable, filter_linear_mipmap;
+uniform vec3 tint : source_color = vec3(0.22, 0.6, 0.66);
+varying vec3 wpos;
+varying vec3 wnrm;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+void fragment() {
+	vec2 uv = abs(wnrm.y) > 0.5 ? wpos.xz : (abs(wnrm.x) > 0.5 ? wpos.zy : wpos.xy);
+	ALBEDO = tint * texture(tiles, uv * 0.5).rgb;
+	ROUGHNESS = 0.3;
+	// two drifting layers of cell-edge noise, multiplied: where both are bright, the light gathers
+	float c1 = texture(caustic, uv * 0.3 + TIME * vec2(0.03, 0.017)).r;
+	float c2 = texture(caustic, uv * 0.41 - TIME * vec2(0.021, 0.034)).r;
+	float c = pow(clamp(c1 * c2 * 2.6, 0.0, 1.0), 2.2);
+	EMISSION = vec3(0.55, 0.95, 0.9) * c * 0.55;
+}
+"""
+
+
+static func _shader(key: String, code: String) -> Shader:
+	if not _cache.has(key):
+		var sh := Shader.new()
+		sh.code = code
+		_cache[key] = sh
+	return _cache[key]
+
+
+## Pool surface: two layers of moving ripples, see-through from above, a mirror at a glancing angle.
+static func pool_water() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _shader("pool_water_shader", POOL_WATER_SHADER)
+	m.set_shader_parameter("nmap", tex("water_n"))
+	return m
+
+
+## Pool floor and walls: turquoise tile with caustics shimmering across it.
+static func pool_floor() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _shader("pool_floor_shader", POOL_FLOOR_SHADER)
+	m.set_shader_parameter("tiles", tex("tiles"))
+	m.set_shader_parameter("caustic", tex("caustic"))
 	return m

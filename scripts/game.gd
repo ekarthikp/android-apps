@@ -18,8 +18,10 @@ signal pause_requested
 
 const BASE_FOV := 0.3578            # 20.5 degrees across the frame at 1x
 const SOUND_SPEED := 343.0
+const TRAIL_LIFE := 0.7             # seconds a round's wake stays visible
+const TRAIL_FROM := 104.0           # metres: nearer than this is inside the scope's near plane
 # how far each kind of sound carries before it starts to fade, metres
-const REF_DIST := {"glass": 30.0, "crash": 48.0, "alarm": 42.0, "zap": 24.0, "splash": 22.0, "impact": 13.0,
+const REF_DIST := {"glass": 30.0, "crash": 48.0, "alarm": 42.0, "zap": 24.0, "splash": 22.0, "impact": 13.0, "chip": 17.0,
 	"impact_metal": 18.0, "thud": 11.0, "flesh": 8.0, "step": 4.0}
 
 var settings := {"sens": 1.0, "gyro": false, "gyro_sens": 1.0, "haptics": true, "sound": true, "hint": true, "killcam": true, "fps": false, "low": false, "plain": false}
@@ -56,6 +58,11 @@ var hint := Vector2.ZERO            # predicted impact from the cross-hair, mrad
 var bullets: Array = []
 var shake_amt := 0.0
 var fire_flash := 0.0
+var blackout := 0.0                 # scope picture lost to recoil, 0..1
+var glare := 0.0                    # veiling glare from the low sun, 0..1
+var glare_dir := Vector2(-0.7, -0.5)
+var beat_t := 0.0                   # seconds of slow motion still owed to a clean hit
+var trails: Array = []              # wakes of rounds, fading
 var play_t := 0.0
 var ended := false
 
@@ -372,14 +379,18 @@ func fire() -> void:
 			sfx.buzz("deny")
 		return
 	var dir := -cam.global_transform.basis.z
-	bullets.append({"pos": cam.global_position, "vel": Weapon.muzzle_velocity(rifle, dir), "t": 0.0, "acc": 0.0, "skip": []})
+	var mv := Weapon.muzzle_velocity(rifle, dir)
+	# a supersonic round drags a wake of condensed air behind it; a subsonic one barely marks the air
+	var tr := {"pts": PackedVector3Array(), "born": PackedFloat32Array(), "gain": 1.0 if mv.length() > SOUND_SPEED * 1.05 else 0.3, "done": false}
+	trails.append(tr)
+	bullets.append({"pos": cam.global_position, "vel": mv, "t": 0.0, "acc": 0.0, "skip": [], "trail": tr})
 	motion.fire(rng)
 	fire_flash = 1.0
 	if sfx:
 		sfx.play("shot", 1.0, 1.0)
 		sfx.play("bolt", 0.6, 1.0, 0.45)
-		# the report comes back off the far shore a moment later, duller
-		sfx.play("shot", 0.2, 0.8, 1.25, true)
+		# what comes back off the far shore a moment later is only the low end
+		sfx.play("shot", 0.12, 0.7, 1.25, true)
 		sfx.buzz("trigger")
 		sfx.buzz("recoil")
 
@@ -433,6 +444,19 @@ func fx_splash(pos: Vector3, power: float) -> void:
 
 func fx_hole(pos: Vector3, normal: Vector3, metal: bool) -> void:
 	fx.hole(pos, normal, metal)
+
+
+## Something structural has failed: debris, dust, and a tremor that depends on how far off it was.
+func fx_collapse(center: Vector3, half: Vector3, chunks: int, rebar: int, shards: int, push: Vector3, power: float) -> void:
+	fx.collapse(center, half, chunks, rebar, shards, push, power)
+	shake(0.9 * power, center)
+	shake_amt = maxf(shake_amt, 0.07 * power)
+
+
+## A short held moment after a shot that did exactly what it was meant to.
+func fx_beat(seconds: float) -> void:
+	if not attract:
+		beat_t = maxf(beat_t, seconds)
 
 
 ## Shake falls off with distance from whichever camera is live. A pallet landing 200 m away does
@@ -550,7 +574,17 @@ func _process(delta: float) -> void:
 		var hold := (breath_req or key_breath) and not kc_active
 		motion.update(delta, rdt, scoped, hold, dyaw / maxf(rdt, 0.001) * 1000.0, dpitch / maxf(rdt, 0.001) * 1000.0)
 	shake_amt = maxf(0.0, shake_amt - rdt * 2.2)
-	fire_flash = maxf(0.0, fire_flash - rdt * 9.0)
+	fire_flash = maxf(0.0, fire_flash - rdt * 3.4)
+	# the eye loses the picture at the shot and finds it again over about a quarter of a second
+	blackout = smoothstep(0.0, 0.75, fire_flash) * scoped
+	beat_t = maxf(0.0, beat_t - rdt)
+	# low sun off to one side: the further the rifle swings towards it, the more it veils the glass
+	var cb := cam.global_transform.basis
+	var toward := -cb.z.dot(stage.sun_dir)
+	glare = lerpf(glare, smoothstep(-0.56, -0.2, toward), 1.0 - exp(-6.0 * rdt))
+	var gd := Vector2(cb.x.dot(stage.sun_dir), -cb.y.dot(stage.sun_dir))
+	if gd.length() > 0.01:
+		glare_dir = gd.normalized()
 	_apply_camera(rdt)
 	_update_aim_point()
 	sim.watch(aim_point, mag, rdt)
@@ -559,9 +593,22 @@ func _process(delta: float) -> void:
 	var ts := 1.0
 	if kc_active:
 		ts = 0.28
+	elif beat_t > 0.0:
+		ts = 0.32
 	elif motion.holding:
-		ts = 0.6
-	Engine.time_scale = move_toward(Engine.time_scale, ts, rdt * 3.0)
+		# the higher the magnification, the deeper the focus: nothing at 1x, about half speed at 5x and up
+		ts = lerpf(1.0, 0.55, smoothstep(1.5, 5.0, mag))
+	Engine.time_scale = move_toward(Engine.time_scale, ts, rdt * (9.0 if ts < Engine.time_scale else 2.4))
+	fx.wind = sim.wind
+	fx.tick(delta)
+	# wakes fade in real time, so the slow-motion beat does not leave one hanging in the air
+	var ti := trails.size() - 1
+	while ti >= 0:
+		var born: PackedFloat32Array = trails[ti]["born"]
+		if trails[ti]["done"] and (born.is_empty() or play_t - born[born.size() - 1] > TRAIL_LIFE):
+			trails.remove_at(ti)
+		ti -= 1
+	fx.draw_trails(trails, cam.global_position, tan(deg_to_rad(cam.fov) * 0.5), play_t, TRAIL_LIFE)
 
 	if kc_active:
 		kc_t += rdt
@@ -579,13 +626,16 @@ func _process(delta: float) -> void:
 	var day := 0.3 if attract else clampf(1.0 - sim.time_left / level.time_limit, 0.0, 1.0)
 	stage.set_time(day)
 	embers.gravity = Vector3(sim.wind * 0.5, 0.5, 0.0)
+	Mats.leaves().set_shader_parameter("wind", sim.wind)
 	motes.gravity = Vector3(sim.wind * 0.1, 0.015, 0.0)
 	if sfx:
 		sfx.set_weather(sim.gust, day)
 		heart_t -= rdt
-		if motion.holding and motion.stamina < 0.4 and heart_t <= 0.0:
-			heart_t = 0.7
-			sfx.play("heart", 0.3 + (0.4 - motion.stamina) * 1.4)
+		if motion.holding and not kc_active and heart_t <= 0.0:
+			# with the breath held the loudest thing left is your own pulse, and it climbs as the air runs out
+			var strain := 1.0 - motion.stamina
+			heart_t = lerpf(0.95, 0.5, strain)
+			sfx.play("heart", 0.32 + 0.5 * strain, lerpf(0.92, 1.08, strain))
 
 	# set dressing
 	windsock.rotation.y = (0.0 if sim.wind >= 0.0 else PI) + 0.12 * sin(play_t * 3.1)
@@ -650,12 +700,25 @@ func _physics_process(delta: float) -> void:
 					break
 				if sim.on_hit(hit["collider"], hit["position"], hit["normal"], (b["vel"] as Vector3).normalized()):
 					done = true
+					b["end"] = hit["position"]
 					break
 				b["skip"].append(hit["rid"])
 				from = hit["position"]
 			if b["t"] > 3.0 or (b["pos"] as Vector3).y < -40.0:
 				done = true
+		var tr: Dictionary = b["trail"]
+		var tp: Vector3 = b["pos"]
+		if done and b.has("end"):
+			tp = b["end"]
+		if tp.distance_to(level.eye) > TRAIL_FROM:
+			var pts: PackedVector3Array = tr["pts"]
+			var born: PackedFloat32Array = tr["born"]
+			pts.append(tp)
+			born.append(play_t)
+			tr["pts"] = pts
+			tr["born"] = born
 		if done:
+			tr["done"] = true
 			bullets.remove_at(i)
 		else:
 			i += 1

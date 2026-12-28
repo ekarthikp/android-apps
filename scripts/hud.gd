@@ -15,13 +15,16 @@ const AMBER := Color(0.96, 0.72, 0.26)
 const RED := Color(0.92, 0.3, 0.26)
 const GREEN := Color(0.5, 0.86, 0.6)
 
+# Low graphics: the scope is a black mask with an eye-relief shadow, nothing read back from the frame.
 const MASK_SHADER := """
 shader_type canvas_item;
 uniform float amount = 0.0;
 uniform float aspect = 1.777;
 uniform float radius = 0.47;
 uniform vec2 drift = vec2(0.0);
-uniform float flash = 0.0;
+uniform float blackout = 0.0;
+uniform float glare = 0.0;
+uniform vec2 glare_dir = vec2(-0.7, -0.5);
 void fragment() {
 	vec2 p = (UV - vec2(0.5)) * vec2(aspect, 1.0);
 	float d = length(p);
@@ -30,8 +33,61 @@ void fragment() {
 	float scope = max(ring, relief * 0.9);
 	float vignette = smoothstep(0.55, 1.05, d) * 0.45;
 	float a = mix(vignette, scope, amount);
-	vec3 c = mix(vec3(0.0), vec3(1.0, 0.93, 0.8), flash * (1.0 - ring));
-	COLOR = vec4(c, max(a, flash * 0.35 * (1.0 - ring)));
+	COLOR = vec4(vec3(0.0), max(a, blackout * amount * 0.96));
+}
+"""
+
+# The scope as a piece of glass. The frame behind is read back and re-drawn through the lens:
+# straight lines bow slightly towards the edge, colours part company out there, the image dims
+# towards the tube wall, low sun veils it from one side, and recoil takes the picture away for
+# a moment while the eye finds the exit pupil again.
+const LENS_SHADER := """
+shader_type canvas_item;
+uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear;
+uniform float amount = 0.0;
+uniform float aspect = 1.777;
+uniform float radius = 0.47;
+uniform vec2 drift = vec2(0.0);
+uniform float blackout = 0.0;
+uniform float glare = 0.0;
+uniform vec2 glare_dir = vec2(-0.7, -0.5);
+
+vec3 through(vec2 q, float spread) {
+	vec2 inv = vec2(1.0 / aspect, 1.0);
+	float r = texture(screen, vec2(0.5) + q * (1.0 + spread) * inv).r;
+	float g = texture(screen, vec2(0.5) + q * inv).g;
+	float b = texture(screen, vec2(0.5) + q * (1.0 - spread) * inv).b;
+	return vec3(r, g, b);
+}
+
+void fragment() {
+	vec2 p = (SCREEN_UV - vec2(0.5)) * vec2(aspect, 1.0);
+	float d = length(p);
+	float rn = d / radius;
+	float r2 = rn * rn;
+	// barrel distortion, held at zero on the axis so the cross-hair still means what it says
+	vec2 q = p * (1.0 + 0.045 * amount * r2);
+	// lateral colour: nothing at the centre, about two pixels at the edge of the field
+	vec3 col = through(q, 0.0035 * amount * r2);
+	// the image falls off towards the tube wall
+	col *= 1.0 - amount * 0.42 * smoothstep(0.55, 1.0, rn);
+	// veiling glare: a warm wash from the sun's side, and a faint ghost of the aperture opposite
+	vec2 gd = normalize(glare_dir);
+	float wash = smoothstep(1.5, 0.0, length(p / radius - gd * 0.95));
+	float ghost = smoothstep(0.06, 0.0, abs(length(p / radius + gd * 0.42) - 0.16));
+	col += vec3(1.0, 0.82, 0.56) * glare * amount * (0.3 * wash * wash + 0.06 * ghost);
+	// the tube, the eye-relief shadow that swings when the rifle moves, and the unscoped vignette
+	float ring = smoothstep(radius - 0.012, radius + 0.002, d);
+	float relief = smoothstep(radius * 0.86, radius * 1.04, length(p - drift));
+	float tube = max(ring, relief * 0.92);
+	float vignette = smoothstep(0.55, 1.05, d) * 0.45;
+	float dark = mix(vignette, tube, amount);
+	// recoil: the picture goes, then comes back from the middle outwards
+	float lost = blackout * amount;
+	float seen = (1.0 - lost) * 1.35;
+	dark = max(dark, smoothstep(seen - 0.35, seen + 0.02, rn) * step(0.001, lost));
+	dark = max(dark, lost * lost * lost);
+	COLOR = vec4(col * (1.0 - dark), 1.0);
 }
 """
 
@@ -46,7 +102,7 @@ func _ready() -> void:
 	mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mask.show_behind_parent = true
 	var sh := Shader.new()
-	sh.code = MASK_SHADER
+	sh.code = LENS_SHADER if preload("res://scripts/mats.gd").detail else MASK_SHADER
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	mask.material = sm
@@ -80,7 +136,9 @@ func _draw() -> void:
 	var sm := mask.material as ShaderMaterial
 	sm.set_shader_parameter("aspect", vp.x / maxf(vp.y, 1.0))
 	sm.set_shader_parameter("amount", 0.0 if g.kc_active else g.scoped)
-	sm.set_shader_parameter("flash", g.fire_flash)
+	sm.set_shader_parameter("blackout", g.blackout)
+	sm.set_shader_parameter("glare", g.glare)
+	sm.set_shader_parameter("glare_dir", g.glare_dir)
 	sm.set_shader_parameter("drift", Vector2(-g.motion.lag_x, g.motion.lag_y) * 0.006)
 
 	if g.kc_active:
