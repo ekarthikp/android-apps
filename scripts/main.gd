@@ -25,7 +25,7 @@ var game: Game
 var sfx: Sfx                     # built once: synthesising the sounds takes a moment
 var ui: CanvasLayer
 var screen: Control
-var settings := {"sens": 1.0, "gyro": false, "gyro_sens": 1.0, "haptics": true, "sound": true, "hint": true, "killcam": true}
+var settings := {"sens": 1.0, "gyro": false, "gyro_sens": 1.0, "haptics": true, "sound": true, "hint": true, "killcam": true, "fps": false}
 var riders := 0
 var best := 0
 var in_contract := false
@@ -264,6 +264,7 @@ func _settings() -> void:
 	_toggle(col, "Sound", settings["sound"], func(on: bool) -> void: settings["sound"] = on)
 	_toggle(col, "Impact chevron in the scope", settings["hint"], func(on: bool) -> void: settings["hint"] = on)
 	_toggle(col, "Slow-motion camera on accidents", settings["killcam"], func(on: bool) -> void: settings["killcam"] = on)
+	_toggle(col, "Show frame rate", settings["fps"], func(on: bool) -> void: settings["fps"] = on)
 	_gap(col, 6)
 	_btn(col, "DONE", func() -> void:
 		_save()

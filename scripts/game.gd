@@ -19,7 +19,7 @@ signal pause_requested
 const BASE_FOV := 0.3578            # 20.5 degrees across the frame at 1x
 const SOUND_SPEED := 343.0
 
-var settings := {"sens": 1.0, "gyro": false, "gyro_sens": 1.0, "haptics": true, "sound": true, "hint": true, "killcam": true}
+var settings := {"sens": 1.0, "gyro": false, "gyro_sens": 1.0, "haptics": true, "sound": true, "hint": true, "killcam": true, "fps": false}
 var riders := 0
 var attract := false                # title backdrop: no input, slow pan
 var headless := false               # tests: no audio or HUD

@@ -180,6 +180,8 @@ func _draw() -> void:
 	if sim.extract_ready:
 		_button("extract", "EXTRACT", 0.0, GREEN)
 
+	if g.settings.get("fps", false):
+		_text(Vector2(c.x - 60, vp.y - 12.0), "%d fps" % int(Engine.get_frames_per_second()), 14, DIM, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	_caption(sim, vp, vp.y - 150.0)
 	_fade(sim, vp)
 
